@@ -1,0 +1,12 @@
+{
+  "name": "astral-adventure-dev",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "vite": "^6.4.1"
+  }
+}
