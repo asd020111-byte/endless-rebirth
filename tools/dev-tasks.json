@@ -1,0 +1,66 @@
+{
+  "codeSlots": 2,
+  "dailyCredits": { "code": 8, "gpu": 4 },
+  "tasks": [
+    {
+      "id": "v016-demo-qa",
+      "title": "V0.16 展示版驗收：桌面與直立手機操作、素材載入、首領戰",
+      "lane": "qa",
+      "resource": "code",
+      "credits": 1,
+      "maxAttempts": 3,
+      "dependsOn": [],
+      "paths": ["tests/demo.spec.cjs", "docs/V016_ACCEPTANCE.md"]
+    },
+    {
+      "id": "v016-combat-feedback",
+      "title": "V0.16 展示版的受擊回饋、首領辨識與怪群效能",
+      "lane": "core",
+      "resource": "code",
+      "credits": 2,
+      "maxAttempts": 3,
+      "dependsOn": [],
+      "paths": ["public/game/combat.js", "tests/combat.spec.cjs"]
+    },
+    {
+      "id": "v016-forest-assets",
+      "title": "單卡生成森林與怪物候選，驗收後匯入展示版",
+      "lane": "art",
+      "resource": "gpu",
+      "credits": 2,
+      "maxAttempts": 2,
+      "dependsOn": [],
+      "paths": ["public/art/astral", "docs/V016_ASSET_REVIEW.md"]
+    },
+    {
+      "id": "v016-mobile-audio",
+      "title": "直立手機操作回饋及可靜音的本機戰鬥音效",
+      "lane": "ui-audio",
+      "resource": "code",
+      "credits": 1,
+      "maxAttempts": 3,
+      "dependsOn": ["v016-demo-qa"],
+      "paths": ["index.html", "public/game/ui.css", "public/game/audio.js", "tests/audio.spec.cjs"]
+    },
+    {
+      "id": "equipment-module",
+      "title": "抽出裝備及寵物邏輯並驗證舊存檔相容性",
+      "lane": "systems",
+      "resource": "code",
+      "credits": 2,
+      "maxAttempts": 3,
+      "dependsOn": ["v016-demo-qa"],
+      "paths": ["index.html", "public/game/equipment.js", "public/game/pets.js", "tests/equipment.spec.cjs"]
+    },
+    {
+      "id": "v016-balance",
+      "title": "依首領與群怪測試調整掉落、升級節奏及自動戰鬥",
+      "lane": "balance",
+      "resource": "code",
+      "credits": 1,
+      "maxAttempts": 3,
+      "dependsOn": ["v016-combat-feedback", "v016-demo-qa"],
+      "paths": ["public/game/combat.js", "public/progression.js", "tests/progression.spec.cjs"]
+    }
+  ]
+}

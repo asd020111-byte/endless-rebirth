@@ -1,9 +1,9 @@
-name: Game smoke tests
+name: Game and development verification
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  smoke:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -11,6 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run dev:verify
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failures
+          path: test-results/
+          if-no-files-found: ignore

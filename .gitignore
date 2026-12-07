@@ -1,0 +1,14 @@
+
+node_modules/
+test-results/
+playwright-report/
+dist/
+.art-factory/
+.dev-queue/
+*.safetensors
+*.ckpt
+*.pth
+
+*.bak
+.env
+.env.*

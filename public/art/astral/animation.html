@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>劍士正式動畫預覽</title>
+<style>
+  body { color: #fff; background: #202438; font: 18px system-ui; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  canvas { display: block; margin-top: 1rem; max-width: 100%; height: auto; background: #313950; }
+  select { font: inherit; }
+</style>
+<h1>劍士正式動畫預覽</h1>
+<label>動作 <select id="action"></select></label>
+<label>方向 <select id="direction"></select></label>
+<p id="status" role="status">正在載入正式圖集…</p>
+<canvas id="frame" width="360" height="280" aria-label="劍士動畫"></canvas>
+<script src="./runtime.js?v=016-approved-1"></script>
+<script>
+  const action = document.getElementById('action');
+  const direction = document.getElementById('direction');
+  const status = document.getElementById('status');
+  const frame = document.getElementById('frame');
+  const ctx = frame.getContext('2d');
+  const actions = { idle: '待機', walk: '行走', attack: '攻擊', hit: '受擊', cast: '施法', death: '倒地' };
+  const directions = { south: '正面', west: '左向', east: '右向', north: '背面' };
+  for (const [key, label] of Object.entries(actions)) action.add(new Option(label, key));
+  for (const [key, label] of Object.entries(directions)) direction.add(new Option(label, key));
+  let start = performance.now();
+  action.onchange = direction.onchange = () => { start = performance.now(); };
+  function render(time) {
+    const atlas = astralArt.metadata();
+    if (astralArt.ready()) {
+      const missing = atlas.missing[action.value];
+      const clip = atlas.animations[action.value];
+      const duration = clip ? clip.ms * clip.frames[direction.value].length : 1000;
+      status.textContent = missing ? '缺少正式倒地影格，暫停在受擊姿勢。' :
+        clip.frames[direction.value].length + ' 格 · 原圖擷取 · ' + atlas.revision;
+      ctx.clearRect(0, 0, frame.width, frame.height);
+      astralArt.hero(ctx, { x: 180, y: 235, facing: direction.value },
+        action.value, ((time - start) % (duration + (clip?.loop ? 0 : 500))) / 1000, {}, 2.1);
+    } else if (time - start > 5000) {
+      status.textContent = '正式圖集載入失敗。';
+    }
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+</script>
+</html>

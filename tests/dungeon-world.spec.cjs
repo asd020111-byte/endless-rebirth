@@ -1,5 +1,42 @@
 const { test, expect } = require('@playwright/test');
 
+test('the later dungeons render a crowded encounter and cull distant enemies', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  const report = await page.evaluate(() => {
+    meta.gold = 60;
+    meta.guildXP = 60;
+    auto = false;
+    const original = drawMonster;
+    let drawn = 0;
+    drawMonster = enemy => { drawn++; original(enemy); };
+    return [1, 2].map(index => {
+      enterDungeon(index);
+      const start = { x: p.x, y: p.y };
+      en = Array.from({ length: 100 }, (_, i) => ({
+        x: i < 40 ? p.x + 85 + i % 8 * 5 : 250 + i % 8 * 5,
+        y: i < 40 ? p.y + Math.floor(i / 8) * 12 : 300 + i % 7 * 4,
+        type: i % 3,
+        hp: 1000,
+      }));
+      const before = drawn;
+      draw(0);
+      const visible = drawn - before;
+      for (let frame = 0; frame < 60; frame++) {
+        tick(1 / 60);
+        draw(1 / 60);
+      }
+      return { start, visible, enemies: en.length };
+    });
+  });
+  expect(report).toEqual([
+    { start: { x: 1800, y: 1400 }, visible: 40, enemies: 100 },
+    { start: { x: 2000, y: 1600 }, visible: 40, enemies: 100 },
+  ]);
+  expect(errors).toEqual([]);
+});
+
 async function enterForest(page) {
   await page.getByRole('button', { name: '回城', exact: true }).click();
   await page.getByRole('button', { name: /選擇副本/ }).click();
@@ -30,6 +67,8 @@ test('dungeon camera follows input, zooms and preserves the legacy character', a
     });
     return { ...transform, x: p.x, y: p.y };
   });
+  const coordinates = page.locator('#map-coordinates');
+  await expect(coordinates).toHaveText(/^X \d+ · Y \d+$/);
   const start = await readPosition();
 
   if (isMobile) {
@@ -49,6 +88,7 @@ test('dungeon camera follows input, zooms and preserves the legacy character', a
   }
   await expect.poll(async () => (await readPosition()).left).toBeGreaterThan(start.left + 40);
   const stopped = await readPosition();
+  await expect(coordinates).toHaveText('X ' + Math.round(stopped.x) + ' · Y ' + Math.round(stopped.y));
   const zoom = page.getByRole('button', { name: '切換鏡頭縮放' });
   for (const [label, ratio] of [['75%', 0.75], ['125%', 1.25], ['100%', 1]]) {
     await zoom.click();

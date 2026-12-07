@@ -3,7 +3,17 @@
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "test": "playwright test"
+    "build": "vite build --base ./",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node tools/test-game.mjs",
+    "dev:queue": "node tools/dev-queue.mjs",
+    "dev:verify": "node tools/verify-development.mjs",
+    "art:status": "node tools/astral-factory.mjs status",
+    "art:generate": "node tools/astral-factory.mjs generate",
+    "art:build": "node tools/build-astral-art.mjs",
+    "art:check": "node tools/check-astral-art.mjs",
+    "art:probe-pose": "node tools/astral-factory.mjs probe-pose",
+    "art:produce": "node tools/produce-astral-art.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.1",
