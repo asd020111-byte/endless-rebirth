@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0-alpha.9.2.1",
+  "version": "1.0.0-alpha.9.2.2",
   "previousCI": {
-    "run": 48240350783,
-    "tests": 27,
+    "run": 48240810701,
+    "conclusion": "success",
     "e2e": 2,
     "audit": 0
   },
@@ -32,7 +32,13 @@
     "talent power and haste combat integration",
     "pet contract evolution training and kill XP",
     "town talent and pet controls",
-    "two growth tests submitted"
+    "two growth tests submitted",
+    "legacy growth mapping when no V1 growth exists",
+    "growth rank and pet validation",
+    "pet equipment purchase and reuse",
+    "pet talent reset",
+    "town pet equipment controls",
+    "three migration tests"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -65,6 +71,16 @@
     "pet combat AI",
     "party AI rescue and resonance",
     "offline claim persistence",
-    "verify new CI"
+    "verify new CI",
+    "resolve existing V1 growth versus legacy conflict",
+    "validate pet gear ownership",
+    "map original refining powder separately",
+    "verify Alpha 9.2.2 CI",
+    "awakening combat and trials",
+    "pet combat AI",
+    "party rescue and tactics",
+    "resonance",
+    "affix effects",
+    "offline claim persistence"
   ]
 }
