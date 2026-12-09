@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.8",
+  "version": "1.0.0-alpha.9.2.9",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "partial original forge and legacy extras migration; CI pending",
+  "status": "partial forge reroll, regional clear reward and manual awakening; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -59,7 +59,11 @@
     "original refine cost and cap",
     "separate powder field",
     "legacy guild and awakening migration when absent",
-    "power haste move guard integration"
+    "power haste move guard integration",
+    "legacy affix reroll",
+    "regional clear reward",
+    "manual awakening button",
+    "critical chain heal integration"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -135,6 +139,12 @@
     "daily offline",
     "manual and ally awakening",
     "full validation",
-    "verify alpha 9.2.8 CI"
+    "verify alpha 9.2.8 CI",
+    "normal regional drops",
+    "burn damage and thorn",
+    "ally awakening",
+    "daily offline",
+    "full validation",
+    "verify alpha 9.2.9 CI"
   ]
 }
