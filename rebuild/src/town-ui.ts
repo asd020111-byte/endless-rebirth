@@ -1,3 +1,4 @@
+import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
 import {preview as drawPreview} from './preview';
@@ -31,5 +32,6 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  button(nav,'旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 10G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 5G',()=>apply(purchase(p,'potions')));});
  button(nav,'元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+30*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
  button(nav,'狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/12 +20G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
+ button(nav,'公會委託',()=>{show('公會階級 '+(guildRank(p)+1));for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
  button(nav,'素質',()=>{show('角色素質');for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
 }

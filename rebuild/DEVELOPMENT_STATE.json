@@ -126,7 +126,10 @@
     "CI106 success",
     "ration potion enchant materials craft",
     "timed boss spawn and basic settlement summary",
-    "ComfyUI object_info dependency probe"
+    "ComfyUI object_info dependency probe",
+    "external V1 town save import with pre-import archive",
+    "boss regional legendary drop",
+    "guild rank and three quest types"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -277,6 +280,11 @@
     "verify new CI",
     "external import",
     "advanced ComfyUI graph",
-    "full battle report and boss rewards"
+    "full battle report and boss rewards",
+    "verify CI",
+    "legacy external save import",
+    "complete legacy quests",
+    "damage attribution and NPC",
+    "advanced ComfyUI workflow"
   ]
 }
