@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0-alpha.2",
+  "status": "domain implementation submitted; tests not executed",
+  "completed": [
+    "profile",
+    "dual progression",
+    "run lifecycle",
+    "separate currency",
+    "in-memory settlement guard"
+  ],
+  "pending": [
+    "durable atomic save",
+    "UI integration",
+    "combat",
+    "test execution"
+  ],
+  "decisions": {
+    "xpCurve": "10 * level (provisional)",
+    "clearGold": 10,
+    "dungeonGold": "discard on settlement",
+    "exitAndDeath": "retain earned XP (provisional)"
+  }
+}
