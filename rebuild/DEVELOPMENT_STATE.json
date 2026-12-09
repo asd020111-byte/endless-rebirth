@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.4",
+  "version": "1.0.0-alpha.9.2.6",
   "previousCI": {
     "run": 48241529231,
     "conclusion": "success"
   },
-  "status": "partial party integration; CI pending",
+  "status": "partial awakening and party pet integration; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -45,7 +45,12 @@
     "two ally actors with HP movement attacks and rescue",
     "three tactic ranges",
     "enemy scaling and targeting",
-    "party tests submitted"
+    "party tests submitted",
+    "resonance and elemental reaction code submitted",
+    "ally test rendering",
+    "awakening trial and auto skill code submitted",
+    "party pet combat code submitted",
+    "party snapshot validation"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -102,6 +107,12 @@
     "party save validation",
     "resonance and elemental reactions",
     "offline and affix integration",
-    "verify Alpha 9.2.4 CI"
+    "verify Alpha 9.2.4 CI",
+    "manual awakening activation and passive stats",
+    "legacy guild and awakening mapping",
+    "original guild XP rules",
+    "affixes and offline rewards",
+    "full snapshot validation",
+    "verify alpha 9.2.6 CI"
   ]
 }
