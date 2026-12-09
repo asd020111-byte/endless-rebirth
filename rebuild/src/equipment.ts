@@ -2,7 +2,7 @@ import type {Profile,Stats} from './domain';
 export const slots=['weapon','helmet','armor','gloves','boots','accessory'] as const;
 export type Slot=typeof slots[number];
 export const qualities=['normal','fine','rare','epic','legendary'] as const;
-export type Item={id:string;slot:Slot;quality:typeof qualities[number];affixes:Partial<Stats>;upgrade:number;refine:number;enchant:Partial<Stats>;asset:string};
+export type Item={legacyData?:Record<string,unknown>;id:string;slot:Slot;quality:typeof qualities[number];affixes:Partial<Stats>;upgrade:number;refine:number;enchant:Partial<Stats>;asset:string};
 export type Inventory={items:Item[];equipped:Partial<Record<Slot,string>>;materials:number};
 export const emptyInventory=():Inventory=>({items:[],equipped:{},materials:0});
 const inv=(p:Profile)=>p.inventory??emptyInventory();
