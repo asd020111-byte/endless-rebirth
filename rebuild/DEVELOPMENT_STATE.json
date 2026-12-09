@@ -114,7 +114,10 @@
     "fix CI103 nullable run",
     "ally elemental awakening and haste",
     "successful import test",
-    "stock ComfyUI reference graph"
+    "stock ComfyUI reference graph",
+    "12 ally active awakening test cases",
+    "nested optional object guards",
+    "touch tap and rotation browser test"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -253,6 +256,11 @@
     "local ComfyUI reference graph execution",
     "IPAdapter ControlNet transparent layer pipeline",
     "full ally passive parity",
-    "legacy audit and touch tests"
+    "legacy audit and touch tests",
+    "verify new CI",
+    "full passive parity",
+    "IPAdapter ControlNet segmentation workflow and local validation",
+    "legacy source audit",
+    "touch joystick drag"
   ]
 }
