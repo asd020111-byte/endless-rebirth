@@ -1,0 +1,2 @@
+# Town prototype character intake
+Transparent PNG full-body frames, identical canvas and foot anchor at bottom center. town-character.json clips keys s,se,e,ne,n,nw,w,sw; each contains idle and walk arrays of assets/...png paths. Empty manifest intentionally uses geometric fallback. No approved art included. Sprite is fixed world size and camera-facing; this prototype does not yet composite rig layers.
