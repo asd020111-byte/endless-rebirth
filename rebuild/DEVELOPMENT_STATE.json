@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0-alpha.9.2",
+  "version": "1.0.0-alpha.9.2.1",
   "previousCI": {
-    "run": 48240075750,
-    "conclusion": "success",
-    "browser": "2 passed",
-    "audit": "0 vulnerabilities"
+    "run": 48240350783,
+    "tests": 27,
+    "e2e": 2,
+    "audit": 0
   },
-  "status": "partial migration submitted; CI pending",
+  "status": "partial implementation; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -27,7 +27,12 @@
     "job and inventory mapping",
     "raw affix retention",
     "offline formula helper",
-    "save export and backup restore controls"
+    "save export and backup restore controls",
+    "talent purchase prerequisites and refund",
+    "talent power and haste combat integration",
+    "pet contract evolution training and kill XP",
+    "town talent and pet controls",
+    "two growth tests submitted"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -52,6 +57,14 @@
     "legacy affix combat effects and material mapping",
     "offline reward integration and anti-repeat",
     "restore browser tests",
-    "full nested validation"
+    "full nested validation",
+    "legacy growth save mapping and validation",
+    "remaining talent combat effects",
+    "pet gear and reset",
+    "awakening quests and skills",
+    "pet combat AI",
+    "party AI rescue and resonance",
+    "offline claim persistence",
+    "verify new CI"
   ]
 }
