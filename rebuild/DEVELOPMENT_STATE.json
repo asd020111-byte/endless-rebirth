@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.4.0",
+  "version": "1.0.0-alpha.9.5.0",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "responsive HUD first implementation; CI pending",
+  "status": "CI locator correction and initial rig/gear renderer; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -82,7 +82,13 @@
     "floating controls and settings",
     "skill and loot rows",
     "pickup animation",
-    "portrait landscape browser tests"
+    "portrait landscape browser tests",
+    "fix ambiguous canvas selector",
+    "fit full battlefield without cropping",
+    "hierarchical bone transforms",
+    "optional per-body rig and gear clips",
+    "equipment appearance renderer integration",
+    "animation state and import contract"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -186,6 +192,12 @@
     "full legacy parity",
     "ally awakening parity",
     "save validation",
-    "formal art"
+    "formal art",
+    "verify alpha 9.5 CI",
+    "responsive tracking camera instead of fit letterboxing",
+    "per-frame bone animation and combat event transitions",
+    "approved male female PNG assets",
+    "ComfyUI workflow and local GPU generation",
+    "full legacy parity"
   ]
 }
