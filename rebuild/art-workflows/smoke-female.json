@@ -1,0 +1,22 @@
+{
+  "checkpoint": "SELECT_CHECKPOINT.safetensors",
+  "controlnet": "SELECT_CONTROLNET.safetensors",
+  "reference": "female.png",
+  "posePattern": "poses/{body}/{direction}/{action}/{frame}.png",
+  "seed": 12345,
+  "workflow": "transparent",
+  "body": "female",
+  "actions": [
+    "idle"
+  ],
+  "directions": [
+    "s"
+  ],
+  "layers": [
+    "body",
+    "hair",
+    "weapon"
+  ],
+  "output": "art-smoke-female",
+  "poseRoot": "SELECT_COMFY_INPUT_FOLDER"
+}

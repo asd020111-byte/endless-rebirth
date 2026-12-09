@@ -1,0 +1,22 @@
+{
+  "checkpoint": "SELECT_CHECKPOINT.safetensors",
+  "controlnet": "SELECT_CONTROLNET.safetensors",
+  "reference": "male.png",
+  "posePattern": "poses/{body}/{direction}/{action}/{frame}.png",
+  "seed": 12345,
+  "workflow": "transparent",
+  "body": "male",
+  "actions": [
+    "idle"
+  ],
+  "directions": [
+    "s"
+  ],
+  "layers": [
+    "body",
+    "hair",
+    "weapon"
+  ],
+  "output": "art-smoke-male",
+  "poseRoot": "SELECT_COMFY_INPUT_FOLDER"
+}
