@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {profile,enter} from './domain';import {buy,dungeon,claimQuest} from './town';
+describe('town',()=>{it('gates dungeons and purchases',()=>{const p={...profile(),gold:10};expect(dungeon(p,'forest').kills).toBe(30);expect(()=>dungeon(p,'abyss')).toThrow();expect(buy(p,'a').gold).toBe(0);expect(()=>buy(enter(p,'r'),'b')).toThrow();});it('claims quest once',()=>{const p=claimQuest({...profile(),settled:['r']});expect(p.gold).toBe(10);expect(()=>claimQuest(p)).toThrow();});});
