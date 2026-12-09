@@ -4,7 +4,7 @@
     "run": 48246105300,
     "conclusion": "success"
   },
-  "status": "alpha acceptance in progress; not beta",
+  "status": "Alpha 9.9 convergence; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -110,7 +110,11 @@
     "backup clock regression test",
     "importer rollback integration test",
     "town autosave avoids rebuilding menu",
-    "ally healing includes player and passive power"
+    "ally healing includes player and passive power",
+    "fix CI103 nullable run",
+    "ally elemental awakening and haste",
+    "successful import test",
+    "stock ComfyUI reference graph"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -244,6 +248,11 @@
     "full ally awakening parity",
     "legacy feature audit",
     "remaining nested validation",
-    "real device touch and art acceptance"
+    "real device touch and art acceptance",
+    "verify new CI",
+    "local ComfyUI reference graph execution",
+    "IPAdapter ControlNet transparent layer pipeline",
+    "full ally passive parity",
+    "legacy audit and touch tests"
   ]
 }

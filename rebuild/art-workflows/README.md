@@ -1,0 +1,1 @@
+Reference-only stock ComfyUI SDXL graph. Load JSON, select an installed compatible checkpoint, queue one image. Output is RGB reference art, not transparent rig layers. IPAdapter/ControlNet, segmentation, eight-direction consistency and local GPU verification remain pending. Do not import this output directly as a game body.
