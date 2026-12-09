@@ -5,7 +5,7 @@ import {choose,choices} from './skills';
 export type Point={x:number;y:number};
 export type Enemy=Point&{hp:number};
 export type Drop=Point&{xp:number;gold:number};
-export type Battle={loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number};
+export type Battle={goal?:number;loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number};
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
@@ -24,6 +24,6 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>28)return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),2);return false;});
  if(b.chest&&distance(b.chest,b.player)<28&&p.run!.gold>=5&&!pending(p)){const n=open(p,b.loot);p=n.profile;b.loot=n.loot;delete b.chest;}
  if(b.enemies.some(e=>distance(e,b.player)<20)&&Math.floor(b.time*5)>Math.floor(old.time*5))p=damage(p,Math.max(1,3-(p.run?.skills?.guard??0)-(b.loot.owned.guard??0)));
- if(p.run?.phase==='active'&&b.kills>=30&&!pending(p)&&!b.loot.offers.length)p=finish(p,'clear');
+ if(p.run?.phase==='active'&&b.kills>=(b.goal??30)&&!pending(p)&&!b.loot.offers.length)p=finish(p,'clear');
  return {profile:p,battle:b};
 }
