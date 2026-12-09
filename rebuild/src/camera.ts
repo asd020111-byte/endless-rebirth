@@ -1,0 +1,1 @@
+export function cameraView(w:number,h:number,x:number,y:number){const zoom=Math.max(w/800,h/600);const vw=w/zoom,vh=h/zoom;return {zoom,x:Math.max(vw/2,Math.min(800-vw/2,x)),y:Math.max(vh/2,Math.min(600-vh/2,y))};}

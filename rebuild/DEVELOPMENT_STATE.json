@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.7.0",
+  "version": "1.0.0-alpha.9.8.0",
   "previousCI": {
-    "run": 48243278698,
-    "conclusion": "success"
+    "run": 48245875023,
+    "conclusion": "failure"
   },
-  "status": "explicit combat events, limb layers and shared importer validation; CI pending",
+  "status": "rig type correction, graphical preview and responsive camera; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -99,7 +99,12 @@
     "explicit combat event output",
     "shared manifest validator in CLI",
     "copy rollback on caught errors",
-    "town equipment appearance text"
+    "town equipment appearance text",
+    "fix six TS7053 limb indexes",
+    "manifest-driven canvas town preview",
+    "eight direction preview rotation",
+    "responsive camera world bounds",
+    "camera unit tests"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -220,6 +225,12 @@
     "graphical town preview",
     "tracking camera",
     "importer integration tests and crash recovery",
+    "ComfyUI workflow",
+    "legacy/save parity",
+    "verify alpha 9.8 CI",
+    "preview with approved art",
+    "real device camera and joystick tests",
+    "importer rollback integration tests",
     "ComfyUI workflow",
     "legacy/save parity"
   ]

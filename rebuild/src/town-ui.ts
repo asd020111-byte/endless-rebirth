@@ -1,3 +1,4 @@
+import {preview as drawPreview} from './preview';
 import {appearance} from './equipment';
 import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
 import {data,options,startTrial,chooseAwakening} from './awakening';
@@ -11,7 +12,7 @@ import {buy,claimQuest,dungeons} from './town';
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string)=>void){
  root.replaceChildren();if(p.run)return;
  const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
- const status=document.createElement('p');status.textContent='主城｜永久金幣 '+p.gold;root.append(status);const preview=document.createElement('div');preview.textContent='目前外觀：'+(p.body==='female'?'女性':'男性')+'｜'+appearance(p).map(a=>a.slot+': '+a.asset).join(' / ');root.append(preview);
+ const status=document.createElement('p');status.textContent='主城｜永久金幣 '+p.gold;root.append(status);const preview=document.createElement('div');preview.textContent='目前外觀：'+(p.body==='female'?'女性':'男性')+'｜'+appearance(p).map(a=>a.slot+': '+a.asset).join(' / ');root.append(preview);drawPreview(preview,p);
  const nav=document.createElement('div');root.append(nav);const panel=document.createElement('section');root.append(panel);
  const show=(name:string)=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
  button(nav,'副本',()=>{show('副本選擇');for(const d of dungeons)button(panel,d.name+' Lv.'+d.level,()=>start(d.id));});
