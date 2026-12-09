@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.9",
+  "version": "1.0.0-alpha.9.2.10",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "partial forge reroll, regional clear reward and manual awakening; CI pending",
+  "status": "partial combat parity and inventory validation; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -63,7 +63,11 @@
     "legacy affix reroll",
     "regional clear reward",
     "manual awakening button",
-    "critical chain heal integration"
+    "critical chain heal integration",
+    "normal regional drops",
+    "burn damage and thorn",
+    "configurable ally awakening basic effects",
+    "inventory and cooldown validation"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -145,6 +149,11 @@
     "ally awakening",
     "daily offline",
     "full validation",
-    "verify alpha 9.2.9 CI"
+    "verify alpha 9.2.9 CI",
+    "daily offline policy and implementation",
+    "full ally awakening parity",
+    "full snapshot validation",
+    "verify alpha 9.2.10 CI",
+    "smart auto engine"
   ]
 }

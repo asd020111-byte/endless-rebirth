@@ -8,7 +8,7 @@ export function petCombat(p:Profile,b:Battle,dt:number):Profile{
  const power=(6+Math.min(1+Math.floor(a.xp/20),30)*2)*(a.path===1?1.5:1)*(1+.1*(a.talents[0]??0)+(a.gear===1?.2:0));
  const dist=(e:{x:number;y:number},q:{x:number;y:number})=>Math.hypot(e.x-q.x,e.y-q.y);
  const heal=(n:number)=>{p={...p,run:{...p.run!,hp:Math.min(p.run!.maxHp,p.run!.hp+Math.round(n))}};};
- for(const e of b.enemies){if((e.poison??0)>0){e.poison=Math.max(0,e.poison!-dt);e.hp-=power*.3*dt;}if((e.wet??0)>0)e.wet=Math.max(0,e.wet!-dt);if((e.burn??0)>0)e.burn=Math.max(0,e.burn!-dt);}
+ for(const e of b.enemies){if((e.poison??0)>0){e.poison=Math.max(0,e.poison!-dt);e.hp-=power*.3*dt;}if((e.wet??0)>0)e.wet=Math.max(0,e.wet!-dt);if((e.burn??0)>0){e.hp-=(e.burnPower??3)*Math.min(dt,e.burn!);e.burn=Math.max(0,e.burn!-dt);}}
  c.petHeal=(c.petHeal??0)-dt;if(a.gear===3&&c.petHeal<=0){heal(3);c.petHeal=3;}
  c.pet=(c.pet??0)-dt;if(c.pet>0)return p;c.pet=(a.path===2?1.8:2.6)*Math.max(.65,1-.05*(a.talents[1]??0));
  const near=b.enemies.filter(e=>e.hp>0&&dist(e,b.player)<180).sort((e,q)=>dist(e,b.player)-dist(q,b.player)),e=near[0];

@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {regionalReward,legacyAffixes} from './forge';it('creates regional fine gear with two distinct affixes',()=>{const a=regionalReward('a',0,1,1);expect(a.slot).toBe('helmet');expect(a.quality).toBe('fine');expect(a.legacyData?.name).toBe('林語兜帽');expect(new Set(legacyAffixes(a).map(x=>x.key)).size).toBe(2);});
