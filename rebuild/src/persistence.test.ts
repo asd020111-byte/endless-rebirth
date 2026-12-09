@@ -1,0 +1,4 @@
+import {describe,it,expect} from 'vitest';
+import {load,persist,recoveryPreview} from './persistence';
+import {enter,finish,settle} from './domain';
+describe('save safety',()=>{it('backs up valid snapshots and rejects stale settlement',()=>{const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const initial=load(s);persist(s,initial);const finished={...initial,profile:finish(enter(initial.profile,'a'),'clear')};persist(s,finished);const next={...finished,profile:settle(finished.profile)};persist(s,next);expect(recoveryPreview(s)?.profile.run?.id).toBe('a');expect(()=>persist(s,finished)).toThrow();expect(load(s).profile.gold).toBe(10);});it('rejects invalid gold',()=>{const s={getItem:()=>null,setItem:()=>{throw Error('unexpected write');}};const v=load(s);expect(()=>persist(s,{...v,profile:{...v.profile,gold:-1}})).toThrow('Invalid V1 snapshot');});});
