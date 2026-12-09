@@ -5,7 +5,7 @@ import {resonance,hit} from './reactions';
 import {partyTick,target,type Ally} from './party';
 import {petCombat} from './pet-combat';
 import {petXP} from './growth';
-import {preferred,skillPriority,autoLoot} from './strategy';
+import {preferred,skillPriority,autoLoot,smartMove} from './strategy';
 import {type Profile,damage,reward,finish} from './domain';
 import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
@@ -23,7 +23,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();if(!b.chest&&b.kills>=(b.loot.opened+1)*5)b.chest={x:400+100*Math.sin(b.kills),y:300};
  if(b.spawn<=0&&b.enemies.length<80){b.spawn=1;const a=b.time*2.399;b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp:20});}
- let v=input;if(auto&&!v.x&&!v.y){const target=(b.chest&&p.run.gold>=5?[...b.drops,b.chest]:b.drops).slice().sort((a,c)=>distance(a,b.player)-distance(c,b.player))[0];v=target?toward(b.player,target,1):{x:Math.cos(b.time),y:Math.sin(b.time)};for(const e of b.enemies)if(distance(e,b.player)<65){const q=toward(e,b.player,2);v={x:v.x+q.x,y:v.y+q.y};}}
+ let v=input;if(auto&&!v.x&&!v.y)v=smartMove(p,b);
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));
  p=partyTick(p,b,dt);
  for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const t=target(b,e);const q=toward(e,t,45*dt*((e.slow??0)>0?.5:1));if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5))t.hp=Math.max(0,t.hp-3);e.x+=q.x;e.y+=q.y;}
