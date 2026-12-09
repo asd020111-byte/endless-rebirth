@@ -1,32 +1,37 @@
 {
-  "version": "1.0.0-alpha.6",
-  "verifiedPreviousCI": {
-    "alpha": 5,
-    "run": 48238662147,
+  "version": "1.0.0-alpha.7",
+  "previousCI": {
+    "run": 48238857943,
     "conclusion": "success"
   },
-  "status": "alpha6 submitted; CI pending",
+  "status": "submitted; CI pending",
   "completed": [
-    "chest economy",
-    "loot choices",
-    "reroll",
-    "banish",
-    "auto choice toggle",
-    "minimap",
-    "chest targeting"
+    "town navigation",
+    "inventory buttons",
+    "smith",
+    "shop",
+    "one guild quest",
+    "three dungeon gates",
+    "loot vitality",
+    "pickup notification",
+    "skill and loot labels"
   ],
   "pending": [
     "legacy equipment mapping",
     "quality filter",
-    "vitality effect",
-    "browser verification",
-    "full save validation",
-    "formal UI"
+    "full auto strategy",
+    "full screen portrait combat HUD",
+    "formal art",
+    "browser tests",
+    "full guild and quests"
   ],
   "decisions": {
-    "chestCost": 5,
-    "chestKills": 5,
-    "rerolls": 2,
-    "autoChoice": "first available"
+    "shopPrice": 10,
+    "questReward": 10,
+    "dungeonGoals": [
+      30,
+      45,
+      60
+    ]
   }
 }
