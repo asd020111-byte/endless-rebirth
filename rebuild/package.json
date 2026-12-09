@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run src && node --test scripts/import-art.test.mjs",
+    "test": "vitest run src && node --test scripts/*.test.mjs",
     "e2e": "playwright test",
     "art:import": "node scripts/import-art.mjs"
   },
