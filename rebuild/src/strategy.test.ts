@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {preferred,autoLoot} from './strategy';import {profile,enter,damage} from './domain';
+describe('strategy',()=>{it('prioritizes healing at low HP',()=>{expect(autoLoot(damage(enter(profile(),'a'),80),['damage','heal'])).toBe('heal');});it('prioritizes configured order',()=>{expect(preferred(['guard','strike'],['strike','guard'])).toBe('strike');});});
