@@ -18,7 +18,7 @@ for body in ['male','female']:
     if action=='death': pts=[(x,y*.15,y*.6) for x,y,z in pts]
     im=Image.new('RGB',(512,768));draw=ImageDraw.Draw(im);p=[project(*v) for v in pts]
     for j,(a,b) in enumerate([(0,1),(1,2),(2,3),(3,4),(1,5),(5,6),(6,7),(1,8),(8,9),(9,10),(1,11),(11,12),(12,13)]):
-     color=tuple(int(127+127*math.sin(j*.48+k*2.094)) for k in range(3));draw.line([p[a],p[b]],fill=color,width=9)
+     color=[(255,0,0),(255,85,0),(255,170,0),(255,255,0),(170,255,0),(85,255,0),(0,255,0),(0,255,85),(0,255,170),(0,255,255),(0,170,255),(0,85,255),(0,0,255)][j];draw.line([p[a],p[b]],fill=color,width=9)
     for x,y in p: draw.ellipse((x-5,y-5,x+5,y+5),fill='white')
     dest=root/'poses'/body/d/action/f'{i:02}.png';dest.parent.mkdir(parents=True,exist_ok=True);im.save(dest)
 print('736 approximate pose guides generated; inspect compatibility with your ControlNet model.')
