@@ -1,3 +1,5 @@
+import {config,configure} from './party';
+import {partyJobs} from './legacy-data';
 import {growth,buyTalent,resetTalents,selectPet,evolvePet,trainPet,resetPet,equipPet} from './growth';
 import {branches,pets,petPaths,petTalents} from './legacy-data';
 import type {Profile,Stats} from './domain';
@@ -17,5 +19,6 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  button(nav,'機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
  button(nav,'天賦',()=>{const g=growth(p);show('天賦點 '+g.points);for(const [b,branch] of branches.entries()){const section=document.createElement('details');const h=document.createElement('summary');h.textContent=branch[0];section.append(h);panel.append(section);for(const [i,node] of branch[2].entries())button(section,node[1]+' '+(g.ranks[branch[0]+i]??0)+'/3',()=>apply(buyTalent(p,b,i)));}button(panel,'免費重置',()=>apply(resetTalents(p)));});
  button(nav,'寵物',()=>{const g=growth(p),a=g.book[g.pet];show(pets[g.pet][0]+' Lv.'+(1+Math.floor(a.xp/20)));for(const [i,pet] of pets.entries())button(panel,pet[0]+(g.book[i]?'':' 80G'),()=>apply(selectPet(p,i)));for(const [i,name] of ['原始',...petPaths[g.pet]].entries())button(panel,name,()=>apply(evolvePet(p,i)));for(const [i,name] of petTalents.entries())button(panel,name+' '+(a.talents[i]??0)+'/5',()=>apply(trainPet(p,i)));button(panel,'免費重置寵物天賦',()=>apply(resetPet(p)));for(const [i,name] of ['無','獵魂護符','共鳴晶石','生命鈴鐺'].entries())button(panel,name+(a.gear===i?' ✓':i&&!a.gearBook?.[i]?' 30G+3材料':''),()=>apply(equipPet(p,i)));});
+ button(nav,'隊伍',()=>{const q=config(p);show('三人AI隊伍');button(panel,q.on?'停用隊伍':'啟用隊伍',()=>apply(configure(p,{...q,on:!q.on})));button(panel,'戰術 '+['平衡','跟隨','進攻'][q.tactic],()=>apply(configure(p,{...q,tactic:(q.tactic+1)%3})));for(const [i,a] of q.slots.entries()){button(panel,'隊友 '+(i+1)+' '+partyJobs[a.job],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,job:(x.job+1)%6}:x)})));button(panel,'寵物 '+pets[a.pet][0],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,pet:(x.pet+1)%8}:x)})));}});
  button(nav,'素質',()=>{show('角色素質');for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
 }
