@@ -1,23 +1,28 @@
 {
-  "version": "1.0.0-alpha.2",
-  "status": "domain implementation submitted; tests not executed",
+  "version": "1.0.0-alpha.3",
+  "status": "implementation submitted; tests not executed",
   "completed": [
-    "profile",
-    "dual progression",
-    "run lifecycle",
-    "separate currency",
-    "in-memory settlement guard"
+    "combat simulation",
+    "keyboard and touch input",
+    "enemy pursuit",
+    "automatic attack and pickup",
+    "speed and pause",
+    "snapshot persistence",
+    "single-client settlement guard"
   ],
   "pending": [
-    "durable atomic save",
-    "UI integration",
-    "combat",
-    "test execution"
+    "compile and browser tests",
+    "full snapshot validation",
+    "multi-tab concurrency protection",
+    "responsive portrait UI",
+    "formal art",
+    "legacy feature migration"
   ],
   "decisions": {
-    "xpCurve": "10 * level (provisional)",
-    "clearGold": 10,
-    "dungeonGold": "discard on settlement",
-    "exitAndDeath": "retain earned XP (provisional)"
+    "arena": "800x600 logical canvas",
+    "clearKills": 30,
+    "enemyHp": 20,
+    "saveIntervalMs": 1000,
+    "art": "temporary geometric markers"
   }
 }
