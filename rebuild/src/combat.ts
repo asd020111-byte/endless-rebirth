@@ -1,3 +1,4 @@
+import {preferred,skillPriority,autoLoot} from './strategy';
 import {type Profile,damage,reward,finish} from './domain';
 import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
@@ -11,8 +12,8 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle}{
  if(p.run?.phase!=='active')return {profile:p,battle:old};
- if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,choices(p)[0].id),battle:old};return {profile:p,battle:old};}
- if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,old.loot.offers[0]);return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
+ if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),skillPriority)),battle:old};return {profile:p,battle:old};}
+ if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();if(!b.chest&&b.kills>=(b.loot.opened+1)*5)b.chest={x:400+100*Math.sin(b.kills),y:300};
  if(b.spawn<=0&&b.enemies.length<80){b.spawn=1;const a=b.time*2.399;b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp:20});}
  let v=input;if(auto&&!v.x&&!v.y){const target=(b.chest&&p.run.gold>=5?[...b.drops,b.chest]:b.drops).slice().sort((a,c)=>distance(a,b.player)-distance(c,b.player))[0];v=target?toward(b.player,target,1):{x:Math.cos(b.time),y:Math.sin(b.time)};for(const e of b.enemies)if(distance(e,b.player)<65){const q=toward(e,b.player,2);v={x:v.x+q.x,y:v.y+q.y};}}
