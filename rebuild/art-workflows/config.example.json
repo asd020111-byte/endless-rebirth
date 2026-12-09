@@ -1,0 +1,26 @@
+{
+  "checkpoint": "SELECT_CHECKPOINT.safetensors",
+  "controlnet": "SELECT_CONTROLNET.safetensors",
+  "reference": "male.png",
+  "posePattern": "poses/{body}/{direction}/{action}/{frame}.png",
+  "seed": 12345,
+  "workflow": "transparent",
+  "body": "male",
+  "actions": [
+    "idle"
+  ],
+  "directions": [
+    "s",
+    "sw",
+    "w",
+    "nw",
+    "n",
+    "ne",
+    "e",
+    "se"
+  ],
+  "layers": [
+    "body"
+  ],
+  "output": "art-staging"
+}
