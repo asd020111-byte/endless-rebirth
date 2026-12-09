@@ -4,7 +4,7 @@ import type {SaveV1} from './save';
 export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
 export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead'};
-export type Profile={body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null};
+export type Profile={legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null};
 function amount(n:number){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid amount');return n;}
 function add(a:number,b:number){return amount(amount(a)+amount(b));}
 export function gain(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*10){total-=level*10;level++;}return {level,xp:total};}
