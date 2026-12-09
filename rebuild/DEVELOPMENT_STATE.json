@@ -1,12 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.2",
+  "version": "1.0.0-alpha.9.2.3",
   "previousCI": {
-    "run": 48240810701,
-    "conclusion": "success",
-    "e2e": 2,
-    "audit": 0
+    "run": 48241287815,
+    "conclusion": "success"
   },
-  "status": "partial implementation; CI pending",
+  "status": "partial pet combat integration; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -38,7 +36,11 @@
     "pet equipment purchase and reuse",
     "pet talent reset",
     "town pet equipment controls",
-    "three migration tests"
+    "three migration tests",
+    "pet combat tick integrated",
+    "eight pet behavior branches",
+    "pet damage gear and healing bell",
+    "two pet combat tests"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -81,6 +83,14 @@
     "party rescue and tactics",
     "resonance",
     "affix effects",
-    "offline claim persistence"
+    "offline claim persistence",
+    "wet lightning interaction and elemental reactions",
+    "pet visuals and independent movement",
+    "resonance gear effect",
+    "awakening trials and skills",
+    "party AI and rescue",
+    "affixes and offline rewards",
+    "migration conflicts and material validation",
+    "verify CI"
   ]
 }
