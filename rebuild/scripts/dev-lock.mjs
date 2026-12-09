@@ -1,0 +1,4 @@
+import {randomUUID} from 'node:crypto';
+export function acquire(previous,now=Date.now(),owner=randomUUID(),ttl=1800000){if(!Number.isSafeInteger(now)||!Number.isSafeInteger(ttl)||ttl<=0||!owner)throw Error('Invalid lease');if(previous){if(previous.schema!==1||!Number.isSafeInteger(previous.expiresAt)||typeof previous.owner!=='string')throw Error('Invalid previous lease');if(previous.owner&&previous.expiresAt>now)throw Error('Lease occupied');}return {schema:1,owner,acquiredAt:now,expiresAt:now+ttl};}
+export function release(lock,owner,now=Date.now()){if(!owner||lock.schema!==1||lock.owner!==owner||lock.expiresAt<=now)throw Error('Lease not held');return {schema:1,owner:'',acquiredAt:0,expiresAt:0};}
+export function assertLease(lock,owner,expectedHead,actualHead,now=Date.now()){if(!owner||lock.schema!==1||lock.owner!==owner||lock.expiresAt<=now||!expectedHead||expectedHead!==actualHead)throw Error('Lease lost');}

@@ -1,10 +1,11 @@
 {
   "version": "1.0.0-alpha.9.9.0",
   "previousCI": {
-    "run": 48246105300,
-    "conclusion": "success"
+    "run": 48253306334,
+    "conclusion": "success",
+    "commit": "fc100199c1c2da3b8b4d8d9619099aae7af1c1a5"
   },
-  "status": "Alpha 9.9 convergence; CI pending",
+  "status": "Alpha 9.9; shared lease protocol submitted; local GPU acceptance pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -129,7 +130,9 @@
     "ComfyUI object_info dependency probe",
     "external V1 town save import with pre-import archive",
     "boss regional legendary drop",
-    "guild rank and three quest types"
+    "guild rank and three quest types",
+    "CI117 verified: build, tests, six browser tests and zero audit vulnerabilities",
+    "single-parent development lease acquisition verified on v1-rebuild"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -285,6 +288,9 @@
     "legacy external save import",
     "complete legacy quests",
     "damage attribution and NPC",
-    "advanced ComfyUI workflow"
+    "advanced ComfyUI workflow",
+    "verify lease helper CI and live competing writer rejection",
+    "24 local GPU smoke assets and visual acceptance",
+    "reusable per-frame rig attachment and full legacy parity"
   ]
 }
