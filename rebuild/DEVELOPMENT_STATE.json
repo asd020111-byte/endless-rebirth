@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0-alpha.9.1",
+  "version": "1.0.0-alpha.9.2",
   "previousCI": {
-    "run": 48239844880,
-    "build": "success",
-    "browser": "1 passed",
-    "audit": "failed: 3 vulnerabilities; previously nonblocking"
+    "run": 48240075750,
+    "conclusion": "success",
+    "browser": "2 passed",
+    "audit": "0 vulnerabilities"
   },
-  "status": "stability patch submitted; CI pending",
+  "status": "partial migration submitted; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -19,7 +19,15 @@
     "entity validation",
     "Vitest 5.1.2 audit remediation attempt",
     "blocking audit",
-    "second-tab test"
+    "second-tab test",
+    "legacy catalogs extracted from main V0.14",
+    "100 talent definitions",
+    "8 pet definitions and paths",
+    "12 awakening definitions",
+    "job and inventory mapping",
+    "raw affix retention",
+    "offline formula helper",
+    "save export and backup restore controls"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -35,6 +43,15 @@
     "verify Alpha 9.1 CI and audit",
     "recovery UI and explicit restore",
     "full nested save validation",
-    "cross-tab lock browser verification"
+    "cross-tab lock browser verification",
+    "verify Alpha 9.2 CI",
+    "legacy talent allocation and effects",
+    "pet training and combat",
+    "party AI and reactions",
+    "awakening quest and skills",
+    "legacy affix combat effects and material mapping",
+    "offline reward integration and anti-repeat",
+    "restore browser tests",
+    "full nested validation"
   ]
 }
