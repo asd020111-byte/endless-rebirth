@@ -1,0 +1,12 @@
+export const directions=['s','sw','w','nw','n','ne','e','se'] as const;
+export const actions={idle:4,walk:8,run:8,sit:4,attack:6,cast:6,hit:4,death:6} as const;
+export type Direction=typeof directions[number];export type Action=keyof typeof actions;
+export const layers=['body','face','hair','armor','gloves','boots','cape','weapon'] as const;
+export type Layer=typeof layers[number];
+export type Frame={path:string;x:number;y:number;depth:number};
+export type Clip={body:'male'|'female';direction:Direction;action:Action;frames:Partial<Record<Layer,Frame>>[]};
+export type Manifest={schema:1;clips:Clip[];monsters?:Record<string,string>;effects?:Record<string,string>};
+export function direction(x:number,y:number,previous:Direction='s'):Direction{if(!x&&!y)return previous;return directions[(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8];}
+export function validate(m:Manifest){if(m.schema!==1||!Array.isArray(m.clips))throw Error('Invalid manifest');const keys=new Set<string>();for(const c of m.clips){const k=c.body+'/'+c.direction+'/'+c.action;if(keys.has(k)||!['male','female'].includes(c.body)||!directions.includes(c.direction)||!Object.hasOwn(actions,c.action)||c.frames.length!==actions[c.action])throw Error('Invalid clip '+k);keys.add(k);for(const f of c.frames){if(!f.body)throw Error('Missing body frame');for(const [layer,v] of Object.entries(f)){if(!layers.includes(layer as Layer)||!v||!/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(v.path)||![v.x,v.y,v.depth].every(Number.isFinite))throw Error('Invalid frame');}}}return {clips:keys.size,missing:128-keys.size};}
+export function frameAt(c:Clip,time:number,fps=8){return c.frames[Math.floor(Math.max(0,time)*fps)%c.frames.length];}
+export function ordered(f:Clip['frames'][number]){return Object.values(f).filter((v):v is Frame=>!!v).sort((a,b)=>a.depth-b.depth);}
