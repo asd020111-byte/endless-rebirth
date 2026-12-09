@@ -1,22 +1,32 @@
 {
-  "version": "1.0.0-alpha.4",
-  "status": "submitted; CI not verified",
+  "version": "1.0.0-alpha.6",
+  "verifiedPreviousCI": {
+    "alpha": 5,
+    "run": 48238662147,
+    "conclusion": "success"
+  },
+  "status": "alpha6 submitted; CI pending",
   "completed": [
-    "job selection",
-    "five skill definitions",
-    "level-up choices",
-    "cooldown combat integration",
-    "CI workflow"
+    "chest economy",
+    "loot choices",
+    "reroll",
+    "banish",
+    "auto choice toggle",
+    "minimap",
+    "chest targeting"
   ],
   "pending": [
-    "CI results and fixes",
-    "complete job trees",
-    "legacy job mapping",
-    "save validation",
-    "browser tests"
+    "legacy equipment mapping",
+    "quality filter",
+    "vitality effect",
+    "browser verification",
+    "full save validation",
+    "formal UI"
   ],
   "decisions": {
-    "jobLevel": 10,
-    "skillValues": "provisional"
+    "chestCost": 5,
+    "chestKills": 5,
+    "rerolls": 2,
+    "autoChoice": "first available"
   }
 }
