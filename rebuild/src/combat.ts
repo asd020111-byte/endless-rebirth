@@ -1,3 +1,4 @@
+import {resonance,hit} from './reactions';
 import {partyTick,target,type Ally} from './party';
 import {petCombat} from './pet-combat';
 import {petXP} from './growth';
@@ -7,7 +8,7 @@ import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
 import {choose,choices} from './skills';
 export type Point={x:number;y:number};
-export type Enemy=Point&{partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number};
+export type Enemy=Point&{mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number};
 export type Drop=Point&{xp:number;gold:number};
 export type Battle={allies?:Ally[];goal?:number;loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number};
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],time:0,spawn:0,attack:0,kills:0});
@@ -22,10 +23,10 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  let v=input;if(auto&&!v.x&&!v.y){const target=(b.chest&&p.run.gold>=5?[...b.drops,b.chest]:b.drops).slice().sort((a,c)=>distance(a,b.player)-distance(c,b.player))[0];v=target?toward(b.player,target,1):{x:Math.cos(b.time),y:Math.sin(b.time)};for(const e of b.enemies)if(distance(e,b.player)<65){const q=toward(e,b.player,2);v={x:v.x+q.x,y:v.y+q.y};}}
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*150*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*150*dt));
  p=partyTick(p,b,dt);
- for(const e of b.enemies){const t=target(b,e);const q=toward(e,t,45*dt);if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5))t.hp=Math.max(0,t.hp-3);e.x+=q.x;e.y+=q.y;}
- if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(distance(e,b.player)<85)e.hp-=attackPower(p)+2*(b.loot.owned.damage??0);}
+ for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const t=target(b,e);const q=toward(e,t,45*dt*((e.slow??0)>0?.5:1));if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5))t.hp=Math.max(0,t.hp-3);e.x+=q.x;e.y+=q.y;}
+ if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(distance(e,b.player)<85)hit(b,e,attackPower(p)+2*(b.loot.owned.damage??0),'physical');}
  b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<100)){b.cooldowns[s.id]=s.cd;for(const e of b.enemies)if(distance(e,b.player)<100)e.hp-=Math.round(attackPower(p)*s.power*rank);}}
- p=petCombat(p,b,dt);
+ p=petCombat(p,b,dt);p=resonance(p,b,dt);
  b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=petXP(p);b.drops.push({x:e.x,y:e.y,xp:5,gold:2});return false;});
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>28)return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),2);return false;});
  if(b.chest&&distance(b.chest,b.player)<28&&p.run!.gold>=5&&!pending(p)){const n=open(p,b.loot);p=n.profile;b.loot=n.loot;delete b.chest;}

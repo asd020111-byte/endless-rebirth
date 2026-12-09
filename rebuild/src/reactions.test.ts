@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {freshBattle} from './combat';import {hit} from './reactions';it('conducts lightning and consumes poison on fire',()=>{const b=freshBattle(),e={x:0,y:0,hp:100,wet:5,poison:5};hit(b,e,10,'lightning');expect(e.hp).toBe(80);hit(b,e,10,'fire');expect(e.hp).toBe(62);expect(e.poison).toBe(0);});

@@ -1,3 +1,4 @@
+import {hit} from './reactions';
 import type {Battle} from './combat';
 import type {Profile} from './domain';
 import {growth} from './growth';
@@ -12,8 +13,8 @@ export function petCombat(p:Profile,b:Battle,dt:number):Profile{
  c.pet=(c.pet??0)-dt;if(c.pet>0)return p;c.pet=(a.path===2?1.8:2.6)*Math.max(.65,1-.05*(a.talents[1]??0));
  const near=b.enemies.filter(e=>e.hp>0&&dist(e,b.player)<180).sort((e,q)=>dist(e,b.player)-dist(q,b.player)),e=near[0];
  if(id===2||a.path===3)heal(power*.4+(a.talents[2]??0));if(id===5)heal(3);if(id===6)b.attack=Math.max(0,b.attack-.35);if(!e)return p;
- if(id===0)for(const q of near.filter(q=>dist(q,e)<55)){q.hp-=power*((q.burn??0)>0?1.4:1);q.burn=3;}
- if(id===1)for(const q of near.slice(0,3))q.hp-=power;
+ if(id===0)for(const q of near.filter(q=>dist(q,e)<55)){hit(b,q,power*((q.burn??0)>0?1.4:1),'fire');q.burn=3;}
+ if(id===1)for(const q of near.slice(0,3))hit(b,q,power,'lightning');
  if(id===3)e.hp-=power*(p.job==='shadow'?2:1.3);
  if(id===4)for(const q of near.slice(0,5))q.wet=5;
  if(id===5)e.hp-=power;
