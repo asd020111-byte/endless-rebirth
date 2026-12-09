@@ -1,28 +1,22 @@
 {
-  "version": "1.0.0-alpha.3",
-  "status": "implementation submitted; tests not executed",
+  "version": "1.0.0-alpha.4",
+  "status": "submitted; CI not verified",
   "completed": [
-    "combat simulation",
-    "keyboard and touch input",
-    "enemy pursuit",
-    "automatic attack and pickup",
-    "speed and pause",
-    "snapshot persistence",
-    "single-client settlement guard"
+    "job selection",
+    "five skill definitions",
+    "level-up choices",
+    "cooldown combat integration",
+    "CI workflow"
   ],
   "pending": [
-    "compile and browser tests",
-    "full snapshot validation",
-    "multi-tab concurrency protection",
-    "responsive portrait UI",
-    "formal art",
-    "legacy feature migration"
+    "CI results and fixes",
+    "complete job trees",
+    "legacy job mapping",
+    "save validation",
+    "browser tests"
   ],
   "decisions": {
-    "arena": "800x600 logical canvas",
-    "clearKills": 30,
-    "enemyHp": 20,
-    "saveIntervalMs": 1000,
-    "art": "temporary geometric markers"
+    "jobLevel": 10,
+    "skillValues": "provisional"
   }
 }
