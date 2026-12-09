@@ -1,3 +1,4 @@
+import {smartSpeed} from './strategy';
 import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {enter,pause,resume,finish} from './domain';
@@ -12,7 +13,7 @@ import {dungeon} from './town';
 import {skills} from './skills';
 import {ArtRenderer} from './render-art';
 class Arena extends Phaser.Scene {
- private characterArt!:ArtRenderer;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private auto=true;private speed=1;private elapsed=0;private blocked=false;private town!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
+ private characterArt!:ArtRenderer;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
  create(){
  this.blocked=true;this.hud=this.add.text(12,12,'正在取得存檔使用權',{color:'#fff'});if(!navigator.locks){this.hud.setText('此瀏覽器不支援安全存檔鎖');return;}void exclusiveSession(navigator.locks,owned=>{if(!owned){this.hud.setText('另一分頁正在遊玩，請關閉後重新整理');return;}this.hud.destroy();this.blocked=false;this.installSaveControls();this.startSession();},new Promise<void>(()=>{})).catch(()=>{this.blocked=true;this.hud.setText('無法取得存檔鎖');});
  }
@@ -26,7 +27,7 @@ class Arena extends Phaser.Scene {
  button(90,'暫停/續玩',()=>{const p=this.state.profile;this.state.profile=p.run?.phase==='paused'?resume(p):pause(p);});
  button(230,'自動切換',()=>{this.auto=!this.auto;});
  button(720,'策略',()=>{this.state.battle.autoChoose=this.state.battle.autoChoose===false;});
- button(355,'X1/X2',()=>{this.speed=3-this.speed;});
+ button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
  button(455,'退出',()=>{this.state.profile=finish(this.state.profile,'exit');});
  button(625,'覺醒',()=>{this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);});
  button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.goal===60?2:this.state.battle.goal===45?1:0));this.save();}if(!this.blocked)this.state=settleSaved(localStorage);}});
@@ -39,11 +40,11 @@ class Arena extends Phaser.Scene {
  private save(){try{this.state={...this.state,profile:{...this.state.profile,lastSeen:Math.max(this.state.profile.lastSeen??0,Date.now())}};persist(localStorage,this.state);}catch{this.blocked=true;this.hud.setText('存檔寫入失敗，已停止戰鬥');}}
  update(_t:number,delta:number){if(this.blocked||!this.state)return;const k=this.keys;const input={x:this.joy.x+Number(k.D.isDown||k.RIGHT.isDown)-Number(k.A.isDown||k.LEFT.isDown),y:this.joy.y+Number(k.S.isDown||k.DOWN.isDown)-Number(k.W.isDown||k.UP.isDown)};
  const previousGold=this.state.profile.run?.gold??0;
- for(let i=0;i<this.speed;i++){const n=step(this.state.profile,this.state.battle,delta/1000,input,this.auto);this.state={...this.state,...n};}
+ for(let i=0;i<(this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed);i++){const n=step(this.state.profile,this.state.battle,delta/1000,input,this.auto);this.state={...this.state,...n};}
  const b=this.state.battle,p=this.state.profile,r=p.run;this.town.hidden=!!r;if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{this.state.profile=next;this.save();},id=>{const d=dungeon(p,id);this.state={...this.state,profile:enter(p,crypto.randomUUID()),battle:{...freshBattle(),goal:d.kills}};this.save();});}const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!!labels[i]));this.art.clear();if(!r)this.characterArt.hide();if(r){this.art.fillStyle(0x111111,.7).fillRect(660,10,130,98);for(const e of b.enemies)this.art.fillStyle(0xd87c72).fillCircle(660+e.x/800*130,10+e.y/600*98,2);this.art.fillStyle(0x91c9ef).fillCircle(660+b.player.x/800*130,10+b.player.y/600*98,3);if(b.chest){this.art.fillStyle(0xe8cb65).fillRect(b.chest.x-8,b.chest.y-8,16,16).fillRect(660+b.chest.x/800*130,10+b.chest.y/600*98,4,4);}if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,r.hp===0?'death':undefined))this.art.fillStyle(0x91c9ef).fillCircle(b.player.x,b.player.y,12);for(const e of b.enemies)this.art.fillStyle(0xd87c72).fillCircle(e.x,e.y,10);for(const a of b.allies??[]){this.art.fillStyle(0xe0c681,a.hp>0?1:.35).fillCircle(a.x,a.y,10);this.art.fillStyle(0x222222).fillRect(a.x-15,a.y-20,30,4);this.art.fillStyle(0x79c990).fillRect(a.x-15,a.y-20,30*a.hp/100,4);}for(const d of b.drops)this.art.fillStyle(0xe8cb65).fillCircle(d.x,d.y,5);}
  if(this.origin){this.art.lineStyle(2,0xffffff,.5).strokeCircle(this.origin.x,this.origin.y,45);this.art.fillStyle(0xffffff,.5).fillCircle(this.origin.x+Math.max(-1,Math.min(1,this.joy.x))*30,this.origin.y+Math.max(-1,Math.min(1,this.joy.y))*30,12);}
  if(r&&r.gold>previousGold){const t=this.add.text(350,400,'拾取 +'+(r.gold-previousGold)+'G',{color:'#ffdb75'}).setDepth(5);this.tweens.add({targets:t,y:350,alpha:0,duration:2500,onComplete:()=>t.destroy()});}
- this.hud.setText(['星界冒險錄 Alpha 9.2.11｜測試圖形',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+this.speed, r?'技能：'+skills.filter(s=>r.skills?.[s.id]).map(s=>s.name).join(' / '):'',r?'道具：'+Object.keys(b.loot?.owned??{}).map(k=>lootNames[k as keyof typeof lootNames]).join(' / '):'']);
+ this.hud.setText(['星界冒險錄 Alpha 9.3.0｜測試圖形',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+(this.adaptiveSpeed?smartSpeed(p,b):this.speed)+(this.adaptiveSpeed?' 智慧':''), r?'技能：'+skills.filter(s=>r.skills?.[s.id]).map(s=>s.name).join(' / '):'',r?'道具：'+Object.keys(b.loot?.owned??{}).map(k=>lootNames[k as keyof typeof lootNames]).join(' / '):'']);
  this.elapsed+=delta;if(this.elapsed>=1000){this.elapsed=0;this.save();}
  }
 }

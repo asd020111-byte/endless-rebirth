@@ -5,7 +5,7 @@ import {resonance,hit} from './reactions';
 import {partyTick,target,type Ally} from './party';
 import {petCombat} from './pet-combat';
 import {petXP} from './growth';
-import {preferred,skillPriority,autoLoot,smartMove} from './strategy';
+import {preferred,jobPriority,autoLoot,smartMove,unstuck} from './strategy';
 import {type Profile,damage,reward,finish} from './domain';
 import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
@@ -13,17 +13,17 @@ import {choose,choices} from './skills';
 export type Point={x:number;y:number};
 export type Enemy=Point&{mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number};
 export type Drop=Point&{xp:number;gold:number};
-export type Battle={allies?:Ally[];goal?:number;loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number};
+export type Battle={motion?:{x:number;y:number;time:number;escape:number};allies?:Ally[];goal?:number;loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number};
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle}{
  if(p.run?.phase!=='active')return {profile:p,battle:old};
- if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),skillPriority)),battle:old};return {profile:p,battle:old};}
+ if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),jobPriority(p))),battle:old};return {profile:p,battle:old};}
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();if(!b.chest&&b.kills>=(b.loot.opened+1)*5)b.chest={x:400+100*Math.sin(b.kills),y:300};
  if(b.spawn<=0&&b.enemies.length<80){b.spawn=1;const a=b.time*2.399;b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp:20});}
- let v=input;if(auto&&!v.x&&!v.y)v=smartMove(p,b);
+ let v=input;if(auto&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b),dt);
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));
  p=partyTick(p,b,dt);
  for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const t=target(b,e);const q=toward(e,t,45*dt*((e.slow??0)>0?.5:1));if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5))t.hp=Math.max(0,t.hp-3);e.x+=q.x;e.y+=q.y;}

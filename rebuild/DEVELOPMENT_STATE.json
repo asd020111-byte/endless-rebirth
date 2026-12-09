@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.11",
+  "version": "1.0.0-alpha.9.3.0",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "offline checkpoint and initial smart movement; CI pending",
+  "status": "adaptive auto strategy submitted; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -70,7 +70,12 @@
     "inventory and cooldown validation",
     "daily offline checkpoint and rollback guard",
     "risk weighted auto movement",
-    "additional battle validation"
+    "additional battle validation",
+    "adaptive speed mode",
+    "job skill priority",
+    "stuck escape",
+    "backup preserves offline checkpoint",
+    "simulation stress test"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -163,6 +168,11 @@
     "full ally awakening parity",
     "full legacy parity audit",
     "verify alpha 9.2.11 CI",
-    "remaining alpha 9.3 strategy features"
+    "remaining alpha 9.3 strategy features",
+    "verify alpha 9.3 CI",
+    "full ally awakening parity",
+    "legacy parity audit",
+    "real device endurance test",
+    "alpha 9.4 UI"
   ]
 }
