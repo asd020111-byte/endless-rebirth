@@ -1,3 +1,4 @@
+import {petXP} from './growth';
 import {preferred,skillPriority,autoLoot} from './strategy';
 import {type Profile,damage,reward,finish} from './domain';
 import {pending,attackPower,attackCooldown,skills} from './skills';
@@ -21,7 +22,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  for(const e of b.enemies){const q=toward(e,b.player,45*dt);e.x+=q.x;e.y+=q.y;}
  if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(distance(e,b.player)<85)e.hp-=attackPower(p)+2*(b.loot.owned.damage??0);}
  b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<100)){b.cooldowns[s.id]=s.cd;for(const e of b.enemies)if(distance(e,b.player)<100)e.hp-=Math.round(attackPower(p)*s.power*rank);}}
- b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;b.drops.push({x:e.x,y:e.y,xp:5,gold:2});return false;});
+ b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=petXP(p);b.drops.push({x:e.x,y:e.y,xp:5,gold:2});return false;});
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>28)return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),2);return false;});
  if(b.chest&&distance(b.chest,b.player)<28&&p.run!.gold>=5&&!pending(p)){const n=open(p,b.loot);p=n.profile;b.loot=n.loot;delete b.chest;}
  if(b.enemies.some(e=>distance(e,b.player)<20)&&Math.floor(b.time*5)>Math.floor(old.time*5))p=damage(p,Math.max(1,3-(p.run?.skills?.guard??0)-(b.loot.owned.guard??0)));
