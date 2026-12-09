@@ -12,5 +12,6 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  button(nav,'鐵匠鋪',()=>{show('鐵匠鋪');for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode],()=>apply(improve(p,item.id,mode)));}});
  button(nav,'商店',()=>{show('商店');button(panel,'普通武器 10G',()=>apply(buy(p,crypto.randomUUID())));});
  button(nav,'公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 10G',()=>apply(claimQuest(p)));});
+ button(nav,'機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
  button(nav,'素質',()=>{show('角色素質');for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
 }
