@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.3.0",
+  "version": "1.0.0-alpha.9.4.0",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "adaptive auto strategy submitted; CI pending",
+  "status": "responsive HUD first implementation; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -75,7 +75,14 @@
     "job skill priority",
     "stuck escape",
     "backup preserves offline checkpoint",
-    "simulation stress test"
+    "simulation stress test",
+    "DOM battle HUD",
+    "HP and dungeon XP bars",
+    "minimap and dungeon counters",
+    "floating controls and settings",
+    "skill and loot rows",
+    "pickup animation",
+    "portrait landscape browser tests"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -173,6 +180,12 @@
     "full ally awakening parity",
     "legacy parity audit",
     "real device endurance test",
-    "alpha 9.4 UI"
+    "alpha 9.4 UI",
+    "verify alpha 9.4 CI",
+    "camera framing for portrait and landscape",
+    "full legacy parity",
+    "ally awakening parity",
+    "save validation",
+    "formal art"
   ]
 }
