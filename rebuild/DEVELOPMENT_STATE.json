@@ -1,26 +1,27 @@
 {
-  "version": "1.0.0-alpha.9",
+  "version": "1.0.0-alpha.9.1",
   "previousCI": {
-    "run": 48239569435,
-    "conclusion": "failure",
-    "unitTests": "20/20",
-    "errors": [
-      "TS2416",
-      "TS2345"
-    ],
-    "audit": "2 critical, 1 moderate"
+    "run": 48239844880,
+    "build": "success",
+    "browser": "1 passed",
+    "audit": "failed: 3 vulnerabilities; previously nonblocking"
   },
-  "status": "partial integration; new CI pending",
+  "status": "stability patch submitted; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
     "low HP healing",
     "basic snapshot validation",
-    "mobile browser smoke test configuration"
+    "mobile browser smoke test configuration",
+    "exclusive Web Locks session",
+    "previous snapshot backup",
+    "stale settlement rejection",
+    "entity validation",
+    "Vitest 5.1.2 audit remediation attempt",
+    "blocking audit",
+    "second-tab test"
   ],
   "pending": [
-    "verify new CI",
-    "dependency security fixes",
     "legacy equipment/job/pet/talent migration",
     "quality filter",
     "full auto reroll/banish",
@@ -30,7 +31,10 @@
     "monster and effect rendering",
     "approved art 0/128",
     "portrait HUD",
-    "multi-tab save protection",
-    "full browser acceptance"
+    "full browser acceptance",
+    "verify Alpha 9.1 CI and audit",
+    "recovery UI and explicit restore",
+    "full nested save validation",
+    "cross-tab lock browser verification"
   ]
 }
