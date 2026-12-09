@@ -1,3 +1,4 @@
+import {townMap} from './town-map';
 import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
@@ -16,7 +17,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  root.replaceChildren();if(p.run)return;
  const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
  const status=document.createElement('p');status.textContent='主城｜永久金幣 '+p.gold;root.append(status);const preview=document.createElement('div');preview.textContent='目前外觀：'+(p.body==='female'?'女性':'男性')+'｜'+appearance(p).map(a=>a.slot+': '+a.asset).join(' / ');root.append(preview);drawPreview(preview,p);
- const nav=document.createElement('div');root.append(nav);const panel=document.createElement('section');root.append(panel);
+ const nav=document.createElement('div');townMap(root,name=>Array.from(nav.querySelectorAll('button')).find(b=>b.textContent===name)?.click());root.append(nav);const panel=document.createElement('section');root.append(panel);
  const show=(name:string)=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
  button(nav,'副本',()=>{show('副本選擇');for(const d of dungeons)button(panel,d.name+' Lv.'+d.level,()=>start(d.id));});
  button(nav,'背包',()=>{show('背包');for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality+' +'+item.upgrade;panel.append(row);button(row,'穿戴',()=>apply(equip(p,item.id)));button(row,'出售',()=>apply(remove(p,item.id,'sell')));button(row,'分解',()=>apply(remove(p,item.id,'salvage')));}for(const s of slots)if(p.inventory?.equipped[s])button(panel,'卸下 '+s,()=>apply(unequip(p,s)));});
