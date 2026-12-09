@@ -1,0 +1,112 @@
+{
+  "entries": [
+    {
+      "source": "male-idle.png",
+      "body": "male",
+      "direction": "s",
+      "action": "idle",
+      "layer": "body",
+      "frame": 0,
+      "rect": [
+        0,
+        0,
+        256,
+        384
+      ],
+      "anchor": [
+        128,
+        360
+      ],
+      "target": [
+        256,
+        600
+      ],
+      "key": [
+        0,
+        255,
+        0
+      ]
+    },
+    {
+      "source": "male-idle.png",
+      "body": "male",
+      "direction": "s",
+      "action": "idle",
+      "layer": "body",
+      "frame": 1,
+      "rect": [
+        256,
+        0,
+        256,
+        384
+      ],
+      "anchor": [
+        128,
+        360
+      ],
+      "target": [
+        256,
+        600
+      ],
+      "key": [
+        0,
+        255,
+        0
+      ]
+    },
+    {
+      "source": "male-idle.png",
+      "body": "male",
+      "direction": "s",
+      "action": "idle",
+      "layer": "body",
+      "frame": 2,
+      "rect": [
+        512,
+        0,
+        256,
+        384
+      ],
+      "anchor": [
+        128,
+        360
+      ],
+      "target": [
+        256,
+        600
+      ],
+      "key": [
+        0,
+        255,
+        0
+      ]
+    },
+    {
+      "source": "male-idle.png",
+      "body": "male",
+      "direction": "s",
+      "action": "idle",
+      "layer": "body",
+      "frame": 3,
+      "rect": [
+        768,
+        0,
+        256,
+        384
+      ],
+      "anchor": [
+        128,
+        360
+      ],
+      "target": [
+        256,
+        600
+      ],
+      "key": [
+        0,
+        255,
+        0
+      ]
+    }
+  ]
+}
