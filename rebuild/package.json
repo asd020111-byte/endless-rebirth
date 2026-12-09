@@ -1,12 +1,12 @@
 {
   "name": "endless-rebirth-rebuild",
   "private": true,
-  "version": "1.0.0-alpha.9.8.0",
+  "version": "1.0.0-alpha.9.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run src",
+    "test": "vitest run src && node --test scripts/import-art.test.mjs",
     "e2e": "playwright test",
     "art:import": "node scripts/import-art.mjs"
   },
