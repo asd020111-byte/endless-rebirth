@@ -1,3 +1,4 @@
+import {effective} from './equipment';
 import type {Profile} from './domain';
 export type Job='novice'|'sword'|'mage'|'ranger'|'guardian'|'summoner'|'shadow';
 export const jobs:Record<Job,string>={novice:'初心者',sword:'劍士',mage:'法師',ranger:'遊俠',guardian:'守護者',summoner:'召喚師',shadow:'暗影者'};
@@ -7,5 +8,5 @@ export function changeJob(p:Profile,job:Job):Profile{if(p.run||p.character.level
 export function choices(p:Profile){return skills.filter(s=>s.job==='all'||s.job===p.job).sort((a,b)=>(p.run?.skills?.[a.id]??0)-(p.run?.skills?.[b.id]??0)).slice(0,3);}
 export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1;}
 export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!choices(p).some(s=>s.id===id))throw Error('Invalid choice');return {...p,run:{...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}}};}
-export function attackPower(p:Profile){return 12+p.stats.str+3*(p.run?.skills?.power??0);}
+export function attackPower(p:Profile){return 12+effective(p).str+3*(p.run?.skills?.power??0);}
 export function attackCooldown(p:Profile){return Math.max(.2,.6-.05*(p.run?.skills?.haste??0));}
