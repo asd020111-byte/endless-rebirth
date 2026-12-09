@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.6.0",
+  "version": "1.0.0-alpha.9.7.0",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "limb rig, pose tracks, combat animation and initial import CLI; CI pending",
+  "status": "explicit combat events, limb layers and shared importer validation; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -93,7 +93,13 @@
     "17-bone humanoid template",
     "optional per-frame pose tracks",
     "combat animation event inference",
-    "dry-run PNG import CLI"
+    "dry-run PNG import CLI",
+    "alpha 9.6 CI success",
+    "12 independent limb layers",
+    "explicit combat event output",
+    "shared manifest validator in CLI",
+    "copy rollback on caught errors",
+    "town equipment appearance text"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -209,6 +215,12 @@
     "town preview",
     "camera tracking",
     "explicit combat events and cast cooldown verification",
+    "legacy/save parity",
+    "verify alpha 9.7 CI",
+    "graphical town preview",
+    "tracking camera",
+    "importer integration tests and crash recovery",
+    "ComfyUI workflow",
     "legacy/save parity"
   ]
 }
