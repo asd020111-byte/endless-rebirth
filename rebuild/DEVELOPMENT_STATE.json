@@ -117,7 +117,12 @@
     "stock ComfyUI reference graph",
     "12 ally active awakening test cases",
     "nested optional object guards",
-    "touch tap and rotation browser test"
+    "touch tap and rotation browser test",
+    "restore legacy two-slot supports",
+    "fix poison self-consumption to match legacy physical hit",
+    "ally passive movement crit burn heal chain guard thorn",
+    "legacy source audit",
+    "touch drag test"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -261,6 +266,9 @@
     "full passive parity",
     "IPAdapter ControlNet segmentation workflow and local validation",
     "legacy source audit",
-    "touch joystick drag"
+    "touch joystick drag",
+    "verify CI",
+    "remaining legacy audit gaps",
+    "ComfyUI custom node workflow local schema verification"
   ]
 }

@@ -38,7 +38,7 @@ class Arena extends Phaser.Scene {
  this.battleUI=new BattleUI(actions,i=>this.options[i]?.emit('pointerdown'));
  this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(this.state.profile.run&&p.y>90&&p.y<this.scale.height-90){const q=this.cameras.main.getWorldPoint(p.x,p.y);this.origin={x:q.x,y:q.y};}});
  this.input.on('pointermove',(p:Phaser.Input.Pointer)=>{if(this.origin&&p.isDown){this.joy={x:(p.x-p.downX)/45,y:(p.y-p.downY)/45};}});
- this.input.on('pointerup',()=>{this.origin=null;this.joy={x:0,y:0};});
+ const release=()=>{this.origin=null;this.joy={x:0,y:0};};this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',release);
  this.game.events.on(Phaser.Core.Events.BLUR,()=>{if(!this.blocked&&this.state?.profile.run?.phase==='active'){this.state.profile=pause(this.state.profile);this.save();}});
  }
  private save(){try{const next={...this.state,profile:{...this.state.profile,lastSeen:Math.max(this.state.profile.lastSeen??0,Date.now())}};persist(localStorage,next);this.state.profile.lastSeen=next.profile.lastSeen;}catch{this.blocked=true;this.hud.setText('存檔寫入失敗，已停止戰鬥');}}

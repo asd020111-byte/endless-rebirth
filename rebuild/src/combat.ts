@@ -1,8 +1,9 @@
+import {supportStat} from './support';
 import {regionalReward} from './forge';import {grant} from './equipment';
 import {forgeStat} from './forge';import {awakeningStat} from './awakening';
 import {awakeTick,trialKill} from './awakening';
 import {resonance,hit} from './reactions';
-import {partyTick,target,type Ally} from './party';
+import {partyTick,target,allyPassive,type Ally} from './party';
 import {petCombat} from './pet-combat';
 import {petXP} from './growth';
 import {preferred,jobPriority,autoLoot,smartMove,unstuck} from './strategy';
@@ -26,8 +27,8 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  let v=input;if(auto&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b),dt);
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*(150+forgeStat(p,'move')+awakeningStat(p,'move'))*dt));
  p=partyTick(p,b,dt);
- for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const t=target(b,e);const q=toward(e,t,45*dt*((e.slow??0)>0?.5:1));if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5))t.hp=Math.max(0,t.hp-3);e.x+=q.x;e.y+=q.y;}
- if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<85){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k),d=(attackPower(p)+2*(b.loot.owned.damage??0))*(Math.random()<Math.min(1,stat('crit')/100)?2:1);events.push('attack');hit(b,e,d,'physical');if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'));for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning');if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
+ for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const t=target(b,e);const q=toward(e,t,45*dt*((e.slow??0)>0?.5:1));if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5)){const a=allyPassive(t);t.hp=Math.max(0,t.hp-3*(1-Math.min(.9,(a.guard??0)/100)));e.hp-=(a.thorn??0)*.2;};e.x+=q.x;e.y+=q.y;}
+ if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<85){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k)+supportStat(p,k),d=(attackPower(p)+2*(b.loot.owned.damage??0))*(Math.random()<Math.min(1,stat('crit')/100)?2:1);events.push('attack');hit(b,e,d,'physical');if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'));for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning');if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
  b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<100)){events.push('cast');b.cooldowns[s.id]=s.cd;for(const e of b.enemies)if(distance(e,b.player)<100)e.hp-=Math.round(attackPower(p)*s.power*rank);}}
  p=petCombat(p,b,dt);p=resonance(p,b,dt);const awakeBefore=b.cooldowns?.awake??0;p=awakeTick(p,b,dt,auto);if((b.cooldowns?.awake??0)>awakeBefore)events.push('cast');
  b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=trialKill(petXP(p));if(Math.random()<.025&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))p=grant(p,regionalReward(id,b.goal===60?2:b.goal===45?1:0,Math.floor(Math.random()*3),1));}b.drops.push({x:e.x,y:e.y,xp:5,gold:2});return false;});
