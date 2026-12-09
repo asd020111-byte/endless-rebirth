@@ -3,6 +3,8 @@ import {enter,pause,resume,finish} from './domain';
 import {freshBattle,step} from './combat';
 import {load,persist,settleSaved,type Snapshot} from './persistence';
 import {changeJob,choices,choose,pending,jobs,type Job} from './skills';
+import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance} from './equipment';
+import type {Stats} from './domain';
 class Arena extends Phaser.Scene {
  private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private auto=true;private speed=1;private elapsed=0;private blocked=false;private options:Phaser.GameObjects.Text[]=[];
  create(){
@@ -15,8 +17,10 @@ class Arena extends Phaser.Scene {
  button(230,'自動切換',()=>{this.auto=!this.auto;});
  button(355,'X1/X2',()=>{this.speed=3-this.speed;});
  button(455,'退出',()=>{this.state.profile=finish(this.state.profile,'exit');});
- button(540,'結算',()=>{this.save();if(!this.blocked)this.state=settleSaved(localStorage);});
+ button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){this.state.profile=grant(this.state.profile,makeItem(run.id+'-reward','weapon',Math.random()));this.save();}if(!this.blocked)this.state=settleSaved(localStorage);}});
  for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>{if(this.blocked)return;const p=this.state.profile;try{if(pending(p)){const c=choices(p)[i];if(c)this.state.profile=choose(p,c.id);}else if(!p.run){const j=(Object.keys(jobs).filter(j=>j!=='novice') as Job[])[i];this.state.profile=changeJob(p,j);}this.save();}catch(e){this.hud.setText(String(e));}});this.options.push(t);}
+ const manage=this.add.text(650,560,'裝備',{fontSize:'17px',backgroundColor:'#344052',padding:{x:8,y:8}}).setInteractive().setDepth(3);
+ manage.on('pointerdown',()=>{if(this.blocked||this.state.profile.run)return;try{let p=this.state.profile;const command=window.prompt('裝備管理：equip ID / unequip 欄位 / sell ID / salvage ID / upgrade ID / refine ID / enchant ID / stat str\n'+(p.inventory?.items??[]).map(i=>i.id+' '+i.slot+' '+i.quality).join('\n'));if(!command)return;const [op,id]=command.trim().split(/\s+/);if(op==='equip')p=equip(p,id);else if(op==='unequip'&&slots.includes(id as typeof slots[number]))p=unequip(p,id as typeof slots[number]);else if(op==='sell'||op==='salvage')p=remove(p,id,op);else if(op==='upgrade'||op==='refine'||op==='enchant')p=improve(p,id,op);else if(op==='stat')p=allocate(p,id as keyof Stats);else return;this.state.profile=p;this.save();}catch(e){window.alert(String(e));}});
  this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(p.y<540&&p.y>90)this.origin={x:p.x,y:p.y};});
  this.input.on('pointermove',(p:Phaser.Input.Pointer)=>{if(this.origin&&p.isDown)this.joy={x:(p.x-this.origin.x)/45,y:(p.y-this.origin.y)/45};});
  this.input.on('pointerup',()=>{this.origin=null;this.joy={x:0,y:0};});
@@ -27,7 +31,7 @@ class Arena extends Phaser.Scene {
  for(let i=0;i<this.speed;i++){const n=step(this.state.profile,this.state.battle,delta/1000,input,this.auto);this.state={...this.state,...n};}
  const b=this.state.battle,p=this.state.profile,r=p.run;const labels=pending(p)?choices(p).map(s=>s.name):!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!!labels[i]));this.art.clear();if(r){this.art.fillStyle(0x91c9ef).fillCircle(b.player.x,b.player.y,12);for(const e of b.enemies)this.art.fillStyle(0xd87c72).fillCircle(e.x,e.y,10);for(const d of b.drops)this.art.fillStyle(0xe8cb65).fillCircle(d.x,d.y,5);}
  if(this.origin){this.art.lineStyle(2,0xffffff,.5).strokeCircle(this.origin.x,this.origin.y,45);this.art.fillStyle(0xffffff,.5).fillCircle(this.origin.x+Math.max(-1,Math.min(1,this.joy.x))*30,this.origin.y+Math.max(-1,Math.min(1,this.joy.y))*30,12);}
- this.hud.setText(['星界冒險錄 Alpha 4｜測試圖形',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+this.speed]);
+ this.hud.setText(['星界冒險錄 Alpha 5｜測試圖形',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+this.speed]);
  this.elapsed+=delta;if(this.elapsed>=1000){this.elapsed=0;this.save();}
  }
 }
