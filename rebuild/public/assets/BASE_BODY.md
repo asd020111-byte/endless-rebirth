@@ -1,0 +1,2 @@
+# Approved base body contract — Alpha 9.10.4
+The approved male/female base body is not the novice job costume. Preserve the existing proportions and 16-part reference. Separate neck, underwearTop, underwearBottom, outfitTop, outfitBottom layers; existing schema-1 manifests remain valid. Outfit assets must be independently authored and approved. Existing bone transforms are reused. No actual directional PNGs or Three.js rig integration are supplied by this change. No save migration is needed.
