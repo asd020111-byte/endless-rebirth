@@ -1,37 +1,32 @@
 {
-  "version": "1.0.0-alpha.7",
+  "version": "1.0.0-alpha.8",
   "previousCI": {
-    "run": 48238857943,
+    "run": 48239132396,
     "conclusion": "success"
   },
-  "status": "submitted; CI pending",
+  "status": "renderer submitted; CI pending; no approved art",
   "completed": [
-    "town navigation",
-    "inventory buttons",
-    "smith",
-    "shop",
-    "one guild quest",
-    "three dungeon gates",
-    "loot vitality",
-    "pickup notification",
-    "skill and loot labels"
+    "manifest validation",
+    "eight direction mapping",
+    "layered frame renderer",
+    "body selection",
+    "runtime idle/walk/death selection"
   ],
   "pending": [
+    "128 approved clips",
+    "736 frame poses",
+    "skeletal rig and equipment attachment mapping",
+    "remaining action triggers",
+    "monster and effect rendering",
+    "ComfyUI workflow and local generation",
     "legacy equipment mapping",
     "quality filter",
     "full auto strategy",
-    "full screen portrait combat HUD",
-    "formal art",
-    "browser tests",
-    "full guild and quests"
+    "portrait combat HUD",
+    "browser verification"
   ],
-  "decisions": {
-    "shopPrice": 10,
-    "questReward": 10,
-    "dungeonGoals": [
-      30,
-      45,
-      60
-    ]
+  "assetCounts": {
+    "approvedClips": 0,
+    "requiredClips": 128
   }
 }
