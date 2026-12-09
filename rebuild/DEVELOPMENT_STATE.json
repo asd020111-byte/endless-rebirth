@@ -1,32 +1,36 @@
 {
-  "version": "1.0.0-alpha.8",
+  "version": "1.0.0-alpha.9",
   "previousCI": {
-    "run": 48239132396,
-    "conclusion": "success"
+    "run": 48239569435,
+    "conclusion": "failure",
+    "unitTests": "20/20",
+    "errors": [
+      "TS2416",
+      "TS2345"
+    ],
+    "audit": "2 critical, 1 moderate"
   },
-  "status": "renderer submitted; CI pending; no approved art",
+  "status": "partial integration; new CI pending",
   "completed": [
-    "manifest validation",
-    "eight direction mapping",
-    "layered frame renderer",
-    "body selection",
-    "runtime idle/walk/death selection"
+    "renderer naming fix",
+    "priority selection",
+    "low HP healing",
+    "basic snapshot validation",
+    "mobile browser smoke test configuration"
   ],
   "pending": [
-    "128 approved clips",
-    "736 frame poses",
-    "skeletal rig and equipment attachment mapping",
-    "remaining action triggers",
-    "monster and effect rendering",
-    "ComfyUI workflow and local generation",
-    "legacy equipment mapping",
+    "verify new CI",
+    "dependency security fixes",
+    "legacy equipment/job/pet/talent migration",
     "quality filter",
-    "full auto strategy",
-    "portrait combat HUD",
-    "browser verification"
-  ],
-  "assetCounts": {
-    "approvedClips": 0,
-    "requiredClips": 128
-  }
+    "full auto reroll/banish",
+    "skeletal rig",
+    "equipment attachments",
+    "animation events",
+    "monster and effect rendering",
+    "approved art 0/128",
+    "portrait HUD",
+    "multi-tab save protection",
+    "full browser acceptance"
+  ]
 }
