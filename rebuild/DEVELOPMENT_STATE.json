@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.7",
+  "version": "1.0.0-alpha.9.2.8",
   "previousCI": {
     "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "partial legacy offline claim and awakening passives; CI pending",
+  "status": "partial original forge and legacy extras migration; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -54,7 +54,12 @@
     "one-time legacy offline claim persisted before play",
     "offline marker rollback protection",
     "awakening snapshot validation",
-    "awakening power haste and berserker low HP effects"
+    "awakening power haste and berserker low HP effects",
+    "original affix and regional set calculation",
+    "original refine cost and cap",
+    "separate powder field",
+    "legacy guild and awakening migration when absent",
+    "power haste move guard integration"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -124,6 +129,12 @@
     "original affixes",
     "legacy guild and awakening mapping",
     "full validation",
-    "verify alpha 9.2.7 CI"
+    "verify alpha 9.2.7 CI",
+    "remaining affix combat stats",
+    "reroll and regional drop generation",
+    "daily offline",
+    "manual and ally awakening",
+    "full validation",
+    "verify alpha 9.2.8 CI"
   ]
 }

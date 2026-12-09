@@ -1,3 +1,4 @@
+import {refineLegacy,legacyAffixes} from './forge';
 import {data,options,startTrial,chooseAwakening} from './awakening';
 import {config,configure} from './party';
 import {partyJobs} from './legacy-data';
@@ -14,7 +15,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  const show=(name:string)=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
  button(nav,'副本',()=>{show('副本選擇');for(const d of dungeons)button(panel,d.name+' Lv.'+d.level,()=>start(d.id));});
  button(nav,'背包',()=>{show('背包');for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality+' +'+item.upgrade;panel.append(row);button(row,'穿戴',()=>apply(equip(p,item.id)));button(row,'出售',()=>apply(remove(p,item.id,'sell')));button(row,'分解',()=>apply(remove(p,item.id,'salvage')));}for(const s of slots)if(p.inventory?.equipped[s])button(panel,'卸下 '+s,()=>apply(unequip(p,s)));});
- button(nav,'鐵匠鋪',()=>{show('鐵匠鋪');for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode],()=>apply(improve(p,item.id,mode)));}});
+ button(nav,'鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);if(item.legacyData){row.append(document.createTextNode(' '+legacyAffixes(item).map(a=>a.key+' +'+a.val).join(' / ')));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode],()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
  button(nav,'商店',()=>{show('商店');button(panel,'普通武器 10G',()=>apply(buy(p,crypto.randomUUID())));});
  button(nav,'公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 10G',()=>apply(claimQuest(p)));});
  button(nav,'機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});

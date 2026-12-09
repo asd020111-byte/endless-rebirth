@@ -1,3 +1,4 @@
+import {awakenings,partyJobs} from './legacy-data';
 import type {Profile} from './domain';
 import type {Job} from './skills';
 import {emptyInventory,type Inventory,type Slot,type Item} from './equipment';
@@ -9,3 +10,5 @@ export function offlineGold(stamp:number,now:number,gear:number){if(![stamp,now,
 
 // One-time legacy migration reward; persisted before the session starts.
 export function claimLegacyOffline(p:Profile,now:number):Profile{if(!p.legacy||p.offlineClaimed)return p;const stamp=p.legacy.stamp;const reward=typeof stamp==='number'&&Number.isFinite(stamp)&&stamp>=0?offlineGold(stamp,now,p.legacy.gear):0;const gold=p.gold+reward;if(!Number.isSafeInteger(gold)||gold<0)throw Error('Invalid offline reward');return {...p,gold,offlineClaimed:true};}
+
+export function mapLegacyExtras(p:Profile):Profile{if(!p.legacy||p.legacyExtrasMapped)return p;const l=p.legacy,mat=record(l.materials),old=record(l.unlockedJobs),unlocked:Record<string,number>={};for(const j of partyJobs){const n=awakenings[j as keyof typeof awakenings].findIndex(a=>a[0]===old[j]);if(n>=0)unlocked[jobs[j]]=n;}const n=mat['精煉粉末'],xp=l.guildXP,kills=l.awakeKills;return {...p,legacyExtrasMapped:true,guildXP:Math.max(p.guildXP??0,typeof xp==='number'&&Number.isSafeInteger(xp)&&xp>=0?xp:0),awakening:p.awakening??{quest:jobs[String(l.awakeQuest)],kills:typeof kills==='number'&&Number.isSafeInteger(kills)&&kills>=0?Math.min(50,kills):0,unlocked},inventory:{...(p.inventory??emptyInventory()),powder:(p.inventory?.powder??0)+(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?n:0)}};}
