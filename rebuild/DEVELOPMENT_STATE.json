@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-alpha.9.2.6",
+  "version": "1.0.0-alpha.9.2.7",
   "previousCI": {
-    "run": 48241529231,
+    "run": 48243278698,
     "conclusion": "success"
   },
-  "status": "partial awakening and party pet integration; CI pending",
+  "status": "partial legacy offline claim and awakening passives; CI pending",
   "completed": [
     "renderer naming fix",
     "priority selection",
@@ -50,7 +50,11 @@
     "ally test rendering",
     "awakening trial and auto skill code submitted",
     "party pet combat code submitted",
-    "party snapshot validation"
+    "party snapshot validation",
+    "one-time legacy offline claim persisted before play",
+    "offline marker rollback protection",
+    "awakening snapshot validation",
+    "awakening power haste and berserker low HP effects"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -113,6 +117,13 @@
     "original guild XP rules",
     "affixes and offline rewards",
     "full snapshot validation",
-    "verify alpha 9.2.6 CI"
+    "verify alpha 9.2.6 CI",
+    "regular offline reward after migration",
+    "remaining awakening passive stats",
+    "manual awakening and ally awakening",
+    "original affixes",
+    "legacy guild and awakening mapping",
+    "full validation",
+    "verify alpha 9.2.7 CI"
   ]
 }
