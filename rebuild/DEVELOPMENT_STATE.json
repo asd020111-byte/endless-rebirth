@@ -122,7 +122,11 @@
     "fix poison self-consumption to match legacy physical hit",
     "ally passive movement crit burn heal chain guard thorn",
     "legacy source audit",
-    "touch drag test"
+    "touch drag test",
+    "CI106 success",
+    "ration potion enchant materials craft",
+    "timed boss spawn and basic settlement summary",
+    "ComfyUI object_info dependency probe"
   ],
   "pending": [
     "legacy equipment/job/pet/talent migration",
@@ -269,6 +273,10 @@
     "touch joystick drag",
     "verify CI",
     "remaining legacy audit gaps",
-    "ComfyUI custom node workflow local schema verification"
+    "ComfyUI custom node workflow local schema verification",
+    "verify new CI",
+    "external import",
+    "advanced ComfyUI graph",
+    "full battle report and boss rewards"
   ]
 }

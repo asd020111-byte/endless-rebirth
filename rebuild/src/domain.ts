@@ -1,3 +1,4 @@
+import {supplies,type Supplies} from './supplies';
 import type {Support} from './support';
 import type {Awakening} from './awakening';
 import type {PartyConfig} from './party';
@@ -8,12 +9,12 @@ import type {SaveV1} from './save';
 export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
 export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead'};
-export type Profile={supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null};
+export type Profile={supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null};
 function amount(n:number){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid amount');return n;}
 function add(a:number,b:number){return amount(amount(a)+amount(b));}
 export function gain(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*10){total-=level*10;level++;}return {level,xp:total};}
 export function profile(old?:SaveV1):Profile{return {inventory:emptyInventory(),job:'novice',character:old?.character??{level:1,xp:0},skill:old?.skill??{level:1,xp:0},gold:old?.gold??0,legacy:old?.legacy??null,stats:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},settled:[],run:null};}
-export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const hp=100+effective(p).vit*5;return {...p,run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0}};}
+export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=100+effective(p).vit*5+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0}};}
 function active(p:Profile):Run{if(!p.run||p.run.phase!=='active')throw Error('Run not active');return p.run;}
 export function pause(p:Profile):Profile{return {...p,run:{...active(p),phase:'paused'}};}
 export function resume(p:Profile):Profile{if(p.run?.phase!=='paused')throw Error('Not paused');return {...p,run:{...p.run,phase:'active'}};}

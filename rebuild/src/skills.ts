@@ -1,3 +1,4 @@
+import {supplies} from './supplies';
 import {supportStat,selected} from './support';
 import {forgeStat} from './forge';
 import {awakeningStat,options,data} from './awakening';
@@ -12,5 +13,5 @@ export function changeJob(p:Profile,job:Job):Profile{if(p.run||p.character.level
 export function choices(p:Profile){return skills.filter(s=>s.job==='all'||s.job===p.job).sort((a,b)=>(p.run?.skills?.[a.id]??0)-(p.run?.skills?.[b.id]??0)).slice(0,3);}
 export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1;}
 export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!choices(p).some(s=>s.id===id))throw Error('Invalid choice');return {...p,run:{...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}}};}
-export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*(p.run?.skills?.power??0))*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
+export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*(p.run?.skills?.power??0))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
 export function attackCooldown(p:Profile){return Math.max(.2,.6/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste'))/100)-.05*(p.run?.skills?.haste??0));}
