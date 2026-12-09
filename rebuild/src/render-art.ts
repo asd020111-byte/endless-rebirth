@@ -1,0 +1,9 @@
+import Phaser from 'phaser';
+import {validate,ordered,frameAt,direction,type Manifest,type Direction,type Action} from './art';
+export class ArtRenderer{
+ private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private time=0;private action:Action='idle';
+ constructor(private scene:Phaser.Scene){}
+ async init(){try{const res=await fetch(import.meta.env.BASE_URL+'assets/manifest.json');if(!res.ok)throw Error('manifest unavailable');const m=await res.json() as Manifest;validate(m);const paths=new Set<string>();for(const c of m.clips)for(const f of c.frames)for(const v of ordered(f))paths.add(v.path);for(const path of [...Object.values(m.monsters??{}),...Object.values(m.effects??{})])if(/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(path))paths.add(path);if(paths.size){await new Promise<void>(resolve=>{this.scene.load.once('complete',()=>resolve());for(const path of paths)this.scene.load.image(path,import.meta.env.BASE_URL+path);this.scene.load.start();});}this.manifest=m;}catch(e){console.warn('Art unavailable',e);}}
+ hide(){for(const s of this.sprites)s.setVisible(false);}
+ draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action){const dx=x-this.last.x,dy=y-this.last.y;this.last={x,y};this.facing=direction(dx,dy,this.facing);const action=override??(Math.hypot(dx,dy)>.1?'walk':'idle');if(action!==this.action){this.time=0;this.action=action;}this.time+=dt;const clip=this.manifest?.clips.find(c=>c.body===body&&c.direction===this.facing&&c.action===action);this.hide();if(!clip)return false;const frames=ordered(frameAt(clip,this.time));if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));s.setTexture(f.path).setOrigin(.5,1).setPosition(x+f.x,y+f.y).setDepth(1+ i*.01).setVisible(true);});return true;}
+}
