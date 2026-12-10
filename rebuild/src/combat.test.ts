@@ -4,10 +4,12 @@ import {freshBattle,step} from './combat';
 import {persist,load,settleSaved} from './persistence';
 import {enterRun} from './town';
 import {configure} from './party';
+import {freshAchievements,todayString} from './achievements';
 describe('combat and save',()=>{
 it('moves and freezes when paused',()=>{const p=enter(profile(),'a'),b=freshBattle();const n=step(p,b,.05,{x:1,y:0},false);expect(n.battle.player.x).toBeGreaterThan(b.player.x);expect(step(pause(p),b,.05,{x:1,y:0},false).battle).toEqual(b);});
 it('collects drops',()=>{const b=freshBattle();b.drops.push({...b.player,xp:5,gold:2});expect(step(enter(profile(),'a'),b,.01,{x:0,y:0},false).profile.run?.gold).toBe(2);});
-it('settles once across reload and leaves legacy untouched',()=>{const m=new Map<string,string>([['er01','{"gold":4,"gear":0,"level":1,"xp":0}']]);const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const v=load(s);persist(s,{...v,profile:finish(enter(v.profile,'a'),'clear')});expect(settleSaved(s).profile.gold).toBe(14);expect(()=>settleSaved(s)).toThrow();expect(m.get('er01')).toBe('{"gold":4,"gear":0,"level":1,"xp":0}');});
+// 階段 C：24 = 4 舊金幣 + 10 通關獎勵 + 10 首通成就 clear-1；預先標記當日通關目標已領，避免每日輪替影響期望值。
+it('settles once across reload and leaves legacy untouched',()=>{const m=new Map<string,string>([['er01','{"gold":4,"gear":0,"level":1,"xp":0}']]);const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const v=load(s);const ach={...freshAchievements(),daily:{date:todayString(Date.now()),progress:{clear:1},claimed:{clear:true}}};persist(s,{...v,profile:{...finish(enterRun(v.profile,'r','forest','normal',null),'clear'),achievements:ach}});expect(settleSaved(s).profile.gold).toBe(24);expect(()=>settleSaved(s)).toThrow();expect(m.get('er01')).toBe('{"gold":4,"gear":0,"level":1,"xp":0}');});
 });
 describe('stage B monsters',()=>{
  it('ranged enemies hold distance and shoot',()=>{const p=enter(profile(),'a');const b=freshBattle();b.spawn=1;b.enemies.push({x:500,y:300,hp:16,type:3,cd:0});const n=step(p,b,.05,{x:0,y:0},false);expect(n.profile.run?.hp).toBe(103);expect(n.battle.enemies[0].x).toBe(500);const n2=step(n.profile,{...n.battle,spawn:1},.05,{x:0,y:0},false);expect(n2.profile.run?.hp).toBe(103);});

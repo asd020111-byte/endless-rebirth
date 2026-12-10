@@ -18,6 +18,7 @@ import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
 import {difficulties,difficultyIds,difficultyUnlocked,type Difficulty} from './content';
+import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CATEGORY_NAMES,CATEGORY_IDS,progressText,dailyGoalsFor} from './achievements';
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
 let backpackCategory:Category='all';
 let backpackSort:SortKey='quality';
@@ -41,7 +42,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  root.replaceChildren();if(p.run)return;
  const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
  const head=document.createElement('div');head.className='town-head';
- const status=document.createElement('p');status.textContent='主城｜永久金幣 '+p.gold;head.append(status);
+ const status=document.createElement('p');const ach=achievements(p);status.textContent='主城｜永久金幣 '+p.gold+(ach.activeTitle?'｜稱號「'+ach.activeTitle+'」':'');head.append(status);
  if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>onClose();head.append(close);}
  root.append(head);
  const nav=document.createElement('div');nav.className='town-nav';root.append(nav);
@@ -87,6 +88,24 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  button(nav,'旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 10G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 5G',()=>apply(purchase(p,'potions')));});
  button(nav,'元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+30*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
  button(nav,'狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/12 +20G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
- button(nav,'公會委託',()=>{show('公會階級 '+(guildRank(p)+1));for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
+ button(nav,'公會委託',()=>{show('公會階級 '+(guildRank(p)+1));const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
+ button(nav,'成就',()=>{const a=achievements(p);const s=progressStats(p);const unlockedCount=Object.keys(a.unlocked).length;show('成就 '+unlockedCount+'/'+ACHIEVEMENTS.length+(a.activeTitle?'｜稱號「'+a.activeTitle+'」':''));
+  const th=document.createElement('h4');th.textContent='稱號（'+a.titles.length+' 個已解鎖，純展示不加戰力）';panel.append(th);
+  if(!a.titles.length){const none=document.createElement('p');none.textContent='尚未解鎖任何稱號';panel.append(none);}
+  for(const t of a.titles)button(panel,(a.activeTitle===t?'✓ ':'')+t,()=>apply(setActiveTitle(p,t)));
+  for(const cat of CATEGORY_IDS){const h=document.createElement('h4');h.textContent=CATEGORY_NAMES[cat];panel.append(h);
+   for(const def of ACHIEVEMENTS.filter(d=>d.category===cat)){const row=document.createElement('div');const done=a.unlocked[def.id]!==undefined;row.textContent=(done?'✓ ':'○ ')+def.name+'｜'+def.desc+'｜獎勵 '+def.rewardGold+'G'+(def.title?'｜稱號「'+def.title+'」':'')+'｜'+(done?'已解鎖':progressText(def,s));panel.append(row);}}
+  const codex=codexProgress(p);const ch=document.createElement('h4');ch.textContent='圖鑑';panel.append(ch);
+  const mLine=document.createElement('p');mLine.textContent='怪物圖鑑 '+codex.monsters.filter(m=>m.kills>0).length+'/7';panel.append(mLine);
+  for(const m of codex.monsters){const row=document.createElement('div');row.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄');panel.append(row);}
+  const sLine=document.createElement('p');sLine.textContent='套裝圖鑑';panel.append(sLine);
+  for(const st of codex.sets){const row=document.createElement('div');row.textContent=st.name+' '+st.owned.length+'/'+st.total+(st.owned.length?'：'+st.owned.join('、'):'（未收藏）');panel.append(row);}
+  const pLine=document.createElement('p');pLine.textContent='寵物圖鑑 '+codex.pets.filter(x=>x.owned).length+'/8';panel.append(pLine);
+  for(const pt of codex.pets){const row=document.createElement('div');row.textContent=pt.name+(pt.owned?' ✓ 已擁有':' 未擁有');panel.append(row);}
+  const hh=document.createElement('h4');hh.textContent='戰鬥歷史';panel.append(hh);
+  const best=document.createElement('p');best.textContent='最佳 DPS '+a.bestDps+'｜最高擊殺 '+a.bestKills+'｜最快通關 '+(a.bestTime>0?a.bestTime+' 秒':'—');panel.append(best);
+  if(!a.history.length){const none=document.createElement('p');none.textContent='尚無戰鬥紀錄';panel.append(none);}
+  for(const h of a.history){const row=document.createElement('div');row.textContent=h.date+'｜'+(dungeons.find(d=>d.id===h.dungeon)?.name??h.dungeon)+' '+h.difficulty+'｜DPS '+h.dps+'｜擊殺 '+h.kills+'｜'+h.time+' 秒｜'+({clear:'通關',exit:'退出',dead:'陣亡'} as const)[h.outcome];panel.append(row);}
+ });
  button(nav,'素質',()=>{show('角色素質');const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const info=document.createElement('p');info.textContent='剩餘素質點 '+(p.character.level-1-spent)+'｜'+derivedText(p);panel.append(info);for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
 }

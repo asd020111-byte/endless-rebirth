@@ -16,6 +16,7 @@ import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
 import {choose,choices} from './skills';
 import {difficulties,monsterTypes,spawnType,ELITE_CHANCE,TIMED_LIMIT,type AffixId,type Difficulty} from './content';
+import {trackKill,trackChest} from './achievements';
 export type Point={x:number;y:number};
 export type Enemy=Point&{type?:number;boss?:boolean;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;maxHp?:number;phase?:number};
 export type Drop=Point&{xp:number;gold:number};
@@ -58,7 +59,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  // BOSS 多階段：血量 66%／33% 轉階段（加速＋第二階段衝擊波）。
  for(const e of b.enemies)if(e.boss&&e.hp>0&&e.maxHp){const frac=e.hp/e.maxHp;if((e.phase??0)===0&&frac<=2/3){e.phase=1;events.push('bossPhase');}else if((e.phase??0)===1&&frac<=1/3){e.phase=2;e.cd=0;events.push('bossPhase');}}
  const spawned:Enemy[]=[];
- b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=advance(p,'hunt');if(e.boss)p=advance(p,'boss');
+ b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=advance(p,'hunt');if(e.boss)p=advance(p,'boss');p=trackKill(p,e.type??0,!!e.elite,!!e.boss);
   if(e.type===6&&b.enemies.length+spawned.length<80)for(let i=0;i<2;i++){const hp=Math.round(10*diff.hpMul);spawned.push({x:e.x+(i?8:-8),y:e.y,hp,maxHp:hp,type:0,cd:0});}
   if(e.boss){b.bossKills=(b.bossKills??0)+1;if(p.run)p={...p,run:{...p.run,bossKills:(p.run.bossKills??0)+1}};}
   if(e.elite){b.eliteKills=(b.eliteKills??0)+1;if(p.run)p={...p,run:{...p.run,eliteKills:(p.run.eliteKills??0)+1}};}
@@ -69,7 +70,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   b.drops.push({x:e.x,y:e.y,xp:Math.round(5*diff.xpMul),gold:Math.round((2+dv.dropGold)*diff.dropMul*(affix==='rich'?2:1)*(e.elite?2:1))});return false;});
  b.enemies.push(...spawned);
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>28)return true;if(p.run?.phase!=='active')return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),2);return false;});
- if(b.chest&&distance(b.chest,b.player)<28&&p.run?.phase==='active'&&p.run!.gold>=5&&!pending(p)){const n=open(p,b.loot);p=n.profile;b.loot=n.loot;delete b.chest;}
+ if(b.chest&&distance(b.chest,b.player)<28&&p.run?.phase==='active'&&p.run!.gold>=5&&!pending(p)){const n=open(p,b.loot);p=trackChest(n.profile);b.loot=n.loot;delete b.chest;}
  if(p.run?.phase==='active'&&b.enemies.some(e=>target(b,e)===b.player&&distance(e,b.player)<20)&&Math.floor(b.time*5)>Math.floor(old.time*5)){for(const e of b.enemies)if(target(b,e)===b.player&&distance(e,b.player)<20)deal(b,e,(forgeStat(p,'thorn')+awakeningStat(p,'thorn'))*.2,'player');const beforeDamage=p.run!.hp;p=damage(p,hitDamage(3));b.received=(b.received??0)+Math.max(0,beforeDamage-p.run!.hp);}
  if(p.run?.phase==='active'&&b.kills>=(b.goal??30)&&!pending(p)&&!b.loot.offers.length)p=finish(p,'clear');
  if(p.run&&p.run.hp<initialHp)events.push(p.run.hp===0?'death':'hit');return {profile:p,battle:b,events};

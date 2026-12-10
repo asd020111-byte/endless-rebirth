@@ -8,6 +8,7 @@ import {effective,emptyInventory,type Inventory} from './equipment';
 import type {Job,SkillId} from './skills';
 import type {SaveV1} from './save';
 import {difficulties,type AffixId,type Difficulty} from './content';
+import type {AchievementState} from './achievements';
 export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
 // 階段 B：通關與擊殺統計（可選欄位；舊存檔缺欄位視為未通關）。
@@ -17,7 +18,7 @@ export type Appearance={hair:number;hairColor:number;face:number;skin:number};
 export type RosterEntry={id:string;profile:Profile};
 export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};
 export type Wardrobe={outfits:Outfit[];active?:string};
-export type Profile={questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null;id?:string;name?:string;appearance?:Appearance;roster?:RosterEntry[];wardrobe?:Wardrobe;records?:RunRecords};
+export type Profile={questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null;id?:string;name?:string;appearance?:Appearance;roster?:RosterEntry[];wardrobe?:Wardrobe;records?:RunRecords;achievements?:AchievementState};
 function amount(n:number){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid amount');return n;}
 function add(a:number,b:number){return amount(amount(a)+amount(b));}
 export function gainRun(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*5){total-=level*5;level++;}return {level,xp:total};}
