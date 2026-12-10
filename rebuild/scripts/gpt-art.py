@@ -2,7 +2,7 @@
 import argparse, json, pathlib, re, collections
 from PIL import Image, ImageDraw
 ACTIONS={'idle':4,'walk':8,'run':8,'sit':4,'attack':6,'cast':6,'hit':4,'death':6}
-LAYERS='body face hair armor gloves boots cape weapon helmet accessory leftUpperArm rightUpperArm leftForearm rightForearm leftHand rightHand leftThigh rightThigh leftShin rightShin leftFoot rightFoot'.split()
+LAYERS='body face hair armor gloves boots cape weapon helmet accessory offhand belt necklace ring leftUpperArm rightUpperArm leftForearm rightForearm leftHand rightHand leftThigh rightThigh leftShin rightShin leftFoot rightFoot neck underwearTop underwearBottom outfitTop outfitBottom'.split()
 def cut(im,rect,key=None,tolerance=18):
     if len(rect)!=4 or not all(isinstance(v,int) for v in rect): raise ValueError('integer crop required')
     x,y,w,h=rect
@@ -35,7 +35,9 @@ def prepare(config,root):
         source=(config.parent/e['source']).resolve()
         with Image.open(source) as im: crop=cut(im,e['rect'],e.get('key'),e.get('tolerance',18))
         anchor=e['anchor']; target=e.get('target',[256,600]); scale=float(e.get('resize',1))
-        if not 0<scale<=4 or len(anchor)!=2 or len(target)!=2 or not 0<=anchor[0]<=crop.width or not 0<=anchor[1]<=crop.height:raise ValueError('invalid anchor')
+        # Band crops (e.g. outfitTop/outfitBottom) share the foot anchor, which
+        # lies below the crop; placement below still bounds the canvas.
+        if not 0<scale<=4 or len(anchor)!=2 or len(target)!=2 or not all(isinstance(v,(int,float)) and v==v and abs(v)!=float('inf') for v in anchor):raise ValueError('invalid anchor')
         crop=crop.resize((max(1,round(crop.width*scale)),max(1,round(crop.height*scale))),Image.Resampling.LANCZOS)
         x,y=round(target[0]-anchor[0]*scale),round(target[1]-anchor[1]*scale)
         if x<0 or y<0 or x+crop.width>512 or y+crop.height>768:raise ValueError('placement clips canvas')

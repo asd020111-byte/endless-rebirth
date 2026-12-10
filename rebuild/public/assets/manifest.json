@@ -1,1 +1,799 @@
-{"schema":1,"clips":[],"monsters":{},"effects":{}}
+{
+  "schema": 1,
+  "clips": [
+    {
+      "body": "male",
+      "direction": "s",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "sw",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "w",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "nw",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "n",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "ne",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "e",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "se",
+      "action": "idle",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/idle/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/idle/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/idle/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/idle/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/idle/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/idle/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/idle/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/idle/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/idle/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/idle/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/idle/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/idle/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    }
+  ],
+  "monsters": {},
+  "effects": {}
+}
