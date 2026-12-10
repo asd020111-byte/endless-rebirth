@@ -5,8 +5,8 @@ import {BattleUI} from './battle-ui';
 import {smartSpeed} from './strategy';
 import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
-import {enter,pause,resume,finish} from './domain';
-import {freshBattle,step} from './combat';
+import {enter,pause,resume,finish,type Profile} from './domain';
+import {freshBattle,step,type Enemy,type Drop,type Battle} from './combat';
 import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,type Snapshot} from './persistence';
 import {changeJob,choices,choose,pending,jobs,type Job} from './skills';
 import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance} from './equipment';
@@ -16,8 +16,11 @@ import {townUI} from './town-ui';
 import {dungeon} from './town';
 import {skills} from './skills';
 import {ArtRenderer} from './render-art';
+import {drawChibi,drawMonster,drawChest,drawDrop,drawFx,updateFx,faceOf,drawGroundView,matchEntities,type Fx,type Tracked} from './polish';
+import {direction,type Direction,type Action} from './art';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
+ private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;
  create(){
  this.blocked=true;this.hud=this.add.text(12,12,'正在取得存檔使用權',{color:'#fff'});if(!navigator.locks){this.hud.setText('此瀏覽器不支援安全存檔鎖');return;}void exclusiveSession(navigator.locks,owned=>{if(!owned){this.hud.setText('另一分頁正在遊玩，請關閉後重新整理');return;}this.hud.destroy();this.blocked=false;this.installSaveControls();this.startSession();},new Promise<void>(()=>{})).catch(()=>{this.blocked=true;this.hud.setText('無法取得存檔鎖');});
  }
@@ -44,12 +47,42 @@ class Arena extends Phaser.Scene {
  this.game.events.on(Phaser.Core.Events.BLUR,()=>{if(!this.blocked&&this.state?.profile.run?.phase==='active'){this.state.profile=pause(this.state.profile);this.save();}});
  }
  private save(){try{const next={...this.state,profile:{...this.state.profile,lastSeen:Math.max(this.state.profile.lastSeen??0,Date.now())}};persist(localStorage,next);this.state.profile.lastSeen=next.profile.lastSeen;}catch{this.blocked=true;this.hud.setText('存檔寫入失敗，已停止戰鬥');}}
+ private drawBattle(b:Battle,p:Profile,r:NonNullable<Profile['run']>,events:Set<string>,delta:number,oldPos:{x:number;y:number}){
+  const g=this.art;const now=b.time;
+  const vw=this.cameras.main.worldView;drawGroundView(g,vw.x,vw.y,vw.width,vw.height);
+  if(this.prevRunId!==r.id){this.prevRunId=r.id;this.prevLevel=1;this.prevEnemies=[];this.prevDropKeys=new Set();this.flashSpots=[];this.fx=[];}
+  const dx=b.player.x-oldPos.x,dy=b.player.y-oldPos.y;const moving=Math.hypot(dx,dy)>.1;
+  if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
+  if(events.has('attack')){this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;this.fx.push({kind:'slash',x:b.player.x,y:b.player.y,t:0,ttl:.2,angle:ang});}
+  else this.attackT=Math.min(1,this.attackT+delta/750);
+  if(events.has('cast'))this.fx.push({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.45,color:0x7fe3ff});
+  if(events.has('hit'))this.playerFlashUntil=now+.2;
+  if(r.progress.level>this.prevLevel){this.prevLevel=r.progress.level;this.fx.push({kind:'burst',x:b.player.x,y:b.player.y,t:0,ttl:.6});}
+  if(b.chest)drawChest(g,b.chest.x,b.chest.y,now);
+  const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
+  if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,appearance(p)))drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',weapon:appearance(p).find(a=>a.slot==='weapon')?.asset});
+  const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
+  const m=matchEntities(this.prevEnemies,curTracked);
+  for(const [pr,cu] of m.pairs)if(cu.hp<pr.hp){this.spawnDamage(cu.x,cu.y-16,pr.hp-cu.hp);this.flashSpots.push({x:cu.x,y:cu.y,until:now+.15});}
+  for(const d of m.died)this.fx.push({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
+  this.prevEnemies=curTracked;
+  this.flashSpots=this.flashSpots.filter(s=>now<s.until);
+  for(const e of b.enemies)drawMonster(g,e,now,this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22));
+  for(const a of b.allies??[]){if(a.hp>0)drawChibi(g,a.x,a.y,{face:'front',action:'walk',phase:this.walkPhase,attackT:1,flash:false,body:'male',scale:.8,tunic:0xc9a24a,hair:0x3a2a1a});else drawChibi(g,a.x,a.y,{face:'front',action:'death',phase:0,attackT:1,flash:false,body:'male',scale:.8,tunic:0x8a8a8a,hair:0x3a2a1a});g.fillStyle(0x222222).fillRect(a.x-15,a.y-20,30,4);g.fillStyle(0x79c990).fillRect(a.x-15,a.y-20,30*a.hp/100,4);}
+  for(const d of b.drops)drawDrop(g,d.x,d.y,now);
+  const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
+  for(const k of this.prevDropKeys)if(!curDropKeys.has(k)){const [x,y]=k.split(',').map(Number);this.fx.push({kind:'sparkle',x,y,t:0,ttl:.35});}
+  this.prevDropKeys=curDropKeys;
+  this.fx=updateFx(this.fx,delta/1000);for(const f of this.fx)drawFx(g,f);
+  if(r.phase==='active'&&r.hp/r.maxHp<.3){const vw=this.cameras.main.worldView;const a=.16+.1*Math.sin(now*6);g.lineStyle(6,0xff4444,a);g.strokeRect(vw.x+3,vw.y+3,vw.width-6,vw.height-6);}
+ }
+ private spawnDamage(x:number,y:number,n:number){if(this.dmgTexts.length>14||n<=0)return;const t=this.add.text(x,y,'-'+Math.round(n),{fontSize:'14px',color:'#ffe08a',stroke:'#1a1a1a',strokeThickness:3}).setDepth(6);this.dmgTexts.push(t);this.tweens.add({targets:t,y:y-24,alpha:0,duration:650,onComplete:()=>{t.destroy();this.dmgTexts=this.dmgTexts.filter(v=>v!==t);}});}
  update(_t:number,delta:number){if(this.blocked||!this.state)return;const k=this.keys;const input={x:this.joy.x+Number(k.D.isDown||k.RIGHT.isDown)-Number(k.A.isDown||k.LEFT.isDown),y:this.joy.y+Number(k.S.isDown||k.DOWN.isDown)-Number(k.W.isDown||k.UP.isDown)};
  const events=new Set<string>();const oldPos={...this.state.battle.player};
  for(let i=0;i<(this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed);i++){const n=step(this.state.profile,this.state.battle,delta/1000,input,this.auto);for(const e of n.events??[])events.add(e);this.state={...this.state,profile:n.profile,battle:n.battle};}
- const b=this.state.battle,p=this.state.profile,r=p.run;const cam=this.cameras.main;const v=cameraView(cam.width,cam.height,r?b.player.x:400,r?b.player.y:300);cam.setZoom(r?v.zoom:Math.min(cam.width/800,cam.height/600));cam.centerOn(r?v.x:400,r?v.y:300);this.town.hidden=!!r;if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{this.state.profile=next;this.save();},id=>{const d=dungeon(p,id);this.state={...this.state,profile:enter(p,crypto.randomUUID()),battle:{...freshBattle(),goal:d.kills}};this.save();});}const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto);this.hud.setVisible(!r);document.getElementById('save-controls')!.hidden=!!r;this.art.clear();if(!r){this.characterArt.hide();this.motion.reset();}if(r){if(b.chest){this.art.fillStyle(0xe8cb65).fillRect(b.chest.x-8,b.chest.y-8,16,16);}if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,r.phase==='paused'?'idle':this.motion.update(delta/1000,Math.hypot(b.player.x-oldPos.x,b.player.y-oldPos.y)>.1,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined),appearance(p)))this.art.fillStyle(0x91c9ef).fillCircle(b.player.x,b.player.y,12);for(const e of b.enemies)this.art.fillStyle(0xd87c72).fillCircle(e.x,e.y,e.boss?22:10);for(const a of b.allies??[]){this.art.fillStyle(0xe0c681,a.hp>0?1:.35).fillCircle(a.x,a.y,10);this.art.fillStyle(0x222222).fillRect(a.x-15,a.y-20,30,4);this.art.fillStyle(0x79c990).fillRect(a.x-15,a.y-20,30*a.hp/100,4);}for(const d of b.drops)this.art.fillStyle(0xe8cb65).fillCircle(d.x,d.y,5);}
+ const b=this.state.battle,p=this.state.profile,r=p.run;const cam=this.cameras.main;const v=cameraView(cam.width,cam.height,r?b.player.x:400,r?b.player.y:300);cam.setZoom(r?v.zoom:Math.min(cam.width/800,cam.height/600));cam.centerOn(r?v.x:400,r?v.y:300);this.town.hidden=!!r;if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{this.state.profile=next;this.save();},id=>{const d=dungeon(p,id);this.state={...this.state,profile:enter(p,crypto.randomUUID()),battle:{...freshBattle(),goal:d.kills}};this.save();});}const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto);this.hud.setVisible(!r);document.getElementById('save-controls')!.hidden=!!r;this.art.clear();if(!r){this.characterArt.hide();this.motion.reset();}if(r)this.drawBattle(b,p,r,events,delta,oldPos);
  this.castEvent=false;if(this.origin){this.art.lineStyle(2,0xffffff,.5).strokeCircle(this.origin.x,this.origin.y,45);this.art.fillStyle(0xffffff,.5).fillCircle(this.origin.x+Math.max(-1,Math.min(1,this.joy.x))*30,this.origin.y+Math.max(-1,Math.min(1,this.joy.y))*30,12);}
- this.hud.setText(['星界冒險錄 Alpha 9.9.0｜測試圖形',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+(this.adaptiveSpeed?smartSpeed(p,b):this.speed)+(this.adaptiveSpeed?' 智慧':''), r?'技能：'+skills.filter(s=>r.skills?.[s.id]).map(s=>s.name).join(' / '):'',r?'道具：'+Object.keys(b.loot?.owned??{}).map(k=>lootNames[k as keyof typeof lootNames]).join(' / '):'']);
+ this.hud.setText(['星界冒險錄 Alpha 9.9.0',jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?'副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase:'主城｜點擊進入', '自動 '+(this.auto?'ON':'OFF')+' X'+(this.adaptiveSpeed?smartSpeed(p,b):this.speed)+(this.adaptiveSpeed?' 智慧':''), r?'技能：'+skills.filter(s=>r.skills?.[s.id]).map(s=>s.name).join(' / '):'',r?'道具：'+Object.keys(b.loot?.owned??{}).map(k=>lootNames[k as keyof typeof lootNames]).join(' / '):'']);
  this.elapsed+=delta;if(this.elapsed>=1000){this.elapsed=0;this.save();}
  }
 }

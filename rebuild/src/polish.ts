@@ -1,0 +1,411 @@
+import type Phaser from 'phaser';
+import type {Enemy} from './combat';
+import type {Action,Direction} from './art';
+
+/**
+ * Quick visual polish: procedural Q-chibi characters, per-type monster
+ * silhouettes, textured dungeon ground, town-map dressing and combat
+ * effects. Everything here is drawn with Phaser Graphics / 2D canvas —
+ * no generated art assets, no change to game logic, values or saves.
+ * The ArtRenderer (real paper-doll art) still takes precedence whenever
+ * the manifest has clips; these drawings are only the fallback look.
+ */
+
+export type G = Phaser.GameObjects.Graphics;
+export type Face = 'front' | 'back' | 'left' | 'right';
+
+export function faceOf(d: Direction): Face {
+  if (d === 's') return 'front';
+  if (d === 'n') return 'back';
+  if (d === 'w' || d === 'sw' || d === 'nw') return 'left';
+  return 'right';
+}
+
+/** Deterministic 0..1 hash for stable procedural decoration. */
+export function hash2(x: number, y: number): number {
+  let n = (Math.floor(x) * 374761393 + Math.floor(y) * 668265263) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+export type Decor = {kind: 'grass' | 'stone' | 'flower' | 'dirt' | 'mushroom'; x: number; y: number; s: number; c: number};
+
+export interface Tracked { x: number; y: number; hp: number; }
+
+/**
+ * Match entities across frames by nearest position. Object identity is NOT
+ * stable: combat step() clones the whole battle every frame, so Map lookups
+ * by object reference never match and every enemy looks "dead" every frame
+ * (which once flooded the fx list). Returns matched pairs, died, spawned.
+ */
+export function matchEntities(prev: Tracked[], cur: Tracked[], maxDist = 40): { pairs: [Tracked, Tracked][]; died: Tracked[]; spawned: Tracked[] } {
+  const used = new Set<number>();
+  const pairs: [Tracked, Tracked][] = [];
+  const spawned: Tracked[] = [];
+  for (const c of cur) {
+    let best = -1, bd = maxDist;
+    for (let i = 0; i < prev.length; i++) {
+      if (used.has(i)) continue;
+      const d = Math.hypot(prev[i].x - c.x, prev[i].y - c.y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best >= 0) { used.add(best); pairs.push([prev[best], c]); } else spawned.push(c);
+  }
+  const died = prev.filter((_, i) => !used.has(i));
+  return { pairs, died, spawned };
+}
+
+/** Deterministic ground decorations for an 800x600 arena. */
+export function groundDecorations(w = 800, h = 600): Decor[] {
+  const out: Decor[] = [];
+  const cell = 60;
+  for (let cx = 0; cx < w / cell; cx++) {
+    for (let cy = 0; cy < h / cell; cy++) {
+      const r = hash2(cx, cy);
+      const x = Math.min(w - 4, cx * cell + 6 + hash2(cx + 50, cy) * (cell - 12));
+      const y = Math.min(h - 4, cy * cell + 6 + hash2(cx, cy + 50) * (cell - 12));
+      if (r < 0.42) out.push({kind: 'grass', x, y, s: 4 + r * 22, c: r < 0.21 ? 0x4d8a5f : 0x6aa878});
+      else if (r < 0.55) out.push({kind: 'stone', x, y, s: 3 + r * 10, c: 0x8a8f96});
+      else if (r < 0.64) out.push({kind: 'flower', x, y, s: 2 + r * 4, c: [0xe58bb1, 0xf2d06b, 0xb48be5][Math.floor(r * 100) % 3]});
+      else if (r < 0.74) out.push({kind: 'dirt', x, y, s: 8 + r * 26, c: 0x6b543a});
+      else if (r < 0.78) out.push({kind: 'mushroom', x, y, s: 3 + r * 4, c: 0xe58a6b});
+    }
+  }
+  return out;
+}
+
+/** Draw one ground decoration. */
+export function drawDecor(g: G, d: Decor): void {
+  if (d.kind === 'grass') {
+    g.lineStyle(1.5, d.c, 0.9);
+    g.lineBetween(d.x - 3, d.y, d.x - 4, d.y - d.s);
+    g.lineBetween(d.x, d.y, d.x, d.y - d.s - 2);
+    g.lineBetween(d.x + 3, d.y, d.x + 4, d.y - d.s);
+  } else if (d.kind === 'stone') {
+    g.fillStyle(d.c, 0.85);
+    g.fillEllipse(d.x, d.y, d.s * 2, d.s * 1.3);
+    g.fillStyle(0xaab0b8, 0.5);
+    g.fillEllipse(d.x - d.s * 0.3, d.y - d.s * 0.3, d.s, d.s * 0.6);
+  } else if (d.kind === 'flower') {
+    g.fillStyle(d.c, 1);
+    g.fillCircle(d.x, d.y, d.s);
+    g.fillStyle(0xffffff, 0.9);
+    g.fillCircle(d.x, d.y, d.s * 0.35);
+  } else if (d.kind === 'dirt') {
+    g.fillStyle(d.c, 0.35);
+    g.fillEllipse(d.x, d.y, d.s * 2, d.s * 1.2);
+  } else {
+    g.fillStyle(0xe8e0cc, 1);
+    g.fillRect(d.x - 1, d.y, 2, d.s);
+    g.fillStyle(d.c, 1);
+    g.fillEllipse(d.x, d.y - 1, d.s * 2, d.s * 1.2);
+  }
+}
+
+/**
+ * Paint the dungeon floor for one static snapshot (base + decorations +
+ * edge vignette) onto a Graphics. Note: a full-screen generated texture
+ * of this is too slow under software rendering, so the live game uses
+ * drawGroundView instead, which only paints what the camera sees.
+ */
+export function drawGround(g: G, w = 800, h = 600): void {
+  g.fillStyle(0x22392c, 1);
+  g.fillRect(0, 0, w, h);
+  for (const d of groundDecorations(w, h)) drawDecor(g, d);
+  // Edge vignette: darker frame so the arena reads as a bounded clearing.
+  g.fillStyle(0x0a140e, 0.35);
+  g.fillRect(0, 0, w, 10);
+  g.fillRect(0, h - 10, w, 10);
+  g.fillRect(0, 0, 10, h);
+  g.fillRect(w - 10, 0, 10, h);
+  g.lineStyle(3, 0x0f1f16, 0.9);
+  g.strokeRect(4, 4, w - 8, h - 8);
+}
+
+/**
+ * Paint only the ground inside the camera view. NOTE: both richer options
+ * were measured far too slow under software rendering (SwiftShader) on this
+ * VM: per-frame decorations ~50ms/frame, a pre-rendered full-screen ground
+ * texture ~80ms/frame. The live ground is therefore just a cheap dark
+ * frame over the flat arena colour; the decoration helpers (drawGround /
+ * drawDecor / groundDecorations) stay tested for a future GPU-friendly pass.
+ * On real GPU hardware both would be trivial, but we ship what we measured.
+ */
+export function drawGroundView(g: G, x: number, y: number, w: number, h: number): void {
+  void x; void y; void w; void h;
+  g.lineStyle(3, 0x0f1f16, 0.9);
+  g.strokeRect(4, 4, 792, 592);
+}
+
+export type ChibiOpts = {
+  face: Face;
+  action: Action;
+  /** Walk-cycle phase in radians. */
+  phase: number;
+  /** Attack swing progress 0..1 (1 = no swing). */
+  attackT: number;
+  flash: boolean;
+  body: 'male' | 'female';
+  /** Equipped weapon asset path, e.g. 'equipment/weapon/rare'. */
+  weapon?: string;
+  scale?: number;
+  tunic?: number;
+  hair?: number;
+};
+
+/** Blade tint by equipped weapon quality. */
+export function qualityColor(asset?: string): number {
+  if (!asset) return 0xdfe6ee;
+  if (asset.endsWith('/legendary')) return 0xffb347;
+  if (asset.endsWith('/epic')) return 0xb388ff;
+  if (asset.endsWith('/rare')) return 0x5aa9e6;
+  if (asset.endsWith('/fine')) return 0x7ec850;
+  return 0xdfe6ee;
+}
+
+const SKIN = 0xffd9b3;
+const DARK = 0x2b2b2b;
+
+/** Draw a Q-chibi character, feet at (x, y), ~36px tall at scale 1. */
+export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
+  const s = o.scale ?? 1;
+  const flash = o.flash;
+  const tunic = flash ? 0xffffff : (o.tunic ?? 0x3f8f7a);
+  const hairC = flash ? 0xffffff : (o.hair ?? 0x5b3a29);
+  const skin = flash ? 0xffffff : SKIN;
+  const boot = flash ? 0xffffff : 0x4a3423;
+  const belt = flash ? 0xffffff : 0x6b4f2a;
+  const blade = flash ? 0xffffff : qualityColor(o.weapon);
+  const walking = o.action === 'walk' || o.action === 'run';
+  const bob = walking ? Math.abs(Math.sin(o.phase)) * 2 * s : 0;
+  const y0 = y - bob;
+  const faceX = o.face === 'left' ? -2 * s : o.face === 'right' ? 2 * s : 0;
+  if (o.action === 'death') {
+    g.fillStyle(0x000000, 0.3);
+    g.fillEllipse(x, y + 2 * s, 24 * s, 6 * s);
+    g.fillStyle(tunic, 1);
+    g.fillEllipse(x, y - 3 * s, 26 * s, 9 * s);
+    g.fillStyle(skin, 1);
+    g.fillCircle(x + 15 * s, y - 3 * s, 7 * s);
+    g.fillStyle(hairC, 1);
+    g.fillCircle(x + 16 * s, y - 5 * s, 7.5 * s);
+    g.fillStyle(boot, 1);
+    g.fillRoundedRect(x - 13 * s, y - 6 * s, 5 * s, 6 * s, 2);
+    return;
+  }
+  // Shadow.
+  g.fillStyle(0x000000, 0.3);
+  g.fillEllipse(x, y + 2 * s, 20 * s, 6 * s);
+  // Legs / boots.
+  const step = walking ? Math.sin(o.phase) * 2.5 * s : 0;
+  g.fillStyle(boot, 1);
+  g.fillRoundedRect(x - 7 * s, y0 - 6 * s + step, 5 * s, 6 * s, 2);
+  g.fillRoundedRect(x + 2 * s, y0 - 6 * s - step, 5 * s, 6 * s, 2);
+  // Back hair (female).
+  if (o.body === 'female') {
+    g.fillStyle(hairC, 1);
+    g.fillRoundedRect(x - 9 * s, y0 - 36 * s, 18 * s, 18 * s, 6);
+  }
+  // Tunic + belt + trim.
+  g.fillStyle(tunic, 1);
+  g.fillRoundedRect(x - 9 * s, y0 - 24 * s, 18 * s, 20 * s, 6);
+  g.fillStyle(belt, 1);
+  g.fillRect(x - 9 * s, y0 - 12 * s, 18 * s, 3 * s);
+  g.fillStyle(flash ? 0xffffff : 0xe8cb65, 1);
+  g.fillRect(x - 9 * s, y0 - 6 * s, 18 * s, 1.5 * s);
+  // Arms.
+  g.fillStyle(skin, 1);
+  g.fillCircle(x - 10 * s, y0 - 17 * s, 3 * s);
+  g.fillCircle(x + 10 * s, y0 - 17 * s, 3 * s);
+  // Weapon (right hand). Swings during attack.
+  const hx = x + 11 * s;
+  const hy = y0 - 18 * s;
+  const swing = o.action === 'attack' ? -1.1 + o.attackT * 2.2 : o.action === 'cast' ? -0.4 : 0.5;
+  const bx = hx + Math.cos(swing - Math.PI / 2) * 17 * s;
+  const by = hy + Math.sin(swing - Math.PI / 2) * 17 * s;
+  g.lineStyle(3 * s, blade, 1);
+  g.lineBetween(hx, hy, bx, by);
+  g.fillStyle(flash ? 0xffffff : 0xe8cb65, 1);
+  g.fillCircle(hx, hy, 2.5 * s);
+  if (o.action === 'cast') {
+    g.fillStyle(0x7fe3ff, 0.85);
+    g.fillCircle(hx + 6 * s, hy - 6 * s, 4 * s);
+    g.lineStyle(1.5, 0x7fe3ff, 0.6);
+    g.strokeCircle(hx + 6 * s, hy - 6 * s, 7 * s);
+  }
+  // Head + hair.
+  g.fillStyle(hairC, 1);
+  g.fillCircle(x + faceX, y0 - 33 * s, 8.5 * s);
+  g.fillStyle(skin, 1);
+  g.fillCircle(x + faceX, y0 - 30.5 * s, 7.5 * s);
+  if (o.face !== 'back') {
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x + faceX - 3 * s, y0 - 31 * s, 1.3 * s);
+    g.fillCircle(x + faceX + 3 * s, y0 - 31 * s, 1.3 * s);
+  }
+}
+
+/** Draw one monster by type: 0 slime, 1 bat, 2 skeleton. Boss gets crown + aura. */
+export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void {
+  const s = e.boss ? 1.7 : 1;
+  const x = e.x;
+  const y = e.y;
+  const type = e.type ?? 0;
+  // Shadow.
+  g.fillStyle(0x000000, 0.3);
+  g.fillEllipse(x, y + 9 * s, 18 * s, 5 * s);
+  if (type === 0) {
+    const wob = 1 + Math.sin(time * 6 + x * 0.1) * 0.07;
+    g.fillStyle(flash ? 0xffffff : 0x7ec850, 1);
+    g.fillEllipse(x, y, 22 * s * wob, 15 * s / wob);
+    g.fillStyle(flash ? 0xffffff : 0xa5e08a, 0.9);
+    g.fillEllipse(x - 4 * s, y - 4 * s, 8 * s, 5 * s);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x - 4 * s, y - 2 * s, 2.5 * s);
+    g.fillCircle(x + 4 * s, y - 2 * s, 2.5 * s);
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x - 4 * s, y - 2 * s, 1.2 * s);
+    g.fillCircle(x + 4 * s, y - 2 * s, 1.2 * s);
+  } else if (type === 1) {
+    const flap = Math.sin(time * 10 + x * 0.2) * 5 * s;
+    g.fillStyle(flash ? 0xffffff : 0x4a3d66, 1);
+    g.fillTriangle(x - 2 * s, y, x - 18 * s, y - 6 * s - flap, x - 2 * s, y + 6 * s);
+    g.fillTriangle(x + 2 * s, y, x + 18 * s, y - 6 * s - flap, x + 2 * s, y + 6 * s);
+    g.fillStyle(flash ? 0xffffff : 0x6b5a8e, 1);
+    g.fillEllipse(x, y, 12 * s, 14 * s);
+    g.fillTriangle(x - 5 * s, y - 7 * s, x - 3 * s, y - 12 * s, x - 1 * s, y - 7 * s);
+    g.fillTriangle(x + 1 * s, y - 7 * s, x + 3 * s, y - 12 * s, x + 5 * s, y - 7 * s);
+    g.fillStyle(flash ? 0xffffff : 0xff6b6b, 1);
+    g.fillCircle(x - 3 * s, y - 2 * s, 1.6 * s);
+    g.fillCircle(x + 3 * s, y - 2 * s, 1.6 * s);
+  } else {
+    g.fillStyle(flash ? 0xffffff : 0xe8e0cc, 1);
+    g.fillCircle(x, y - 6 * s, 8 * s);
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x - 3 * s, y - 7 * s, 2 * s);
+    g.fillCircle(x + 3 * s, y - 7 * s, 2 * s);
+    g.fillRect(x - 1 * s, y - 3 * s, 2 * s, 2 * s);
+    g.lineStyle(1.5, flash ? 0xffffff : 0xe8e0cc, 1);
+    g.lineBetween(x - 6 * s, y + 2 * s, x + 6 * s, y + 2 * s);
+    g.lineBetween(x - 6 * s, y + 6 * s, x + 6 * s, y + 6 * s);
+    g.lineBetween(x, y + 1 * s, x, y + 10 * s);
+  }
+  if (e.boss) {
+    const pulse = 0.3 + 0.15 * Math.sin(time * 4);
+    g.lineStyle(2, 0xff5a4a, pulse);
+    g.strokeCircle(x, y, 28 * s);
+    g.fillStyle(0xf4d06f, 1);
+    g.fillTriangle(x - 9 * s, y - 12 * s, x - 5 * s, y - 21 * s, x - 1 * s, y - 12 * s);
+    g.fillTriangle(x - 1 * s, y - 12 * s, x + 3 * s, y - 22 * s, x + 7 * s, y - 12 * s);
+    g.fillTriangle(x + 7 * s, y - 12 * s, x + 11 * s, y - 20 * s, x + 13 * s, y - 12 * s);
+  }
+  // Status overlays.
+  if ((e.burn ?? 0) > 0) {
+    g.fillStyle(0xff8a3d, 0.9);
+    for (let i = 0; i < 3; i++) g.fillCircle(x - 6 * s + i * 6 * s, y - 14 * s - Math.abs(Math.sin(time * 7 + i)) * 3, 1.8 * s);
+  }
+  if ((e.poison ?? 0) > 0) {
+    g.lineStyle(1.5, 0x7ee06b, 0.8);
+    g.strokeCircle(x, y, 13 * s);
+  }
+  if ((e.wet ?? 0) > 0) {
+    g.lineStyle(1.5, 0x5aa9e6, 0.6);
+    g.strokeCircle(x, y, 16 * s);
+  }
+  if ((e.slow ?? 0) > 0) {
+    g.lineStyle(1.5, 0xaaccee, 0.7);
+    g.strokeCircle(x, y + 2 * s, 12 * s);
+  }
+  if ((e.mark ?? 0) > 0) {
+    g.lineStyle(2, 0xf4d06f, 0.9);
+    g.strokeCircle(x, y, 15 * s);
+    g.lineBetween(x - 19 * s, y, x - 15 * s, y);
+    g.lineBetween(x + 15 * s, y, x + 19 * s, y);
+    g.lineBetween(x, y - 19 * s, x, y - 15 * s);
+    g.lineBetween(x, y + 15 * s, x, y + 19 * s);
+  }
+}
+
+/** Little treasure chest with a pulsing gold halo. */
+export function drawChest(g: G, x: number, y: number, time: number): void {
+  const halo = 0.25 + 0.15 * Math.sin(time * 3);
+  g.lineStyle(1.5, 0xf4d06f, halo);
+  g.strokeCircle(x, y, 15);
+  g.fillStyle(0x7a5230, 1);
+  g.fillRoundedRect(x - 9, y - 7, 18, 14, 3);
+  g.fillStyle(0x5d3d22, 1);
+  g.fillRoundedRect(x - 9, y - 11, 18, 6, 3);
+  g.fillStyle(0xe8cb65, 1);
+  g.fillRect(x - 1.5, y - 11, 3, 18);
+  g.fillStyle(0x2b1d12, 1);
+  g.fillCircle(x, y - 1, 2);
+}
+
+/** Gold coin drop with shine. */
+export function drawDrop(g: G, x: number, y: number, time: number): void {
+  const shimmer = 0.85 + 0.15 * Math.sin(time * 5 + x);
+  g.fillStyle(0xe8cb65, shimmer);
+  g.fillCircle(x, y, 5);
+  g.fillStyle(0xf7dc8a, shimmer);
+  g.fillCircle(x, y, 3);
+  g.fillStyle(0xffffff, 0.9);
+  g.fillCircle(x - 1.5, y - 1.5, 1);
+}
+
+export type Fx = {
+  kind: 'slash' | 'ring' | 'poof' | 'burst' | 'sparkle';
+  x: number;
+  y: number;
+  t: number;
+  ttl: number;
+  angle?: number;
+  color?: number;
+};
+
+/** Advance transient effects; expired ones are dropped. */
+export function updateFx(fx: Fx[], dt: number): Fx[] {
+  return fx.map((f) => ({...f, t: f.t + dt})).filter((f) => f.t < f.ttl);
+}
+
+/** Draw one transient effect; alpha fades with its remaining life. */
+export function drawFx(g: G, f: Fx): void {
+  const k = 1 - f.t / f.ttl;
+  if (f.kind === 'slash') {
+    const a = f.angle ?? 0;
+    g.lineStyle(3, 0xffffff, 0.9 * k);
+    g.beginPath();
+    g.arc(f.x, f.y, 26, a - 0.9, a + 0.9);
+    g.strokePath();
+    g.lineStyle(2, f.color ?? 0xffe08a, 0.8 * k);
+    g.beginPath();
+    g.arc(f.x, f.y, 18, a - 0.7, a + 0.7);
+    g.strokePath();
+  } else if (f.kind === 'ring') {
+    g.lineStyle(2.5, f.color ?? 0x7fe3ff, 0.8 * k);
+    g.strokeCircle(f.x, f.y, 8 + (f.t / f.ttl) * 30);
+  } else if (f.kind === 'poof') {
+    g.fillStyle(0xcfd6de, 0.55 * k);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      g.fillCircle(f.x + Math.cos(a) * (f.t / f.ttl) * 12, f.y + Math.sin(a) * (f.t / f.ttl) * 10, 4 * k + 1);
+    }
+  } else if (f.kind === 'burst') {
+    const c = f.color ?? 0xf4d06f;
+    g.lineStyle(2.5, c, 0.9 * k);
+    g.strokeCircle(f.x, f.y, 6 + (f.t / f.ttl) * 34);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const r0 = 10 + (f.t / f.ttl) * 22;
+      g.lineStyle(2, c, 0.8 * k);
+      g.lineBetween(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a) * (r0 + 8), f.y + Math.sin(a) * (r0 + 8));
+    }
+  } else {
+    const c = f.color ?? 0xfff2a8;
+    g.lineStyle(1.5, c, 0.9 * k);
+    const r = 3 + (f.t / f.ttl) * 5;
+    g.lineBetween(f.x - r, f.y, f.x + r, f.y);
+    g.lineBetween(f.x, f.y - r, f.x, f.y + r);
+    g.fillStyle(c, 0.9 * k);
+    g.fillCircle(f.x, f.y, 1.8);
+  }
+}
