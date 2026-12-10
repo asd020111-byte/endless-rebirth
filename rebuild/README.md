@@ -1,10 +1,14 @@
 # 星界冒險錄 Endless Rebirth — v1-rebuild
 
-- 基線：`v1-rebuild`，HEAD `7d517d6`（2026-12-09），TypeScript + Vite + Phaser 3.90.0，版本 `1.0.0-alpha.9.9.0`，狀態 Alpha 9.9。
+- 基線：`v1-rebuild`，TypeScript + Vite + Phaser 3.90.0，版本 `1.0.0-alpha.9.9.0`，狀態 Alpha 9.9。本地 HEAD 為階段 E 驗收 commit（2026-12-11，未推送）；遠端 `origin/v1-rebuild` 仍為 `bc6dbd3`（階段 C＋D、美術第 1–4 片皆尚未推送）。
 - 公開站目前仍是 main V0.14（根目錄 `index.html` 單檔）；`rebuild/` 是平行重建，尚未發布到 GitHub Pages，也沒有發布流程。
 - 開發方式：Node.js 22+，`npm install`、`npm test`、`npm run build`、`npm run dev`。寫入前必須先讀 `DEVELOPMENT_LOCK.md`／`DEVELOPMENT_LOCK.json`、取得 30 分鐘租約。
 - Stage 0 實測（2026-12-11）：`npm test` 98 個全過、`npm run build` 通過、CI run 48308345603 成功、e2e 9/9、舊存檔匯入實測通過（見 TEST_REPORT.md、SAVE_MIGRATION.md）。
 - 已實作：存檔 `schema:1` 與備份、等級三系統分離、雙貨幣、初心者、六維、§23 戰鬥 UI、骨架／紙娃娃架構、45 個測試檔、CI。
 - 階段 A（2026-12-11）：角色創建（名字／性別／髮型／髮色／臉型／膚色）＋多角色上限 3 個；裝備 11 欄（舊飾品自動對應項鍊）；背包分類／排序／篩選／比較／鎖定／二次確認／容量 60；六維全接入戰鬥公式（AGI 攻速移速、DEX 暴擊、LUK 暴傷掉落、INT 技能傷害冷卻）；天賦基石四項真正特殊效果；衣櫃基本版（儲存／試穿／穿上／恢復新手裝）。舊存檔缺欄位以預設值補齊，不丟失資料。
-- 未完成：美術 0/128 張、月卡／造型內購、真多人連線（見 KNOWN_ISSUES.md、DEVELOPMENT_ROADMAP.md）。
+- 階段 C（2026-12-11）：成就 32 個／稱號 12 個／圖鑑（怪物／套裝／寵物）／里程碑／每日目標／戰鬥歷史；獎勵金幣／稱號，不給直接戰力；舊存檔回填。
+- 階段 D（2026-12-11）：`balance.ts` 設定表（版本 1），§1.3 數值全數原值抽出，11 個模組讀表；10 局模擬角色 Lv.17／技能 Lv.11／金幣 485，未調數值；升級門檻凍結。
+- 階段 E 剩餘部分（2026-12-11，不含月卡／造型）：三裝置驗收（桌機 1280×800／手機直 390×844／手機橫 844×390）全過；文件收尾。月卡與造型內購經使用者決定延後，遊戲完整、能開放玩家進入時再開發。
+- 正式美術（2026-12-11）：男角 BODY-M01＋NOVICE-001 Idle／Walk、女角 BODY-F01＋NOVICE-001 Idle，`manifest.json` 24/128 clips、128/736 幀、384 張 PNG；男角 Attack 第 4 片生成被圖片工具安全檢查拒絕（0 幀），待使用者決定是否換寫法重試或跳過。
+- 未完成：月卡／造型內購（使用者決定延後）、真多人連線、怪物正式美術、Run／Sit／Attack／Cast／Hit／Death 其餘動作（見 KNOWN_ISSUES.md、DEVELOPMENT_ROADMAP.md）。
 - 階段 B（2026-12-11）：副本 5 個、難度三階（普通／困難／深淵，通關前一階解鎖）、詞綴三種、怪物 7 種＋精英怪、技能池 20 個、BOSS 多階段＋掉落展示、隊友隨副本等級成長。詳見 CHANGELOG.md。

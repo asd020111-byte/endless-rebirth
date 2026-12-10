@@ -1,2 +1,5 @@
-# Main V0.14 source audit (index.html blob 010cf94885fb066e8ff9f063d1bc52179c949ef9)
+# 【歷史快照，已過時，2026-12-11 階段 E 標記】
+> 本檔為針對 main V0.14 單檔 `index.html` 的舊 parity 快照（blob `010cf94885fb066e8ff9f063d1bc52179c949ef9`），描述的是 V0.14 與當時 rebuild 的差異，其中多項「缺失」在階段 A–D 與美術第 1–3 片中已補上（角色創建、11 裝備欄、背包、六維實效、成就、經濟表、正式美術 24/128 clips 等），另有數值已抽成 `balance.ts`。請勿以本檔判斷現況；以各階段報告、CHANGELOG.md 與 TEST_REPORT.md 為準。本檔僅保留作歷史參考，不刪除、不改寫以下原文。
+>
+> # Main V0.14 source audit (index.html blob 010cf94885fb066e8ff9f063d1bc52179c949ef9)
 Read actual main source. Rebuild differs: supportMenu/toggleSupport/supportMultiplier restored this batch; importSave external file missing; wardrobe/changeLook partial; townActor/townTick/nearestNPC/interactTown missing; innMenu/buyRation missing; potionMenu/buyPotion/drinkPotion missing; elementMenu/setElement/enchantHit partial; harvestMonster/makeGear/craftGear missing; questBook/questProgress/questAction partial; battleStats/battleReport missing; guildRank/stageUnlocked differs; regionalDrop and boss waves differ; talent keystones partial; pet and party effects partial; terrain/monster art missing. Do not mark parity complete. Main source is V0.14, not later local versions.

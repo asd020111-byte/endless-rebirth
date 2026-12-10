@@ -89,6 +89,7 @@ describe('economy curve',()=>{
   let seed=12345;const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32;};
   return vi.spyOn(Math,'random').mockImplementation(rng);
  }
+ // 10 局完整模擬本身約需 2–5 秒，併行滿載時曾超過預設 5 秒逾時（階段 D／本階段各一次，皆為逾時而非斷言失敗）；給明確逾時避免誤報。
  it('10 forest runs: level and gold land in the expected bands, job change mid-way still clears',()=>{
   const spy=seededRun();
   try{
@@ -122,7 +123,7 @@ describe('economy curve',()=>{
    expect(p.inventory?.items.some(i=>i.slot==='weapon')).toBe(true);
    expect(p.supplies?.potions).toBe(2);
   }finally{spy.mockRestore();}
- });
+ },30000);
 
  it('offline earnings scale with equipped count and cap at 8 hours',()=>{
   const now=Date.now();

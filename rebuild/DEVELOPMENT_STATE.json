@@ -1,4 +1,5 @@
 {
+  "_historicalNote": "【歷史文件，已過時，2026-12-11 階段 E 標記】本檔為 2026-12-09 前後的開發狀態快照（127 完成／147 待辦），其 pending 清單已證實與現況不符（多項標為待辦的功能在階段 A–D 與美術第 1–3 片中已完成；測試數、美術數、HEAD 皆已過時）。請勿以本檔判斷現況；以各階段報告（~/workspace/goals/2-5d/hidden_files/）、CHANGELOG.md 與 TEST_REPORT.md 為準。本檔僅保留作歷史參考，不刪除、不改寫其餘數字。",
   "version": "1.0.0-alpha.9.9.0",
   "previousCI": {
     "run": 48253306334,

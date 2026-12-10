@@ -9,7 +9,7 @@ const snap=()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!);
 const localDate=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>localDate(new Date());
 // 預先解鎖／預先領取本局會觸發的成就與每日目標，使結算金幣增量恰好等於 balance.ts 的通關獎勵。
-const quietAch=(over:Record<string,unknown>={})=>({kills:1,eliteKills:0,bossKills:0,chests:0,maxRunLevel:1,bestDps:0,bestKills:0,bestTime:0,monsterKills:{'0':1},unlocked:{'first-blood':Date.now(),'clear-1':Date.now(),'run-kills-30':Date.now(),'dps-100':Date.now(),'clear-fast':Date.now()},titles:[],daily:{date:today(),progress:{},claimed:{clear:true,kills:true,chest:true,elite:true,boss:true,runLevel:true}},history:[],loginStreak:1,lastLoginDate:today(),...over});
+const quietAch=(over:Record<string,unknown>={})=>({kills:1,eliteKills:0,bossKills:0,chests:0,maxRunLevel:1,bestDps:0,bestKills:0,bestTime:0,monsterKills:{'0':1},unlocked:{'first-blood':Date.now(),'clear-1':Date.now(),'run-kills-30':Date.now(),'dps-100':Date.now(),'clear-fast':Date.now(),'set-2':Date.now(),'set-4':Date.now(),'set-full':Date.now(),'codex-3':Date.now(),'codex-7':Date.now()},titles:[],daily:{date:today(),progress:{},claimed:{clear:true,kills:true,chest:true,elite:true,boss:true,runLevel:true}},history:[],loginStreak:1,lastLoginDate:today(),...over});
 
 test('settlement gold matches the balance table (clear +10)',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小星');
