@@ -7,17 +7,26 @@ import {awardLevels,type Growth} from './growth';
 import {effective,emptyInventory,type Inventory} from './equipment';
 import type {Job,SkillId} from './skills';
 import type {SaveV1} from './save';
+import {difficulties,type AffixId,type Difficulty} from './content';
 export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
-export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead'};
-export type Profile={questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null};
+// 階段 B：通關與擊殺統計（可選欄位；舊存檔缺欄位視為未通關）。
+export type RunRecords={clears?:Record<string,number>;eliteKills?:number;bossKills?:number};
+export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number};
+export type Appearance={hair:number;hairColor:number;face:number;skin:number};
+export type RosterEntry={id:string;profile:Profile};
+export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};
+export type Wardrobe={outfits:Outfit[];active?:string};
+export type Profile={questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null;id?:string;name?:string;appearance?:Appearance;roster?:RosterEntry[];wardrobe?:Wardrobe;records?:RunRecords};
 function amount(n:number){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid amount');return n;}
 function add(a:number,b:number){return amount(amount(a)+amount(b));}
 export function gainRun(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*5){total-=level*5;level++;}return {level,xp:total};}
 export function gainPermanent(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*10){total-=level*10;level++;}return {level,xp:total};}
 export const gain=gainPermanent;
-export function profile(old?:SaveV1):Profile{return {inventory:emptyInventory(),job:'novice',character:old?.character??{level:1,xp:0},skill:old?.skill??{level:1,xp:0},gold:old?.gold??0,legacy:old?.legacy??null,stats:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},settled:[],run:null};}
-export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=100+effective(p).vit*5+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0}};}
+export const defaultAppearance=():Appearance=>({hair:0,hairColor:0,face:0,skin:0});
+export function profile(old?:SaveV1):Profile{return {id:'char-1',name:'冒險者',appearance:defaultAppearance(),body:'male',inventory:emptyInventory(),job:'novice',character:old?.character??{level:1,xp:0},skill:old?.skill??{level:1,xp:0},gold:old?.gold??0,legacy:old?.legacy??null,stats:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},settled:[],run:null};}
+export function maxHp(p:Profile){return 100+effective(p).vit*5;}
+export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=maxHp(p)+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0}};}
 function active(p:Profile):Run{if(!p.run||p.run.phase!=='active')throw Error('Run not active');return p.run;}
 export function pause(p:Profile):Profile{return {...p,run:{...active(p),phase:'paused'}};}
 export function resume(p:Profile):Profile{if(p.run?.phase!=='paused')throw Error('Not paused');return {...p,run:{...p.run,phase:'active'}};}
@@ -25,4 +34,4 @@ export function reward(p:Profile,xp:number,gold:number,skillXp:number):Profile{c
 export function spendChest(p:Profile,cost:number):Profile{const r=active(p);amount(cost);if(r.gold<cost)throw Error('Insufficient dungeon gold');return {...p,run:{...r,gold:r.gold-cost}};}
 export function finish(p:Profile,outcome:'clear'|'exit'|'dead'):Profile{if(!p.run||p.run.phase==='finished')throw Error('Cannot finish');return {...p,run:{...p.run,phase:'finished',outcome}};}
 export function damage(p:Profile,n:number):Profile{const r=active(p);const hp=Math.max(0,r.hp-amount(n));const next={...p,run:{...r,hp}};return hp===0?finish(next,'dead'):next;}
-export function settle(p:Profile):Profile{const r=p.run;if(!r||r.phase!=='finished'||p.settled.includes(r.id))throw Error('Cannot settle');return awardLevels(p,{...(r.outcome==='clear'?advance(p,'clear'):p),character:gainPermanent(p.character,r.characterXp),skill:gainPermanent(p.skill,r.skillXp),gold:add(p.gold,r.outcome==='clear'?10:0),guildXP:(p.guildXP??0)+(r.outcome==='clear'?5:0),settled:[...p.settled,r.id],run:null});}
+export function settle(p:Profile):Profile{const r=p.run;if(!r||r.phase!=='finished'||p.settled.includes(r.id))throw Error('Cannot settle');const diff=difficulties[r.difficulty??'normal'];const rec=p.records??{};const clears={...(rec.clears??{})};if(r.outcome==='clear'&&r.dungeon)clears[`${r.dungeon}:${r.difficulty??'normal'}`]=(clears[`${r.dungeon}:${r.difficulty??'normal'}`]??0)+1;return awardLevels(p,{...(r.outcome==='clear'?advance(p,'clear'):p),character:gainPermanent(p.character,r.characterXp),skill:gainPermanent(p.skill,r.skillXp),gold:add(p.gold,r.outcome==='clear'?Math.round(10*diff.goldMul*(r.affix==='timed'?2:1)):0),guildXP:(p.guildXP??0)+(r.outcome==='clear'?5:0),records:{clears,eliteKills:(rec.eliteKills??0)+(r.eliteKills??0),bossKills:(rec.bossKills??0)+(r.bossKills??0)},settled:[...p.settled,r.id],run:null});}

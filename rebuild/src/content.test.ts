@@ -1,0 +1,65 @@
+import {describe,it,expect} from 'vitest';
+import {profile,enter,finish,settle} from './domain';
+import {dungeon,enterRun} from './town';
+import {difficulties,difficultyUnlocked,rollAffix,spawnType,monsterTypes,ELITE_CHANCE,TIMED_LIMIT} from './content';
+describe('stage B content tables',()=>{
+ it('locks difficulties until the previous tier is cleared',()=>{
+  const p=profile();
+  expect(difficultyUnlocked(p,'forest','normal')).toBe(true);
+  expect(difficultyUnlocked(p,'forest','hard')).toBe(false);
+  expect(()=>dungeon(p,'forest','hard')).toThrow();
+  const cleared={...p,records:{clears:{'forest:normal':1}}};
+  expect(difficultyUnlocked(cleared,'forest','hard')).toBe(true);
+  expect(difficultyUnlocked(cleared,'forest','abyss')).toBe(false);
+  expect(dungeon(cleared,'forest','hard').kills).toBe(30);
+  const deep={...p,records:{clears:{'forest:normal':1,'forest:hard':1}}};
+  expect(difficultyUnlocked(deep,'forest','abyss')).toBe(true);
+ });
+ it('adds two new dungeons with their own gates',()=>{
+  expect(dungeon({...profile(),character:{level:5,xp:0}},'mist').kills).toBe(35);
+  expect(()=>dungeon(profile(),'mist')).toThrow();
+  expect(()=>dungeon(profile(),'ember')).toThrow();
+  expect(dungeon({...profile(),character:{level:15,xp:0}},'ember').kills).toBe(50);
+  expect(difficulties.hard.killsBonus).toBe(15);
+  expect(difficulties.abyss.hpMul).toBe(2.5);
+ });
+ it('rolls affixes deterministically',()=>{
+  expect(rollAffix(()=>0.1,'normal')).toBe(null);
+  expect(rollAffix(()=>0.9,'normal')).toBe('timed');
+  expect(rollAffix(()=>0,'hard')).toBe('swift');
+  expect(rollAffix(()=>0.99,'abyss')).toBe('timed');
+  expect(TIMED_LIMIT).toBe(150);
+ });
+ it('spawns new monster types by region',()=>{
+  expect(monsterTypes).toHaveLength(7);
+  expect(monsterTypes[3].behavior).toBe('ranged');
+  expect(monsterTypes[4].behavior).toBe('charger');
+  expect(monsterTypes[5].behavior).toBe('summoner');
+  expect(monsterTypes[6].behavior).toBe('splitter');
+  expect(spawnType(()=>0.99,0)).toBe(3);
+  expect(spawnType(()=>0.99,2)).toBe(6);
+  expect(ELITE_CHANCE).toBe(0.05);
+ });
+ it('records clears and scales clear gold by difficulty',()=>{
+  const base={...profile(),records:{clears:{'forest:normal':1}}};
+  const hard=settle(finish(enterRun(base,'r1','forest','hard',null),'clear'));
+  expect(hard.records?.clears?.['forest:hard']).toBe(1);
+  expect(hard.gold).toBe(15);
+  const timed=settle(finish(enterRun(profile(),'r2','forest','normal','timed'),'clear'));
+  expect(timed.records?.clears?.['forest:normal']).toBe(1);
+  expect(timed.gold).toBe(20);
+  const normal=settle(finish(enterRun(profile(),'r3','forest','normal',null),'clear'));
+  expect(normal.gold).toBe(10);
+ });
+ it('old saves without records load as uncleared',()=>{
+  expect(profile().records).toBeUndefined();
+  expect(difficultyUnlocked(profile(),'forest','hard')).toBe(false);
+ });
+ it('enterRun records dungeon, difficulty and affix on the run',()=>{
+  const p=enterRun(profile(),'r','forest','normal','rich');
+  expect(p.run?.dungeon).toBe('forest');
+  expect(p.run?.difficulty).toBe('normal');
+  expect(p.run?.affix).toBe('rich');
+  expect(()=>enterRun(profile(),'r','forest','hard',null)).toThrow();
+ });
+});

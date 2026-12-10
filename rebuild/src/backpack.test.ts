@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {profile} from './domain';
+import {makeItem,grant,equip,unequip,remove,lockItem,unlockItem,isLocked,BACKPACK_CAPACITY,slots} from './equipment';
+import {categoryOf,filterItems,sortItems,compareItem,equippedSlot} from './backpack';
+describe('backpack',()=>{
+ it('has 11 equip slots',()=>{expect(slots).toHaveLength(11);expect(slots).toContain('offhand');expect(slots).toContain('necklace');expect(slots).toContain('ring1');expect(slots).toContain('ring2');});
+ it('equips rings into ring1 then ring2',()=>{let p=profile();p=grant(p,makeItem('r1','ring',.1));p=grant(p,makeItem('r2','ring',.1));p=equip(p,'r1');p=equip(p,'r2');expect(p.inventory?.equipped.ring1).toBe('r1');expect(p.inventory?.equipped.ring2).toBe('r2');p=grant(p,makeItem('r3','ring',.1));expect(()=>equip(p,'r3')).toThrow('Ring slots full');p=unequip(p,'ring1');p=equip(p,'r3');expect(p.inventory?.equipped.ring1).toBe('r3');});
+ it('maps old accessory items to necklace',()=>{const item=makeItem('n1','necklace',.5);expect(item.slot).toBe('necklace');expect(item.affixes.int).toBe(3);});
+ it('enforces capacity',()=>{let p=profile();for(let i=0;i<BACKPACK_CAPACITY;i++)p=grant(p,makeItem('i'+i,'weapon',0));expect(p.inventory?.items).toHaveLength(BACKPACK_CAPACITY);expect(()=>grant(p,makeItem('overflow','weapon',0))).toThrow('Backpack full');});
+ it('categorizes, filters and sorts',()=>{let p=profile();p=grant(p,makeItem('w','weapon',.9));p=grant(p,makeItem('h','helmet',.1));p=grant(p,makeItem('r','ring',.5));const items=p.inventory!.items;expect(categoryOf(items[0])).toBe('weapon');expect(categoryOf(items[1])).toBe('armor');expect(categoryOf(items[2])).toBe('accessory');expect(filterItems(items,{category:'weapon'})).toHaveLength(1);expect(filterItems(items,{quality:'legendary'})).toHaveLength(1);expect(sortItems(items,'quality')[0].id).toBe('w');expect(sortItems(items,'newest')[0].id).toBe('r');});
+ it('compares candidate against equipped',()=>{let p=profile();p=grant(p,makeItem('w1','weapon',0));p=grant(p,makeItem('w2','weapon',.9));p=equip(p,'w1');const diffs=compareItem(p,p.inventory!.items[1]);expect(diffs).toEqual([{stat:'str',from:1,to:5,delta:4}]);expect(equippedSlot(p,p.inventory!.items[0])).toBe('weapon');});
+ it('locks items against sell and salvage',()=>{let p=profile();p=grant(p,makeItem('a','weapon',0));p=lockItem(p,'a');expect(isLocked(p,'a')).toBe(true);expect(()=>remove(p,'a','sell')).toThrow('Item locked');expect(()=>remove(p,'a','salvage')).toThrow('Item locked');p=unlockItem(p,'a');expect(isLocked(p,'a')).toBe(false);const q=remove(p,'a','sell');expect(q.gold).toBe(5);expect(q.inventory?.items).toHaveLength(0);});
+});

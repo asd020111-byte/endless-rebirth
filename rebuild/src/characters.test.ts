@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {profile} from './domain';
+import {createCharacter,addCharacter,switchCharacter,deleteCharacter,nextCharId,validateName,appearanceText} from './characters';
+const opts={name:'小星',body:'female' as const,appearance:{hair:1,hairColor:2,face:0,skin:1}};
+describe('characters',()=>{
+ it('validates name and appearance',()=>{expect(()=>validateName('')).toThrow();expect(()=>validateName('1234567890123')).toThrow();expect(validateName('  阿星 ')).toBe('阿星');expect(()=>createCharacter(profile(),{...opts,appearance:{hair:9,hairColor:0,face:0,skin:0}})).toThrow();});
+ it('creates a character with options and preview text',()=>{const p=createCharacter(profile(),opts);expect(p.name).toBe('小星');expect(p.body).toBe('female');expect(appearanceText(p.appearance!,'female')).toContain('長髮');expect(appearanceText(p.appearance!,'female')).toContain('金色');});
+ it('adds up to 3 characters and keeps progress separate',()=>{let p=createCharacter(profile(),opts);p={...p,character:{level:5,xp:0},gold:100};const q=addCharacter(p,{name:'阿光',body:'male',appearance:{hair:0,hairColor:0,face:1,skin:0}});expect(q.name).toBe('阿光');expect(q.character.level).toBe(1);expect(q.gold).toBe(0);expect(q.roster).toHaveLength(1);expect(q.roster![0].profile.name).toBe('小星');expect(q.roster![0].profile.character.level).toBe(5);expect(q.roster![0].profile.gold).toBe(100);
+  const r=addCharacter(q,{name:'小月',body:'female',appearance:{hair:2,hairColor:1,face:2,skin:2}});expect(r.roster).toHaveLength(2);expect(()=>addCharacter(r,{name:'第四人',body:'male',appearance:{hair:0,hairColor:0,face:0,skin:0}})).toThrow('Character slots full');});
+ it('switches characters without overwriting progress',()=>{let p=createCharacter(profile(),opts);p={...p,character:{level:5,xp:0},gold:100};const q=addCharacter(p,{name:'阿光',body:'male',appearance:{hair:0,hairColor:0,face:1,skin:0}});const back=switchCharacter({...q,gold:50},q.roster![0].id);expect(back.name).toBe('小星');expect(back.character.level).toBe(5);expect(back.gold).toBe(100);expect(back.roster).toHaveLength(1);expect(back.roster![0].profile.name).toBe('阿光');expect(back.roster![0].profile.gold).toBe(50);expect(()=>switchCharacter(back,'char-99')).toThrow();});
+ it('deletes only with confirmation',()=>{let p=createCharacter(profile(),opts);const q=addCharacter(p,{name:'阿光',body:'male',appearance:{hair:0,hairColor:0,face:1,skin:0}});expect(()=>deleteCharacter(q,q.roster![0].id,false)).toThrow('Confirm required');const r=deleteCharacter(q,q.roster![0].id,true);expect(r.roster).toHaveLength(0);});
+ it('allocates sequential ids',()=>{const p=profile();expect(nextCharId(p)).toBe('char-2');});
+});

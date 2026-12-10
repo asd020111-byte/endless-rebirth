@@ -247,7 +247,7 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
 
 /** Draw one monster by type: 0 slime, 1 bat, 2 skeleton. Boss gets crown + aura. */
 export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void {
-  const s = e.boss ? 1.7 : 1;
+  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   const x = e.x;
   const y = e.y;
   const type = e.type ?? 0;
@@ -278,7 +278,7 @@ export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void 
     g.fillStyle(flash ? 0xffffff : 0xff6b6b, 1);
     g.fillCircle(x - 3 * s, y - 2 * s, 1.6 * s);
     g.fillCircle(x + 3 * s, y - 2 * s, 1.6 * s);
-  } else {
+  } else if (type === 2) {
     g.fillStyle(flash ? 0xffffff : 0xe8e0cc, 1);
     g.fillCircle(x, y - 6 * s, 8 * s);
     g.fillStyle(flash ? 0xffffff : DARK, 1);
@@ -289,6 +289,70 @@ export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void 
     g.lineBetween(x - 6 * s, y + 2 * s, x + 6 * s, y + 2 * s);
     g.lineBetween(x - 6 * s, y + 6 * s, x + 6 * s, y + 6 * s);
     g.lineBetween(x, y + 1 * s, x, y + 10 * s);
+  } else if (type === 3) {
+    // 遠程射手：紫色兜帽＋弓。
+    g.fillStyle(flash ? 0xffffff : 0x7a5fb0, 1);
+    g.fillTriangle(x, y - 16 * s, x - 9 * s, y + 2 * s, x + 9 * s, y + 2 * s);
+    g.fillStyle(flash ? 0xffffff : 0xf2d8b8, 1);
+    g.fillCircle(x, y - 4 * s, 5 * s);
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x - 2 * s, y - 5 * s, 1.2 * s);
+    g.fillCircle(x + 2 * s, y - 5 * s, 1.2 * s);
+    g.lineStyle(1.5, flash ? 0xffffff : 0xc9a24a, 1);
+    g.lineBetween(x + 10 * s, y - 14 * s, x + 10 * s, y + 6 * s);
+    g.lineBetween(x + 10 * s, y - 14 * s, x + 16 * s, y - 4 * s);
+    g.lineBetween(x + 10 * s, y + 6 * s, x + 16 * s, y - 4 * s);
+  } else if (type === 4) {
+    // 衝刺者：橙色尖刺甲蟲。
+    g.fillStyle(flash ? 0xffffff : 0xe07b39, 1);
+    g.fillEllipse(x, y, 20 * s, 13 * s);
+    g.fillTriangle(x - 8 * s, y - 5 * s, x - 12 * s, y - 12 * s, x - 4 * s, y - 6 * s);
+    g.fillTriangle(x, y - 6 * s, x - 2 * s, y - 14 * s, x + 2 * s, y - 6 * s);
+    g.fillTriangle(x + 8 * s, y - 5 * s, x + 12 * s, y - 12 * s, x + 4 * s, y - 6 * s);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x - 5 * s, y - 2 * s, 2 * s);
+    g.fillCircle(x + 5 * s, y - 2 * s, 2 * s);
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x - 5 * s, y - 2 * s, 1 * s);
+    g.fillCircle(x + 5 * s, y - 2 * s, 1 * s);
+  } else if (type === 5) {
+    // 召喚者：深色長袍＋發光法球。
+    g.fillStyle(flash ? 0xffffff : 0x3d3555, 1);
+    g.fillTriangle(x, y - 16 * s, x - 10 * s, y + 10 * s, x + 10 * s, y + 10 * s);
+    g.fillStyle(flash ? 0xffffff : 0x2a2340, 1);
+    g.fillCircle(x, y - 8 * s, 5 * s);
+    g.fillStyle(flash ? 0xffffff : 0x9d7bff, 0.7 + 0.3 * Math.sin(time * 5));
+    g.fillCircle(x + 11 * s, y - 6 * s, 3.5 * s);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x - 2 * s, y - 9 * s, 1.2 * s);
+    g.fillCircle(x + 2 * s, y - 9 * s, 1.2 * s);
+  } else if (type === 6) {
+    // 分裂體：粉色雙核果凍。
+    const wob = 1 + Math.sin(time * 5 + x * 0.1) * 0.08;
+    g.fillStyle(flash ? 0xffffff : 0xe06ba8, 1);
+    g.fillEllipse(x, y, 22 * s * wob, 15 * s / wob);
+    g.fillStyle(flash ? 0xffffff : 0x8a2f5e, 1);
+    g.fillCircle(x - 5 * s, y - 2 * s, 3 * s);
+    g.fillCircle(x + 5 * s, y - 2 * s, 3 * s);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x - 5 * s, y - 4 * s, 1.4 * s);
+    g.fillCircle(x + 5 * s, y - 4 * s, 1.4 * s);
+  } else {
+    // 未知類型沿用骷髏剪影。
+    g.fillStyle(flash ? 0xffffff : 0xe8e0cc, 1);
+    g.fillCircle(x, y - 6 * s, 8 * s);
+    g.fillStyle(flash ? 0xffffff : DARK, 1);
+    g.fillCircle(x - 3 * s, y - 7 * s, 2 * s);
+    g.fillCircle(x + 3 * s, y - 7 * s, 2 * s);
+  }
+  if (e.elite) {
+    g.lineStyle(2, 0xffd700, 0.9);
+    g.strokeCircle(x, y, 24 * s);
+  }
+  if (e.boss && (e.phase ?? 0) === 2) {
+    const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
+    g.lineStyle(2, 0xff8a3d, pulse2);
+    g.strokeCircle(x, y, 34 * s);
   }
   if (e.boss) {
     const pulse = 0.3 + 0.15 * Math.sin(time * 4);

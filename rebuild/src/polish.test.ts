@@ -135,6 +135,30 @@ describe('drawMonster', () => {
     drawMonster(m, foe({type: 0}), 0, true);
     expect(m.colors()).toContain(0xffffff);
   });
+  it('new monster types have distinct silhouettes', () => {
+    const archer = g();
+    drawMonster(archer, foe({type: 3}), 0, false);
+    expect(archer.colors()).toContain(0x7a5fb0);
+    const charger = g();
+    drawMonster(charger, foe({type: 4}), 0, false);
+    expect(charger.colors()).toContain(0xe07b39);
+    const summoner = g();
+    drawMonster(summoner, foe({type: 5}), 0, false);
+    expect(summoner.colors()).toContain(0x3d3555);
+    const splitter = g();
+    drawMonster(splitter, foe({type: 6}), 0, false);
+    expect(splitter.colors()).toContain(0xe06ba8);
+  });
+  it('elites get a gold ring', () => {
+    const m = g();
+    drawMonster(m, foe({type: 0, elite: true}), 0, false);
+    expect(m.calls.some((c) => c.m === 'lineStyle' && c.args[1] === 0xffd700)).toBe(true);
+  });
+  it('phase 2 boss gets an extra orange aura', () => {
+    const m = g();
+    drawMonster(m, foe({boss: true, phase: 2}), 0, false);
+    expect(m.calls.some((c) => c.m === 'lineStyle' && c.args[1] === 0xff8a3d)).toBe(true);
+  });
 });
 
 describe('drawChest and drawDrop', () => {

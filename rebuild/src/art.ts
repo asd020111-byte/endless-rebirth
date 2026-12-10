@@ -2,7 +2,7 @@ import {solve,poseRig,type BoneFrame,type Rig} from './rig';
 export const directions=['s','sw','w','nw','n','ne','e','se'] as const;
 export const actions={idle:4,walk:8,run:8,sit:4,attack:6,cast:6,hit:4,death:6} as const;
 export type Direction=typeof directions[number];export type Action=keyof typeof actions;
-export const layers=['body','face','hair','armor','gloves','boots','cape','weapon','helmet','accessory','leftUpperArm','rightUpperArm','leftForearm','rightForearm','leftHand','rightHand','leftThigh','rightThigh','leftShin','rightShin','leftFoot','rightFoot','neck','underwearTop','underwearBottom','outfitTop','outfitBottom'] as const;
+export const layers=['body','face','hair','armor','gloves','boots','cape','weapon','helmet','accessory','offhand','belt','necklace','ring','leftUpperArm','rightUpperArm','leftForearm','rightForearm','leftHand','rightHand','leftThigh','rightThigh','leftShin','rightShin','leftFoot','rightFoot','neck','underwearTop','underwearBottom','outfitTop','outfitBottom'] as const;
 export type Layer=typeof layers[number];
 export type Frame={path:string;x:number;y:number;depth:number;angle?:number;scale?:number};
 export type Clip={body:'male'|'female';direction:Direction;action:Action;poses?:BoneFrame[];frames:Partial<Record<Layer,Frame>>[]};

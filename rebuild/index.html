@@ -1,1 +1,60 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星界冒險錄 V1.0 Alpha</title><style>body{margin:0;background:radial-gradient(120% 100% at 50% 0%,#1a2436 0%,#10141d 60%);color:white;font:16px system-ui}#game{height:100dvh;width:100%;overflow:hidden}#town{position:fixed;inset:12% 5% 18%;overflow:auto;background:#182721ee;padding:16px;border-radius:12px;z-index:5}#town[hidden]{display:none}#town button{font:inherit;color:white;background:#344052;border:1px solid #718078;border-radius:6px;padding:10px;margin:4px;min-height:44px}#town section{padding:8px}canvas{touch-action:none}@media(orientation:portrait){#town{inset:10% 3% 15%}}#battle-ui{position:fixed;inset:0;z-index:6;pointer-events:none;font-size:clamp(12px,2.5vw,16px);color:#fff;text-shadow:0 1px 3px #000}#battle-ui[hidden],#battle-ui [hidden],#save-controls[hidden]{display:none!important}#battle-ui button{pointer-events:auto;color:#fff;background:#24382de8;border:1px solid #8a9c88;border-radius:12px;min-height:44px;padding:8px;font:inherit}.vitals{position:absolute;top:12px;left:12px;width:min(36%,240px)}.vitals progress{display:block;width:100%;height:10px;accent-color:#72bf86}.vitals progress[data-xp]{accent-color:#78b9ef}.settings{position:absolute;top:8px;left:50%;transform:translateX(-50%)}.radar{position:absolute;right:8px;top:8px;text-align:right}.radar canvas{width:100px;height:75px;background:#14241dcc;border-radius:8px}.controls{position:absolute;left:8px;top:35%;display:grid;gap:8px}.battle-menu{position:absolute;top:60px;left:50%;transform:translateX(-50%);display:grid;gap:6px;background:#17251eee;padding:10px;border-radius:10px}.loadout{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;display:grid;gap:5px}.loadout div{white-space:nowrap;overflow-x:auto;background:#17251eaa;padding:6px;pointer-events:auto}.choices{position:absolute;bottom:95px;left:12%;right:12%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.notices{position:absolute;left:35%;bottom:30%;color:#ffdb75}.notices div{animation:floatup 2.5s forwards}.battle-status{position:absolute;bottom:75px;right:8px}@keyframes floatup{to{transform:translateY(-45px);opacity:0}}@media(orientation:portrait){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.radar canvas{width:85px;height:64px}}body{overflow:hidden}</style><div id="game"></div><script type="module" src="/src/main.ts"></script></html>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星界冒險錄 V1.0 Alpha</title><style>
+:root{--gold:#f4d06f;--gold-dim:#c9a24a;--ink:#eef3ee;--muted:#a7b8ab;--panel:#16211c;--line:#33473a;--btn:#2b3d31;--btn-hover:#3a5242;--accent:#72bf86;--radius:10px}
+body{margin:0;background:radial-gradient(120% 100% at 50% 0%,#1a2436 0%,#10141d 60%);color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
+#game{height:100dvh;width:100%;overflow:hidden}
+canvas{touch-action:none}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(1.18)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+/* 主城：桌機右側抽屜（遊戲畫面留在左側），直向手機改為底部面板 */
+#town{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);height:100dvh;overflow:auto;background:var(--panel);padding:0 14px 72px;border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.45);z-index:5;box-sizing:border-box}
+#town[hidden]{display:none}
+#town .town-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 4px}
+#town .town-head p{margin:0;font-size:15px;font-weight:650}
+#town .town-close{flex:0 0 auto;min-height:34px;padding:4px 10px;font-size:13px;background:transparent;border:1px solid var(--line);border-radius:8px;margin:0}
+#town .town-nav{position:sticky;top:0;background:var(--panel);display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin;z-index:2}
+#town .town-nav button{flex:0 0 auto;min-height:36px;padding:6px 11px;font-size:14px;margin:0}
+#town button{background:var(--btn);border:1px solid #4a5f52;border-radius:8px;padding:8px 10px;margin:3px;min-height:40px}
+#town button:hover{background:var(--btn-hover);border-color:var(--gold-dim)}
+#town section{padding:6px 2px}
+#town section h3{color:var(--gold);font-size:17px;margin:8px 0}
+#town section div{padding:2px 0}
+#town input{background:#0f1a13;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;margin:3px}
+#town .town-preview{font-size:13px;color:var(--muted)}
+#town .town-map canvas{width:100%;max-width:420px;border-radius:8px;border:1px solid var(--line);display:block}
+#town .town-map p{font-size:13px;color:var(--muted);margin:6px 0}
+#town-toggle{position:fixed;top:10px;right:10px;z-index:8;min-height:40px;padding:8px 14px;border-radius:999px;background:#24382d;border:1px solid var(--gold-dim);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#town-toggle[hidden]{display:none}
+#save-controls button{background:#24382dcc;border:1px solid #4a5f52;border-radius:8px;min-height:34px;padding:6px 9px;font-size:13px;margin:0}
+/* 戰鬥 HUD：緊湊化，空的技能／道具列不佔位 */
+#battle-ui{position:fixed;inset:0;z-index:6;pointer-events:none;font-size:clamp(12px,2.2vw,15px);color:#fff;text-shadow:0 1px 3px #000}
+#battle-ui[hidden],#battle-ui [hidden],#save-controls[hidden]{display:none!important}
+#battle-ui button{pointer-events:auto;color:#fff;background:#24382de8;border:1px solid #4a5f52;border-radius:10px;min-height:40px;padding:7px 10px;font:inherit}
+.vitals{position:absolute;top:10px;left:10px;width:min(30%,210px)}
+.vitals [data-info]{font-size:13px;font-weight:650}
+.vitals progress{display:block;width:100%;height:8px;accent-color:#72bf86;border-radius:4px}
+.vitals progress[data-xp]{accent-color:#78b9ef}
+.settings{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:40px;height:40px;min-height:40px;padding:0;font-size:17px}
+.radar{position:absolute;right:10px;top:10px;text-align:right}
+.radar canvas{width:96px;height:72px;background:#14241dcc;border-radius:8px;border:1px solid var(--line)}
+.radar [data-counts]{font-size:12px;background:#14241dbb;padding:3px 7px;border-radius:6px;margin-top:3px}
+.controls{position:absolute;left:8px;top:34%;display:grid;gap:6px}
+.controls button{min-height:36px;padding:6px 10px;font-size:13px}
+.battle-menu{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:grid;gap:6px;background:#17251eee;padding:10px;border-radius:10px;border:1px solid var(--line)}
+.loadout{position:absolute;bottom:8px;left:8px;right:8px;display:grid;gap:4px}
+.loadout div{white-space:nowrap;overflow-x:auto;background:#17251eaa;padding:4px 8px;font-size:13px;pointer-events:auto;border-radius:6px}
+.choices{position:absolute;bottom:92px;left:12%;right:12%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.notices{position:absolute;left:35%;bottom:30%;color:#ffdb75;font-weight:600}
+.notices div{animation:floatup 2.5s forwards}
+.battle-status{position:absolute;bottom:66px;right:10px;font-size:12px;background:#14241dbb;padding:3px 8px;border-radius:6px;max-width:46vw;text-align:right}
+@keyframes floatup{to{transform:translateY(-45px);opacity:0}}
+@media (orientation:portrait){
+#town{top:auto;left:0;right:0;bottom:0;width:100%;max-height:62dvh;border-left:none;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.45)}
+#town::before{content:'';display:block;width:44px;height:4px;border-radius:2px;background:#4a5f52;margin:8px auto 2px}
+.choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.radar canvas{width:84px;height:63px}
+.vitals{width:min(40%,180px)}
+}
+</style><div id="game"></div><script type="module" src="/src/main.ts"></script></html>

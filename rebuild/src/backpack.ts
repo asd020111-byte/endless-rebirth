@@ -1,0 +1,12 @@
+import {type Item,type Slot,qualities} from './equipment';
+import type {Profile,Stats} from './domain';
+// 階段 A：背包系統。分類、排序、篩選、裝備比較；容量上限見 equipment.ts 的 BACKPACK_CAPACITY。
+export type Category='all'|'weapon'|'armor'|'accessory';
+export const CATEGORIES:Record<Category,string>={all:'全部',weapon:'武器',armor:'防具',accessory:'飾品'};
+export function categoryOf(item:Item):Exclude<Category,'all'>{if(item.slot==='weapon')return 'weapon';if(item.slot==='necklace'||item.slot==='ring'||item.slot==='ring1'||item.slot==='ring2')return 'accessory';return 'armor';}
+export function filterItems(items:Item[],opts:{category?:Category;quality?:typeof qualities[number]}={}):Item[]{return items.filter(i=>(!opts.category||opts.category==='all'||categoryOf(i)===opts.category)&&(!opts.quality||i.quality===opts.quality));}
+export type SortKey='quality'|'newest'|'upgrade';
+export function sortItems(items:Item[],key:SortKey):Item[]{const a=[...items];if(key==='quality')a.sort((x,y)=>qualities.indexOf(y.quality)-qualities.indexOf(x.quality)||y.upgrade+y.refine-(x.upgrade+x.refine)||(y.seq??0)-(x.seq??0));else if(key==='newest')a.sort((x,y)=>(y.seq??0)-(x.seq??0));else a.sort((x,y)=>y.upgrade+y.refine-(x.upgrade+x.refine)||qualities.indexOf(y.quality)-qualities.indexOf(x.quality));return a;}
+function total(item:Item):Partial<Stats>{const out:Partial<Stats>={...item.affixes};for(const k of Object.keys(item.enchant) as (keyof Stats)[])out[k]=(out[k]??0)+(item.enchant[k]??0);const bonus=item.upgrade+item.refine;const key=item.slot==='weapon'?'str':'vit';out[key]=(out[key]??0)+bonus;return out;}
+export function compareItem(p:Profile,candidate:Item):{stat:keyof Stats;from:number;to:number;delta:number}[]{const i=p.inventory;let equippedId:string|undefined;if(candidate.slot==='ring')equippedId=i?.equipped.ring1??i?.equipped.ring2;else equippedId=i?.equipped[candidate.slot as Slot];const equipped=equippedId?i?.items.find(x=>x.id===equippedId):undefined;const a=total(candidate),b=equipped?total(equipped):{};const out:{stat:keyof Stats;from:number;to:number;delta:number}[]=[];for(const k of ['str','agi','vit','int','dex','luk'] as (keyof Stats)[]){const from=b[k]??0,to=a[k]??0;if(to!==from)out.push({stat:k,from,to,delta:to-from});}return out;}
+export function equippedSlot(p:Profile,item:Item):string|null{const e=p.inventory?.equipped??{};if(item.slot==='ring')return e.ring1===item.id?'ring1':e.ring2===item.id?'ring2':null;return (Object.entries(e) as [string,string][]).find(([,id])=>id===item.id)?.[0]??null;}
