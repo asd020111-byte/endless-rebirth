@@ -1,4 +1,13 @@
-import {describe,it,expect} from 'vitest';import {direction,validate,actions,frameAt,ordered,type Clip} from './art';
+import {describe,it,expect} from 'vitest';import {direction,validate,actions,frameAt,ordered,selectClip,type Clip,type Manifest} from './art';
 describe('art',()=>{it('maps directions',()=>{expect(direction(1,0)).toBe('e');expect(direction(0,-1)).toBe('n');expect(direction(0,0,'sw')).toBe('sw');});it('reports missing clips',()=>{expect(validate({schema:1,clips:[]}).missing).toBe(128);});it('validates frames and ordering',()=>{const c:Clip={body:'male',direction:'s',action:'idle',frames:Array.from({length:actions.idle},()=>({body:{path:'assets/body.png',x:0,y:0,depth:1}}))};expect(validate({schema:1,clips:[c]}).clips).toBe(1);expect(ordered(frameAt(c,0))).toHaveLength(1);expect(()=>validate({schema:1,clips:[{...c,frames:[]}]})).toThrow();});});
 
 it('accepts independent base clothing layers without changing legacy clips',()=>{const body={path:'assets/body.png',x:0,y:0,depth:0};const c:Clip={body:'male',direction:'s',action:'idle',frames:Array.from({length:4},()=>({body,underwearTop:{...body,path:'assets/underwear.png',depth:1},outfitTop:{...body,path:'assets/novice.png',depth:2}}))};expect(validate({schema:1,clips:[c]}).clips).toBe(1);expect(ordered(c.frames[0]).map(f=>f.path)).toEqual(['assets/body.png','assets/underwear.png','assets/novice.png']);});
+
+describe('selectClip fallback',()=>{
+ const mk=(action:Clip['action'],n:number):Clip=>({body:'male',direction:'s',action,frames:Array.from({length:n},()=>({body:{path:'assets/body.png',x:0,y:0,depth:1}}))});
+ const m:Manifest={schema:1,clips:[mk('idle',4),mk('walk',8)]};
+ it('prefers the exact action clip when present',()=>{expect(selectClip(m,'male','s','idle',false)?.action).toBe('idle');expect(selectClip(m,'male','s','walk',true)?.action).toBe('walk');});
+ it('falls back to walk while moving and idle while still for missing actions',()=>{expect(selectClip(m,'male','s','attack',true)?.action).toBe('walk');expect(selectClip(m,'male','s','cast',true)?.action).toBe('walk');expect(selectClip(m,'male','s','attack',false)?.action).toBe('idle');expect(selectClip(m,'male','s','hit',false)?.action).toBe('idle');});
+ it('never falls back for death',()=>{expect(selectClip(m,'male','s','death',true)).toBeNull();expect(selectClip(m,'male','s','death',false)).toBeNull();});
+ it('returns null when neither the action nor any fallback exists',()=>{expect(selectClip({schema:1,clips:[]},'male','s','walk',true)).toBeNull();expect(selectClip(null,'male','s','idle',false)).toBeNull();expect(selectClip(m,'female','s','walk',true)).toBeNull();});
+});

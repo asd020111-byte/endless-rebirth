@@ -28,6 +28,15 @@ def cut(im,rect,key=None,tolerance=18):
     return out
 def prepare(config,root):
     cfg=json.loads(config.read_text(encoding='utf8')); root.mkdir(parents=True,exist_ok=False)
+    # Output canvas size (default 512x768, slice 1 idle). Wide actions
+    # (walk stride) need a wider canvas so the figure fits around the
+    # feet anchor: the renderer centres each PNG on the entity
+    # (origin .5,1, scale .125), so any width works as long as the feet
+    # anchor sits at the canvas horizontal centre. The config may set
+    # "canvas": [W, H]; entries carry their own "target" (feet anchor).
+    CW, CH = cfg.get('canvas', [512, 768])
+    if len((CW, CH)) != 2 or not all(isinstance(v, int) and v > 0 for v in (CW, CH)):
+        raise ValueError('invalid canvas')
     clips={}; previews=[]; report=[]
     for e in cfg['entries']:
         body,d,a,l,i=(e[k] for k in ('body','direction','action','layer','frame'))
@@ -40,8 +49,8 @@ def prepare(config,root):
         if not 0<scale<=4 or len(anchor)!=2 or len(target)!=2 or not all(isinstance(v,(int,float)) and v==v and abs(v)!=float('inf') for v in anchor):raise ValueError('invalid anchor')
         crop=crop.resize((max(1,round(crop.width*scale)),max(1,round(crop.height*scale))),Image.Resampling.LANCZOS)
         x,y=round(target[0]-anchor[0]*scale),round(target[1]-anchor[1]*scale)
-        if x<0 or y<0 or x+crop.width>512 or y+crop.height>768:raise ValueError('placement clips canvas')
-        canvas=Image.new('RGBA',(512,768));canvas.alpha_composite(crop,(x,y))
+        if x<0 or y<0 or x+crop.width>CW or y+crop.height>CH:raise ValueError('placement clips canvas')
+        canvas=Image.new('RGBA',(CW,CH));canvas.alpha_composite(crop,(x,y))
         rel=f'assets/characters/gpt/{body}/{d}/{a}/{l}/{i:02}.png'
         dest=root/rel;dest.parent.mkdir(parents=True,exist_ok=True)
         with dest.open('xb') as stream:canvas.save(stream,format='PNG')
@@ -51,7 +60,7 @@ def prepare(config,root):
     for clip in clips.values():
         for i,frame in enumerate(clip['frames']):
             if 'body' not in frame:raise ValueError('missing body frame')
-            combined=Image.new('RGBA',(512,768))
+            combined=Image.new('RGBA',(CW,CH))
             for part in sorted(frame.values(),key=lambda v:v['depth']):
                 with Image.open(root/part['path']) as im:combined.alpha_composite(im)
             previews.append((combined, f"{clip['body']} {clip['direction']} {clip['action']} {i}"))

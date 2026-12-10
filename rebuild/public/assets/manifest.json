@@ -792,6 +792,1534 @@
           }
         }
       ]
+    },
+    {
+      "body": "male",
+      "direction": "s",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/s/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/s/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/s/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "sw",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/sw/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/sw/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "w",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/w/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/w/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/w/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "nw",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/nw/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/nw/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "n",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/n/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/n/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/n/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "ne",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/ne/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/ne/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "e",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/e/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/e/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/e/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
+    },
+    {
+      "body": "male",
+      "direction": "se",
+      "action": "walk",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/00.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/01.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/02.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/03.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/04.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/05.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/06.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/male/se/walk/body/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 0
+          },
+          "outfitTop": {
+            "path": "assets/characters/gpt/male/se/walk/outfitTop/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 29
+          },
+          "outfitBottom": {
+            "path": "assets/characters/gpt/male/se/walk/outfitBottom/07.png",
+            "x": 0,
+            "y": 21,
+            "scale": 0.125,
+            "depth": 30
+          }
+        }
+      ]
     }
   ],
   "monsters": {},

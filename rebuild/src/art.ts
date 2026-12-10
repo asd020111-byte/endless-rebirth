@@ -9,6 +9,17 @@ export type Clip={body:'male'|'female';direction:Direction;action:Action;poses?:
 export type GearClip={asset:string;body:Clip['body'];direction:Direction;action:Action;layer:Layer;frames:Frame[]};
 export type Manifest={schema:1;rigs?:Partial<Record<Clip['body'],Rig>>;gear?:GearClip[];clips:Clip[];monsters?:Record<string,string>;effects?:Record<string,string>};
 export function direction(x:number,y:number,previous:Direction='s'):Direction{if(!x&&!y)return previous;return directions[(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8];}
+// 選正式美術 clip：先精確比對動作；該動作尚無正式 clip 時不退回程式 Q 版，
+// 移動中改用同方向 walk、靜止改用同方向 idle（之後該動作 clip 匯入後精確比對自動優先）。
+// 唯 death 例外：躺倒姿態沒有 walk／idle 可替代，維持回傳 null 由呼叫端畫 Q 版倒地。
+export function selectClip(m:Manifest|null,body:Clip['body'],dir:Direction,action:Action,moving:boolean):Clip|null{
+ if(!m)return null;
+ const exact=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action===action);
+ if(exact)return exact;
+ if(action==='death')return null;
+ if(moving){const walk=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='walk');if(walk)return walk;}
+ return m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='idle')??null;
+}
 export function validate(m:Manifest){if(m.schema!==1||!Array.isArray(m.clips))throw Error('Invalid manifest');const keys=new Set<string>();for(const c of m.clips){const k=c.body+'/'+c.direction+'/'+c.action;if(keys.has(k)||!['male','female'].includes(c.body)||!directions.includes(c.direction)||!Object.hasOwn(actions,c.action)||c.frames.length!==actions[c.action])throw Error('Invalid clip '+k);keys.add(k);if(c.poses){const rig=m.rigs?.[c.body];if(!rig||c.poses.length!==c.frames.length)throw Error('Invalid pose track');for(const p of c.poses)solve(poseRig(rig,p));}for(const f of c.frames){if(!f.body)throw Error('Missing body frame');for(const [layer,v] of Object.entries(f)){if(!layers.includes(layer as Layer)||!v||!/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(v.path)||![v.x,v.y,v.depth,v.angle??0,v.scale??1].every(Number.isFinite)||(v.scale??1)<=0)throw Error('Invalid frame');}}}for(const r of Object.values(m.rigs??{}))if(r)solve(r);const gearKeys=new Set<string>();for(const g of m.gear??[]){const k=[g.asset,g.body,g.direction,g.action,g.layer].join('/');if(gearKeys.has(k)||!/^equipment\/[a-zA-Z0-9_/-]+$/.test(g.asset)||!['male','female'].includes(g.body)||!directions.includes(g.direction)||!Object.hasOwn(actions,g.action)||!layers.includes(g.layer)||g.layer==='body'||g.frames.length!==actions[g.action]||g.frames.some(v=>!v||!/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(v.path)||![v.x,v.y,v.depth,v.angle??0,v.scale??1].every(Number.isFinite)||(v.scale??1)<=0))throw Error('Invalid gear clip');gearKeys.add(k);}for(const p of [...Object.values(m.monsters??{}),...Object.values(m.effects??{})])if(typeof p!=='string'||!/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(p))throw Error('Invalid auxiliary asset');return {clips:keys.size,missing:128-keys.size};}
 export function frameAt(c:Clip,time:number,fps=8){return c.frames[Math.floor(Math.max(0,time)*fps)%c.frames.length];}
 export function ordered(f:Clip['frames'][number]){return Object.values(f).filter((v):v is Frame=>!!v).sort((a,b)=>a.depth-b.depth);}
