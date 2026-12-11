@@ -10,6 +10,7 @@ import type {SaveV1} from './save';
 import {difficulties,type AffixId,type Difficulty} from './content';
 import {BALANCE} from './balance';
 import type {AchievementState} from './achievements';
+import type {TalentWeb} from './talent-web';
 export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
 // 階段 B：通關與擊殺統計（可選欄位；舊存檔缺欄位視為未通關）。
@@ -23,7 +24,7 @@ export type RosterEntry={id:string;profile:Profile};
 export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};
 export type Wardrobe={outfits:Outfit[];active?:string};
 export type AssistSettings={autoSkill:boolean;autoChest:boolean;skillPriority:string[];lootPriority:string[];focusSkills:string[];banishSkills:string[];focusLoot:string[];banishLoot:string[];autoMove:boolean;dodgeBoss:boolean;lowHpDodge:boolean;pickup:boolean;openChests:boolean;autoSell:boolean;sellMaxQuality:number;keepQuality:number;stats:{runs:number;deaths:number;goldEarned:number;itemsSold:number}};
-export type Profile={cards?:Record<string,number>;assist?:AssistSettings;questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null;id?:string;name?:string;appearance?:Appearance;roster?:RosterEntry[];wardrobe?:Wardrobe;records?:RunRecords;achievements?:AchievementState};
+export type Profile={talentWeb?:TalentWeb;cards?:Record<string,number>;assist?:AssistSettings;questBook?:QuestBook;supplies?:Supplies;supports?:Support[];lastSeen?:number;legacyExtrasMapped?:boolean;offlineClaimed?:boolean;awakening?:Awakening;guildXP?:number;party?:PartyConfig;growth?:Growth;legacyMapped?:boolean;body?:'male'|'female';questClaimed?:boolean;inventory?:Inventory;job?:Job;character:Progress;skill:Progress;gold:number;stats:Stats;legacy:SaveV1['legacy']|null;settled:string[];run:Run|null;id?:string;name?:string;appearance?:Appearance;roster?:RosterEntry[];wardrobe?:Wardrobe;records?:RunRecords;achievements?:AchievementState};
 function amount(n:number){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid amount');return n;}
 function add(a:number,b:number){return amount(amount(a)+amount(b));}
 export function gainRun(p:Progress,xp:number):Progress{let level=p.level,total=add(p.xp,xp);while(total>=level*5){total-=level*5;level++;}return {level,xp:total};}

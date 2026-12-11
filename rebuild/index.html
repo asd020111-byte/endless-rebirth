@@ -11,7 +11,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}
 /* R1 主城：全螢幕單一畫布＋覆蓋式 HUD。#town 不再是右側抽屜／底部面板， */
 /* 而是左側直排功能鍵；點功能鍵才在鍵旁展開彈出卡片（.town-panel）。 */
-#town{position:fixed;left:8px;top:96px;bottom:142px;z-index:5;display:flex;gap:8px;align-items:flex-start;pointer-events:none;box-sizing:border-box}
+#town{position:fixed;left:8px;top:96px;bottom:142px;z-index:13;display:flex;gap:8px;align-items:flex-start;pointer-events:none;box-sizing:border-box}
 #town[hidden]{display:none}
 #town>*{pointer-events:auto}
 #town .town-nav{display:flex;flex-direction:column;gap:6px;background:#16211cd9;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:100%;overflow-y:auto;scrollbar-width:thin}

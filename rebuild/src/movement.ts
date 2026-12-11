@@ -21,6 +21,10 @@ export function holdVector(playerScreen:Vec,pointer:Vec,fullDist=90):Vec{
  const m=Math.min(1,d/fullDist);
  return {x:dx/d*m,y:dy/d*m};
 }
+/** 浮動搖桿：按住任意處為搖桿中心，人物往拖曳的相對方向移動（不是往按住位置走）。 */
+export function floatingVector(down:Vec,current:Vec,radius=60):Vec{
+ return joystickVector(current.x-down.x,current.y-down.y,radius,.12);
+}
 /**
  * 四種輸入合成，優先序：虛擬搖桿 > 按住 > 鍵盤 > 點擊目標。
  * 任一手動輸入出現即取消點擊目標（由呼叫端清掉 target）。

@@ -1,5 +1,6 @@
 import {effective} from './equipment';
 import {talentStat,keystoneEffects} from './growth';
+import {talentFx} from './talent-web';
 import {forgeStat} from './forge';
 import {awakeningStat} from './awakening';
 import {supportStat} from './support';
@@ -18,20 +19,20 @@ export function derivedStats(p:Profile):DerivedStats{
  const e=effective(p);
  const haste=supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste');
  const crit=supportStat(p,'crit')+talentStat(p,'crit')+awakeningStat(p,'crit')+forgeStat(p,'crit');
- const k=keystoneEffects(p);
+ const k=keystoneEffects(p);const fx=talentFx(p);
  // 階段 B 副本被動：瞄準（暴傷 +0.2／級）、疾風步（移速 +10／級）、暴擊精通（暴擊率 +5%／級）。
  const run=p.run?.skills??{};
  return {
   attackSpeed:1+(haste+e.agi*2)/100,
-  moveSpeed:150+forgeStat(p,'move')+awakeningStat(p,'move')+e.agi*1.5+(run.swift??0)*10,
+  moveSpeed:(150+(fx.move??0)*1.5)+forgeStat(p,'move')+awakeningStat(p,'move')+e.agi*1.5+(run.swift??0)*10,
   critRate:Math.min(1,(crit+e.dex*1.5+(run.crit??0)*5)/100),
-  critDamage:2+e.luk*0.05+k.war*0.5+(run.aim??0)*0.2,
-  skillDamage:1+e.int*0.03+k.time*0.1,
-  cooldownReduction:Math.min(.5,e.int*0.02+k.time*0.08),
+  critDamage:2+e.luk*0.05+k.war*0.5+(fx.critDmg??0)/100+(run.aim??0)*0.2,
+  skillDamage:1+e.int*0.03+k.time*0.1+(fx.skillDmg??0)/100,
+  cooldownReduction:Math.min(.6,e.int*0.02+k.time*0.08+(fx.cd??0)/100),
   dropGold:Math.floor(e.luk/5),
   legendBonus:e.luk*0.001,
-  reactionBonus:1+k.elem*0.25,
-  guardBonus:k.guard*0.1,
+  reactionBonus:1+k.elem*0.25+(fx.element??0)/100,
+  guardBonus:k.guard*0.1+(fx.guard??0)/100,
  };
 }
 export function derivedText(p:Profile):string{const d=derivedStats(p);return '攻擊 '+Math.round(attackPower(p))+'｜HP '+maxHp(p)+'｜攻速 ×'+d.attackSpeed.toFixed(2)+'｜移速 '+Math.round(d.moveSpeed)+'｜暴擊 '+(d.critRate*100).toFixed(1)+'%｜暴傷 ×'+d.critDamage.toFixed(2)+'｜技能傷害 ×'+d.skillDamage.toFixed(2)+'｜技能冷卻 -'+Math.round(d.cooldownReduction*100)+'%｜掉落金幣 +'+d.dropGold;}

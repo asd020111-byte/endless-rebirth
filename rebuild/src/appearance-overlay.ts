@@ -25,13 +25,13 @@ function shade(hex:number,f:number):string{
  return `rgb(${r},${g},${b})`;
 }
 // 在 canvas 上以頭部中心 (cx,cy)、頭寬 w 繪製圖層。座標以 w 為單位縮放。
-export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'female',a:Appearance,cx:number,cy:number,w:number,mode:FacingGroup='front'){
+export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'female',a:Appearance,cx:number,cy:number,w:number,mode:FacingGroup='front',hairOnly=false){
  const u=w/40; // 設計單位：頭寬 40
  c.save();c.translate(cx,cy);c.scale(u,u);
  const hair=HAIR_COLORS[a.hairColor]??HAIR_COLORS[0];
  const main=shade(hair,1),dark=shade(hair,.62),light=shade(hair,1.45);
  // 膚色色調（臉部；背面不畫臉）
- if(mode!=='back'){c.fillStyle=SKIN_TINTS[a.skin]??SKIN_TINTS[1];
+ if(mode!=='back'&&!hairOnly){c.fillStyle=SKIN_TINTS[a.skin]??SKIN_TINTS[1];
   c.beginPath();c.ellipse(mode==='side'?6:0,2,mode==='side'?10:13,14,0,0,7);c.fill();}
  const cap=(top:number,side:number,fringe:number)=>{
   c.fillStyle=main;c.beginPath();
@@ -95,6 +95,7 @@ export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'fe
   for(const sx of[-9,-3,3,9]){c.beginPath();c.moveTo(sx,-13);c.quadraticCurveTo(sx+2,0,sx,13);c.stroke();}
   c.restore();return;
  }
+ if(hairOnly){c.restore();return;} // 世界中只疊髮型輪廓/髮色，不疊臉型眼睛，避免人物崩壞；創角預覽才全疊。
  if(mode==='side'){c.translate(7,0);c.scale(.58,1);} // 側面：五官壓向朝向側（東向繪製，西向由呼叫端翻轉）
  // 臉型：眉毛角度／腮紅／嘴形（6 款）
  const faces=[

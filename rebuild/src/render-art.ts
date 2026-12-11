@@ -105,10 +105,10 @@ export class ArtRenderer{
  // 連續微動銜接，像 GIF 連動而非靜態圖跳格。
  const dist=Math.hypot(dx,dy);this.smooth.clock+=dt;
  if(moving)this.smooth.phase+=dist/26*Math.PI;
- const targetTilt=moving?Math.max(-.07,Math.min(.07,dx*.012)):0;
+ const targetTilt=0; // 不傾斜，避免人物建模崩壞感
  this.smooth.tilt+=(targetTilt-this.smooth.tilt)*Math.min(1,dt*10);
- const bobY=moving?-Math.abs(Math.sin(this.smooth.phase))*2.2:Math.sin(this.smooth.clock*2.2)*.7;
- const squash=moving?1+Math.sin(this.smooth.phase*2)*.028:1+Math.sin(this.smooth.clock*2.2)*.014;
+ const bobY=moving?-Math.abs(Math.sin(this.smooth.phase))*1.1:Math.sin(this.smooth.clock*2.2)*.35;
+ const squash=1; // 不擠壓變形，角色比例保持完整
  let atkX=0,atkScale=1;
  if(action==='attack'){const t=Math.min(1,time/.75);
   atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);
@@ -122,13 +122,13 @@ export class ArtRenderer{
   for(let i=this.prevDraw.length;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
  }
  this.lastFrameKey=frameKey;this.ghostT=Math.min(1,this.ghostT+dt/.13);
- const ghostAlpha=.5*(1-this.ghostT)*(1-this.ghostT);
+ const ghostAlpha=0; // 不用殘影交叉淡化，避免雙重人影崩壞
  for(const gh of this.ghosts)if(gh.visible){gh.setAlpha(ghostAlpha);if(ghostAlpha<=.01)gh.setVisible(false);}
  this.prevDraw=[];
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
   const sc=(f.scale??1)*atkScale;
   // 頭髮/衣物微動：上層圖層加相位差的輕微擺動，與身體起伏錯開。
-  const sway=i>0?Math.sin(this.smooth.clock*3.1-i*1.3)*(moving?.012:.006):0;
+  const sway=0;
   const px=x+f.x+atkX,py=y+f.y+bobY;
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
    .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setVisible(true);

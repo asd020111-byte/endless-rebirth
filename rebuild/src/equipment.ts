@@ -1,4 +1,5 @@
 import type {Profile,Stats} from './domain';
+import {talentFx} from './talent-web';
 import type {Layer} from './art';
 import {BALANCE} from './balance';
 import {cardBonus} from './cards';
@@ -38,6 +39,6 @@ export function improve(p:Profile,id:string,mode:'upgrade'|'refine'|'enchant'):P
 export function allocate(p:Profile,key:keyof Stats):Profile{town(p);if(!Object.hasOwn(p.stats,key))throw Error('Invalid stat');const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);if(spent>=p.character.level-1)throw Error('No points');return {...p,stats:{...p.stats,[key]:p.stats[key]+1}};}
 // 退點：不低於基礎值 1，退回的點數回到剩餘素質點（由 spent 推算）。
 export function deallocate(p:Profile,key:keyof Stats):Profile{town(p);if(!Object.hasOwn(p.stats,key))throw Error('Invalid stat');if(p.stats[key]<=1)throw Error('Base stat');return {...p,stats:{...p.stats,[key]:p.stats[key]-1}};}
-export function effective(p:Profile):Stats{const out={...p.stats},i=inv(p);for(const id of Object.values(i.equipped)){const item=i.items.find(x=>x.id===id);if(!item)continue;for(const key of Object.keys(out) as (keyof Stats)[])out[key]+=(item.affixes[key]??0)+(item.enchant[key]??0);out[item.slot==='weapon'?'str':'vit']+=item.upgrade+item.refine;}for(const [k,v] of Object.entries(cardBonus(p)))out[k as keyof Stats]+=(v??0);return out;}
+export function effective(p:Profile):Stats{const out={...p.stats},i=inv(p);for(const id of Object.values(i.equipped)){const item=i.items.find(x=>x.id===id);if(!item)continue;for(const key of Object.keys(out) as (keyof Stats)[])out[key]+=(item.affixes[key]??0)+(item.enchant[key]??0);out[item.slot==='weapon'?'str':'vit']+=item.upgrade+item.refine;}for(const [k,v] of Object.entries(cardBonus(p)))out[k as keyof Stats]+=(v??0);out.vit+=talentFx(p).vit??0;return out;}
 export const layerForSlot:Record<Slot,Layer>={weapon:'weapon',offhand:'offhand',helmet:'helmet',armor:'armor',gloves:'gloves',boots:'boots',cape:'cape',belt:'belt',necklace:'necklace',ring1:'ring',ring2:'ring'};
 export function appearance(p:Profile){const i=inv(p);return slots.flatMap(slot=>{const item=i.items.find(x=>x.id===i.equipped[slot]);return item?[{slot,asset:item.asset,layer:layerForSlot[slot]}]:[];});}

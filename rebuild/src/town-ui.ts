@@ -12,8 +12,9 @@ import {BALANCE} from './balance';
 import {data,options,startTrial,chooseAwakening} from './awakening';
 import {config,configure} from './party';
 import {partyJobs,awakenings} from './legacy-data';
-import {growth,buyTalent,resetTalents,selectPet,evolvePet,trainPet,resetPet,equipPet,KEYSTONES} from './growth';
-import {branches,pets,petPaths,petTalents} from './legacy-data';
+import {growth,selectPet,evolvePet,trainPet,resetPet,equipPet,KEYSTONES} from './growth';
+import {pets,petPaths,petTalents} from './legacy-data';
+import {TALENT_NODES,TALENT_EDGES,nodeById,talentWeb,availableTalentPoints,totalTalentPoints,spentPoints,talentPointSources,canAllocate,allocateTalent,resetTalentWeb} from './talent-web';
 import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
@@ -357,7 +358,68 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  });
  section('公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 '+BALANCE.quest.oneTimeReward+'G',()=>apply(claimQuest(p)));});
  section('機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
- section('天賦',()=>{const g=growth(p);show('天賦點 '+g.points);for(const [b,branch] of branches.entries()){const section=document.createElement('details');const h=document.createElement('summary');h.textContent=branch[0];section.append(h);panel.append(section);for(const [i,node] of branch[2].entries()){const key=KEYSTONES[branch[0]+i];button(section,node[1]+' '+(g.ranks[branch[0]+i]??0)+'/3'+(key?'｜基石：'+key.effect:''),()=>apply(buyTalent(p,b,i)));}}button(panel,'免費重置',()=>apply(resetTalents(p)));});
+ section('天賦',()=>{
+  show('天賦大網｜可用天賦點 '+availableTalentPoints(p)+'（已投入 '+spentPoints(p)+'／總量 '+totalTalentPoints(p)+'）');
+  const src=document.createElement('p');src.className='talent-sources';
+  src.textContent='點數來源（里程碑，與素質點分開）：'+talentPointSources(p).map(x=>x.name+' +'+x.points).join('｜');
+  panel.append(src);
+  const hint=document.createElement('p');hint.textContent='拖曳移動、雙指或按鈕縮放；點節點看說明再加點。小點 1／中點 2／核心 3／跨職橋 3 點。路徑節點強化相關技能，核心是攻擊裂變。';
+  panel.append(hint);
+  const owned=new Set(talentWeb(p).nodes);
+  const info=document.createElement('div');info.className='talent-info';info.textContent='點選節點查看說明';panel.append(info);
+  let selected:string|null=null;
+  const allocBtn=document.createElement('button');allocBtn.textContent='加點';allocBtn.disabled=true;panel.append(allocBtn);
+  allocBtn.onclick=()=>{if(selected)apply(allocateTalent(p,selected));};
+  const wrap=document.createElement('div');wrap.className='talent-web-wrap';
+  wrap.style.cssText='position:relative;height:min(58dvh,520px);overflow:hidden;background:radial-gradient(circle at 50% 45%,#f3e7c8,#e2d0a4);border:1px solid #b3a077;border-radius:12px;touch-action:none';
+  panel.append(wrap);
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
+  svg.setAttribute('aria-label','天賦大網');wrap.append(svg);
+  let vb={x:-340,y:-340,w:680,h:680};
+  const setVb=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  setVb();
+  for(const[a,b]of TALENT_EDGES){const na=nodeById(a)!,nb=nodeById(b)!;const line=document.createElementNS(NS,'line');
+   line.setAttribute('x1',String(na.x));line.setAttribute('y1',String(na.y));line.setAttribute('x2',String(nb.x));line.setAttribute('y2',String(nb.y));
+   const lit=owned.has(a)&&owned.has(b);
+   line.setAttribute('stroke',lit?'#c9862b':'#b8a67e');line.setAttribute('stroke-width',lit?'4':'1.6');svg.append(line);}
+  const R:Record<string,number>={center:20,start:17,small:10,mid:14,core:21,bridge:14};
+  for(const n of TALENT_NODES){
+   const g=document.createElementNS(NS,'g');g.setAttribute('data-node',n.id);g.style.cursor='pointer';
+   const c=document.createElementNS(NS,'circle');c.setAttribute('cx',String(n.x));c.setAttribute('cy',String(n.y));c.setAttribute('r',String(R[n.tier]));
+   const can=canAllocate(p,n.id);
+   c.setAttribute('fill',owned.has(n.id)?'#e8a33d':can?'#fff3d6':'#d9c9a3');
+   c.setAttribute('stroke',n.tier==='core'?'#8a4b12':can?'#c9862b':'#9a865e');c.setAttribute('stroke-width',n.tier==='core'?'3.5':'2');
+   g.append(c);
+   if(n.tier==='core'||n.tier==='start'||n.tier==='center'){
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',String(n.x));t.setAttribute('y',String(n.y+R[n.tier]+15));
+    t.setAttribute('text-anchor','middle');t.setAttribute('font-size','13');t.setAttribute('fill','#5b4632');t.textContent=n.name;g.append(t);
+   }
+   g.addEventListener('click',ev=>{ev.stopPropagation();selected=n.id;
+    info.textContent=n.name+'（'+n.cost+' 點）｜'+n.desc+(owned.has(n.id)?'｜已點亮':can?'｜可加點':'｜未解鎖（需相鄰已點節點）');
+    allocBtn.disabled=!can;allocBtn.textContent=owned.has(n.id)?'已點亮':'加點：'+n.name+'（'+n.cost+' 點）';});
+   svg.append(g);
+  }
+  // 拖曳平移＋雙指縮放
+  const pointers=new Map<number,{x:number;y:number}>();let lastDist=0;
+  svg.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});}); // 不 capture，否則節點 click 被吃掉
+  svg.addEventListener('pointermove',e=>{const prev=pointers.get(e.pointerId);if(!prev)return;
+   const rect=wrap.getBoundingClientRect();const scale=vb.w/rect.width;
+   if(pointers.size===1){vb.x-=(e.clientX-prev.x)*scale;vb.y-=(e.clientY-prev.y)*scale;}
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pointers.size===2){const[a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(lastDist>0){const f=lastDist/d;const nw=Math.max(220,Math.min(1500,vb.w*f));vb.x+=(vb.w-nw)/2;vb.y+=(vb.h-nw)/2;vb.w=nw;vb.h=nw;}
+    lastDist=d;}
+   setVb();});
+  const endP=(e:PointerEvent)=>{pointers.delete(e.pointerId);if(pointers.size<2)lastDist=0;};
+  svg.addEventListener('pointerup',endP);svg.addEventListener('pointercancel',endP);
+  svg.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY>0?1.15:.87;const nw=Math.max(220,Math.min(1500,vb.w*f));vb.x+=(vb.w-nw)/2;vb.y+=(vb.h-nw)/2;vb.w=nw;vb.h=nw;setVb();},{passive:false});
+  const zoomRow=document.createElement('div');panel.append(zoomRow);
+  button(zoomRow,'放大',()=>{const nw=Math.max(220,vb.w*.7);vb.x+=(vb.w-nw)/2;vb.y+=(vb.h-nw)/2;vb.w=nw;vb.h=nw;setVb();});
+  button(zoomRow,'縮小',()=>{const nw=Math.min(1500,vb.w*1.4);vb.x+=(vb.w-nw)/2;vb.y+=(vb.h-nw)/2;vb.w=nw;vb.h=nw;setVb();});
+  button(zoomRow,'回中央',()=>{vb={x:-340,y:-340,w:680,h:680};setVb();});
+  button(panel,'免費洗點（全額退回）',()=>apply(resetTalentWeb(p)));
+ });
  section('寵物',()=>{const g=growth(p),a=g.book[g.pet];show(pets[g.pet][0]+' Lv.'+(1+Math.floor(a.xp/20)));for(const [i,pet] of pets.entries())button(panel,pet[0]+(g.book[i]?'':' '+BALANCE.pet.contractGold+'G'),()=>apply(selectPet(p,i)));for(const [i,name] of ['原始',...petPaths[g.pet]].entries())button(panel,name,()=>apply(evolvePet(p,i)));for(const [i,name] of petTalents.entries())button(panel,name+' '+(a.talents[i]??0)+'/5',()=>apply(trainPet(p,i)));button(panel,'免費重置寵物天賦',()=>apply(resetPet(p)));for(const [i,name] of ['無','獵魂護符','共鳴晶石','生命鈴鐺'].entries())button(panel,name+(a.gear===i?' ✓':i&&!a.gearBook?.[i]?' '+BALANCE.pet.gearGold+'G+'+BALANCE.pet.gearMaterials+'材料':''),()=>apply(equipPet(p,i)));});
  section('隊伍',()=>{const q=config(p);show('三人AI隊伍');button(panel,q.on?'停用隊伍':'啟用隊伍',()=>apply(configure(p,{...q,on:!q.on})));button(panel,'戰術 '+['平衡','跟隨','進攻'][q.tactic],()=>apply(configure(p,{...q,tactic:(q.tactic+1)%3})));for(const [i,a] of q.slots.entries()){button(panel,'隊友 '+(i+1)+' '+partyJobs[a.job],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,job:(x.job+1)%6}:x)})));button(panel,'進階 '+(a.adv?awakenings[partyJobs[a.job] as keyof typeof awakenings][a.adv-1][0]:'無'),()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,adv:((x.adv??0)+1)%3}:x)})));button(panel,'寵物 '+pets[a.pet][0],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,pet:(x.pet+1)%8}:x)})));}});
  section('職業覺醒',()=>{const a=data(p);show('公會經驗 '+(p.guildXP??0)+'/20｜試煉 '+(a.quest===p.job?a.kills:0)+'/50');button(panel,'接取試煉',()=>apply(startTrial(p)));for(const [i,v] of options(p).entries())button(panel,String(v[0])+'｜'+String(v[2]),()=>apply(chooseAwakening(p,i)));});

@@ -1,4 +1,5 @@
 import type {Profile,Run} from './domain';
+import {spentPoints} from './talent-web';
 import type {Battle} from './combat';
 import {monsterTypes} from './content';
 import {dungeons} from './town';
@@ -107,7 +108,7 @@ export function progressStats(p:Profile):ProgressStats{
   setPieces:setCounts.reduce((x,y)=>x+y,0),setsCompleted:setCounts.filter(n=>n>=4).length,
   petsOwned:Object.keys(g.book).length,jobChanged:(p.job??'novice')!=='novice',
   awakened:Object.values(p.awakening?.unlocked??{}).some(v=>v>=1),
-  talentPoints:Object.values(g.ranks).reduce((x,y)=>x+y,0),charLevel:p.character.level,
+  talentPoints:spentPoints(p),charLevel:p.character.level,
   loginStreak:a.loginStreak,
   dailyDone:todayGoals.filter(d=>(a.daily.progress[d.id]??0)>=d.goal).length,
   hardClear:keys.some(k=>k.endsWith(':hard')),abyssClear:keys.some(k=>k.endsWith(':abyss')),

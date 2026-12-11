@@ -21,6 +21,7 @@ import {BALANCE} from './balance';
 import {cardIdFor,cardDropChance} from './cards';
 import {miniBossTimes,bigBossTime,chestCostFor,rollElf,elfSpawnAt,miniBossHp,bigBossHp,kingdomMiniHp,kingdomBossHp,grantElfKingdomRewards,ELF_COLORS} from './timed';
 import {trackKill,trackChest} from './achievements';
+import {talentCores,talentFx} from './talent-web';
 export type Point={x:number;y:number};
 export function enemyRadius(e:Enemy){return e.bigBoss||e.kingdomBoss?42:e.boss?30:e.elite?22:16;}
 export type Enemy=Point&{type?:number;boss?:boolean;bigBoss?:boolean;kingdomBoss?:boolean;kingdomMini?:boolean;elf?:boolean;elfColor?:number;fleeUntil?:number;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;maxHp?:number;phase?:number;kbx?:number;kby?:number};
@@ -28,7 +29,7 @@ export type Drop=Point&{xp:number;gold:number};
 export type BossDrop={name:string;quality:string;x?:number;y?:number;slot?:string};
 export type ElfState={planned:boolean;spawnAt:number;state:'waiting'|'active'|'escaped'|'killed'|'done';countdown:number};
 export type KingdomState={minisSpawned:number;minisKilled:number;bigSpawned:boolean};
-export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};vel?:{x:number;y:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[];cardDrops?:{id:string;x:number;y:number}[]};
+export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};vel?:{x:number;y:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[];cardDrops?:{id:string;x:number;y:number}[];talent?:{stacks:number;rage:number;sac:number;undying?:boolean;guardCd:number}};
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],chests:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // R2 邊界修復＋卡住修復：戰場 800×600，直向手機鏡頭 zoom 後整高可見，
@@ -60,7 +61,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
  if(pending(p)){if(auto&&old.autoChoose!==false&&assistOf(p).autoSkill)return {profile:choose(p,pickAutoSkill(p,choices(p).map(s=>s.id))),battle:old};return {profile:p,battle:old};}
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
- dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
+ dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const cores=talentCores(p);const tfx=talentFx(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
  const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-(p.run?.skills?.guard??0)-(p.run?.skills?.ward??0)-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
  const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();b.chests??=[];
@@ -129,12 +130,27 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   if(behavior==='summoner'&&(e.cd??0)<=0&&b.enemies.length<80){e.cd=6;const hp=Math.round(MINION_HP.summoner*diff.hpMul);b.enemies.push(clampToArena({x:e.x+12,y:e.y,hp,maxHp:hp,type:0,cd:0},16));}
   if(e.boss&&(e.phase??0)===2){if((e.cd??0)<=0){e.cd=4;e.charge=.6;events.push('bossWarn');}else if(wasCharging&&(e.charge??0)<=0){if(distance(e,b.player)<170&&p.run?.phase==='active')p=damage(p,hitDamage(6));events.push('cast');}}
   if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5)){const a=allyPassive(t);t.hp=Math.max(0,t.hp-3*(1-Math.min(.9,(a.guard??0)/100)));deal(b,e,(a.thorn??0)*.2,'ally');};}
- if(b.attack<=0){b.attack=Math.max(.15,attackCooldown(p)-.04*(b.loot.owned.haste??0));for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<85+enemyRadius(e)-16){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k)+supportStat(p,k),crit=Math.random()<dv.critRate,d=(attackPower(p)+2*(b.loot.owned.damage??0))*(crit?dv.critDamage:1);events.push('attack');const hpBefore=e.hp;hit(b,e,d,'physical','player',dv.reactionBonus);hits.push({x:e.x,y:e.y,n:Math.max(0,hpBefore-e.hp),crit});
+ if(b.attack<=0){const bloodrage=cores.has('bloodrage')&&p.run!.hp<p.run!.maxHp*.4;b.attack=Math.max(.12,(attackCooldown(p)-.04*(b.loot.owned.haste??0))*(bloodrage?.7:1));for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<85+enemyRadius(e)-16){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k)+supportStat(p,k),crit=Math.random()<(dv.critRate+(cores.has('execute')&&e.maxHp&&e.hp<e.maxHp*.35?.35:0)),d=(attackPower(p)+2*(b.loot.owned.damage??0))*(crit?dv.critDamage:1)*(bloodrage?1.35:1);events.push('attack');const hpBefore=e.hp;hit(b,e,d,'physical','player',dv.reactionBonus);hits.push({x:e.x,y:e.y,n:Math.max(0,hpBefore-e.hp),crit});
  // 打擊感：擊退（BOSS／小精靈抗性高，只微退；小精靈逃跑邏輯不被擊退干擾）。
- if(!e.elf&&e.hp>0){const kb=(e.boss?2:crit?12:7)*7,dd=Math.max(1,distance(e,b.player));e.kbx=(e.kbx??0)+(e.x-b.player.x)/dd*kb;e.kby=(e.kby??0)+(e.y-b.player.y)/dd*kb;}const eh=e.hp,ph=p.run!.hp;p=enchantHit(p,e);const ed=eh-e.hp;e.hp=eh;deal(b,e,ed,'player');b.healing=(b.healing??0)+Math.max(0,p.run!.hp-ph);if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'));for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
- b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<range)){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=s.cd*(1-dv.cooldownReduction);for(const e of b.enemies)if(distance(e,b.player)<range){const d=Math.round(attackPower(p)*s.power*rank*dv.skillDamage);const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}
+ if(!e.elf&&e.hp>0){const kb=(e.boss?2:crit?12:7)*7,dd=Math.max(1,distance(e,b.player));e.kbx=(e.kbx??0)+(e.x-b.player.x)/dd*kb;e.kby=(e.kby??0)+(e.y-b.player.y)/dd*kb;}const eh=e.hp,ph=p.run!.hp;p=enchantHit(p,e);const ed=eh-e.hp;e.hp=eh;deal(b,e,ed,'player');b.healing=(b.healing??0)+Math.max(0,p.run!.hp-ph);if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'));for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);
+ const others=b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<160).sort((x,y)=>distance(x,e)-distance(y,e));
+ if(cores.has('split'))for(const q of others.slice(0,2))hit(b,q,d*.5,'physical','player',dv.reactionBonus);
+ if(cores.has('arrowrain'))for(const q of others.slice(0,2+(tfx.proj??0)))hit(b,q,d*.4,'physical','player',dv.reactionBonus);
+ if(cores.has('shadowclone'))hit(b,e,d*.5,'physical','player',dv.reactionBonus);
+ if(cores.has('critburst')&&crit)for(const q of others.slice(0,5))if(distance(q,e)<90)hit(b,q,d*.6,'physical','player',dv.reactionBonus);
+ if(cores.has('chainlightning'))for(const q of others.slice(0,3))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);
+ const fxChain=Math.floor(tfx.chain??0);for(const q of others.slice(0,fxChain))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);
+ if(cores.has('huntmark'))e.mark=Math.max(e.mark??0,4);
+ if((tfx.mark??0)&&e.mark)hit(b,e,d*(tfx.mark??0)/100,'physical','player',dv.reactionBonus);
+ if(tfx.poison)e.poison=Math.max(e.poison??0,3);
+ if(tfx.burn){e.burn=3;e.burnPower=Math.max(e.burnPower??0,tfx.burn);}
+ if(cores.has('gale')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.stacks++;if(b.talent.stacks>=5){b.talent.stacks=0;for(const q of others.slice(0,3))hit(b,q,d*.8,'physical','player',dv.reactionBonus);}}
+if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
+ b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<range)){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=(cores.has('timewarp')&&Math.random()<.2)?0:s.cd*(1-dv.cooldownReduction);for(const e of b.enemies)if(distance(e,b.player)<range){const d=Math.round(attackPower(p)*s.power*rank*dv.skillDamage);const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}
  const beforeHeal=p.run!.hp;p=petCombat(p,b,dt);p=resonance(p,b,dt);const awakeBefore=b.cooldowns?.awake??0;p=awakeTick(p,b,dt,auto);b.healing=(b.healing??0)+Math.max(0,p.run!.hp-beforeHeal);if((b.cooldowns?.awake??0)>awakeBefore)events.push('cast');
- const regenRank=p.run?.skills?.regen??0;if(regenRank&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*regenRank*dt)}};
+ const regenRank=p.run?.skills?.regen??0;if(p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+(2*regenRank+(tfx.regen??0))*dt)}};
+ b.talent??={stacks:0,rage:0,sac:0,guardCd:0};
+ if(cores.has('shieldguard')){b.talent.guardCd-=dt;if(b.talent.guardCd<=0){b.talent.guardCd=4;for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<110){e.mark=Math.max(e.mark??0,2);deal(b,e,(8+p.run!.progress.level*1.5)*(1+(tfx.summon??0)/100),'player');}events.push('cast');}}
  // BOSS 多階段：血量 66%／33% 轉階段（加速＋第二階段衝擊波），定時小 BOSS 與精靈國度大 BOSS 同樣適用。
  for(const e of b.enemies)if(e.boss&&e.hp>0&&e.maxHp){const frac=e.hp/e.maxHp;if((e.phase??0)===0&&frac<=2/3){e.phase=1;events.push('bossPhase');}else if((e.phase??0)===1&&frac<=1/3){e.phase=2;e.cd=0;events.push('bossPhase');}}
  const spawned:Enemy[]=[];let kingdomCleared=false;
@@ -151,6 +167,16 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   // 精靈國度大 BOSS 擊殺：發獎勵、回原副本（時間回到進入前）。
   if(e.boss&&e.kingdomBoss)kingdomCleared=true;
   const leech=p.run?.skills?.leech??0;if(leech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*leech)}};
+  const tleech=(tfx.leech??0)*(cores.has('bloodrage')?2:1);if(tleech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+tleech)}};
+  if(cores.has('timewarp')&&b.cooldowns)for(const k of Object.keys(b.cooldowns))b.cooldowns[k]=Math.max(0,b.cooldowns[k]-.3);
+  if(cores.has('execute')&&b.cooldowns)b.cooldowns.backstab=0;
+  if(cores.has('meteor')&&Math.random()<.35)for(const q of b.enemies)if(q!==e&&q.hp>0&&distance(q,e)<90)deal(b,q,(10+p.run!.progress.level*2)*(1+(tfx.explode??0)/100),'player');
+  if(cores.has('element')&&(e.burn||e.wet||e.slow))for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<120).slice(0,3)){q.burn=3;q.burnPower=Math.max(q.burnPower??0,3);deal(b,q,8*dv.reactionBonus,'player');}
+  if(cores.has('poisoncloud')&&e.poison)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,4)){q.poison=Math.max(q.poison??0,4);deal(b,q,(tfx.poison??2)*2,'player');}
+  if(cores.has('huntmark')&&e.mark){const nx=b.enemies.filter(q=>q!==e&&q.hp>0).sort((x,y)=>distance(x,e)-distance(y,e))[0];if(nx){nx.mark=4;deal(b,nx,12+p.run!.progress.level,'player');}}
+  if(cores.has('legion')&&Math.random()<.15&&(b.allies?.length??0)<4){const allyMax=100+5*p.run!.progress.level;(b.allies??=[]).push({job:4,pet:2,x:b.player.x+24,y:b.player.y+24,hp:allyMax,maxHp:allyMax,cd:0,pc:0,rescue:0});}
+  if(cores.has('sacrifice')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.sac++;if(b.talent.sac>=10){b.talent.sac=0;for(const q of b.enemies)if(q.hp>0&&distance(q,b.player)<150)deal(b,q,(16+p.run!.progress.level*2.5)*(1+(tfx.explode??0)/100),'player');events.push('cast');}}
+
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
   const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
   if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const item=regionalReward(id,region,e.boss?3:e.type??0,e.boss||e.elite?3:1);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
@@ -200,5 +226,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   events.push('kingdomEnter');
  }
  if(p.run?.phase==='active'&&b.enemies.some(e=>!e.elf&&target(b,e)===b.player&&distance(e,b.player)<20+enemyRadius(e)-16)&&Math.floor(b.time*5)>Math.floor(old.time*5)){for(const e of b.enemies)if(!e.elf&&target(b,e)===b.player&&distance(e,b.player)<20+enemyRadius(e)-16)deal(b,e,(forgeStat(p,'thorn')+awakeningStat(p,'thorn'))*.2,'player');const beforeDamage=p.run!.hp;p=damage(p,hitDamage(3));b.received=(b.received??0)+Math.max(0,beforeDamage-p.run!.hp);}
+ if(p.run&&p.run.hp<initialHp&&(tfx.thorn||cores.has('thornburst'))){for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<70)deal(b,e,tfx.thorn??0,'player');if(cores.has('thornburst')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.rage+=(initialHp-p.run.hp);if(b.talent.rage>=30){b.talent.rage=0;for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<140)deal(b,e,(14+p.run.progress.level*2)*(1+(tfx.thorn??0)/20),'player');events.push('cast');}}}
+ if(p.run&&p.run.hp===0&&cores.has('undying')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};if(!b.talent.undying){b.talent.undying=true;p={...p,run:{...p.run,hp:1,phase:'active',outcome:undefined}};events.push('cast');}}
  if(p.run&&p.run.hp<initialHp)events.push(p.run.hp===0?'death':'hit');return {profile:p,battle:b,events,hits};
 }

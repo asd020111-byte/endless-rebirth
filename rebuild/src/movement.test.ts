@@ -26,3 +26,12 @@ describe('R2 movement input',()=>{
   expect(arrived({x:400,y:300},{x:500,y:300})).toBe(false);
  });
 });
+import {floatingVector} from './movement';
+describe('floating joystick',()=>{
+ it('moves relative to drag direction, not toward touch point',()=>{
+  // 按在右下角往左拖 → 人物往左（與按住位置無關）
+  const v=floatingVector({x:700,y:500},{x:640,y:500});expect(v.x).toBeLessThan(-.9);expect(Math.abs(v.y)).toBeLessThan(.01);
+  const up=floatingVector({x:100,y:500},{x:100,y:440});expect(up.y).toBeLessThan(-.9);
+  expect(floatingVector({x:100,y:100},{x:103,y:102})).toEqual({x:0,y:0}); // 死區
+ });
+});
