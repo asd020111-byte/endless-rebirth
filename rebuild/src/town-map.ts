@@ -17,7 +17,12 @@ export function blockedAt(x:number,y:number):boolean{const fountain=Math.hypot((
 export const TOWN_WORLD={w:800,h:600};
 export function mapToWorld(x:number,y:number){return {x:x*TOWN_WORLD.w/320,y:y*TOWN_WORLD.h/220};}
 export function worldToMap(x:number,y:number){return {x:x*320/TOWN_WORLD.w,y:y*220/TOWN_WORLD.h};}
-export function blockedAtWorld(x:number,y:number):boolean{const m=worldToMap(x,y);return blockedAt(m.x,m.y);}
+export function blockedAtWorld(x:number,y:number):boolean{
+ // 世界放大後只擋建築本體與噴泉，廣場外草原/道路皆可走（50 人活動範圍）。
+ if(Math.hypot((x-400)/58,(y-310)/38)<=1)return true;
+ const houses=[[150,190],[650,190],[150,500],[650,500],[400,118]];
+ return houses.some(([hx,hy])=>Math.abs(x-hx)<72&&y>hy-118&&y<hy-6);
+}
 /** 地圖座標下 35px 互動距離內的 NPC，沒有則 null（座標與舊版 near() 一致）。 */
 export function nearestNpc(x:number,y:number){return npcs.find(n=>Math.hypot(n.x-x,n.y-y)<=35)??null;}
 // 手繪主城小地圖（與 Phaser 主城背景同一張總圖縮放）：載入完成前用既有的

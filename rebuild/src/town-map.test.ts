@@ -57,12 +57,14 @@ describe('town map art',()=>{
   }
   expect(mapToWorld(160,110)).toEqual({x:400,y:300});
  });
- it('blockedAtWorld matches blockedAt',()=>{
+ it('blockedAtWorld blocks buildings/fountain only, open world walkable',()=>{
   expect(blockedAtWorld(400,300)).toBe(true); // 噴泉
   expect(blockedAtWorld(400,390)).toBe(false);
   expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
   expect(blockedAtWorld(162,215)).toBe(false); // 房子南側門口可站
-  expect(blockedAtWorld(20,300)).toBe(true); // 河
+  expect(blockedAtWorld(20,300)).toBe(false); // 世界放大，廣場外可走
+  expect(blockedAtWorld(-600,-400)).toBe(false);
+  expect(blockedAtWorld(1400,1000)).toBe(false);
   expect(blockedAtWorld(100,300)).toBe(false);
  });
  it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{

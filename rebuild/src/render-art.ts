@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private walkDist=0;private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
+ private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -136,7 +136,7 @@ export class ArtRenderer{
   const sway=0;
   const px=x+f.x+atkX,py=y+f.y+bobY;
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
-   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setTint(0xf5e6d4).setVisible(true);
+   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway+this.upright).setDepth(y*0.01+ i*.01).setAlpha(1).setTint(0xffffff).setVisible(true);
   this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});
   if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,squash,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
 }

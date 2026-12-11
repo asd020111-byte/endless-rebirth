@@ -36,14 +36,14 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // 上方 HUD 約佔 110 世界單位、下方技能列約 70；掉落／寶箱／傳送門夾在
 // HUD 安全區（x56..744、y124..500），不再被 HUD 切掉。舊存檔已卡邊緣的
 // 掉落，暫停中也會被夾回安全區（clampBattleDrops）。
-export const ARENA={w:800,h:600,dropMargin:40,pickupRadius:28,magnetRadius:120,safe:{left:56,right:744,top:124,bottom:500}};
+export const ARENA={w:2400,h:1800,x0:-800,y0:-600,dropMargin:40,pickupRadius:28,magnetRadius:120,safe:{left:-760,right:1560,top:-560,bottom:1160}};
 export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
  if(margin===ARENA.dropMargin){
   pt.x=Math.max(ARENA.safe.left,Math.min(ARENA.safe.right,pt.x));
   pt.y=Math.max(ARENA.safe.top,Math.min(ARENA.safe.bottom,pt.y));
  }else{
-  pt.x=Math.max(margin,Math.min(ARENA.w-margin,pt.x));
-  pt.y=Math.max(margin,Math.min(ARENA.h-margin,pt.y));
+  pt.x=Math.max(ARENA.x0+margin,Math.min(ARENA.x0+ARENA.w-margin,pt.x));
+  pt.y=Math.max(ARENA.y0+margin,Math.min(ARENA.y0+ARENA.h-margin,pt.y));
  }
  return pt;
 }
@@ -78,14 +78,14 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  // 限時副本制（2026-12-11 新設計）：定時小 BOSS／大 BOSS，取代舊的 90 秒波次。
  if(!b.kingdom){
   const times=miniBossTimes(affix);const mb=b.miniBosses??0;
-  if(mb<times.length&&b.time>=times[mb]&&b.enemies.length<80){b.miniBosses=mb+1;const hp=miniBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,phase:0,cd:0});events.push('miniBoss');}
-  if(!b.bigBossSpawned&&b.time>=bigBossTime(affix)&&b.enemies.length<80){b.bigBossSpawned=true;const hp=bigBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,bigBoss:true,phase:0,cd:0});events.push('bigBoss');}
+  if(mb<times.length&&b.time>=times[mb]&&b.enemies.length<80){b.miniBosses=mb+1;const hp=miniBossHp(region,p.run.difficulty??'normal');b.enemies.push(clampToArena({x:b.player.x,y:b.player.y+320,hp,maxHp:hp,boss:true,phase:0,cd:0},16));events.push('miniBoss');}
+  if(!b.bigBossSpawned&&b.time>=bigBossTime(affix)&&b.enemies.length<80){b.bigBossSpawned=true;const hp=bigBossHp(region,p.run.difficulty??'normal');b.enemies.push(clampToArena({x:b.player.x,y:b.player.y+320,hp,maxHp:hp,boss:true,bigBoss:true,phase:0,cd:0},16));events.push('bigBoss');}
  }
  // 小精靈生成（5 分鐘過後隨機時刻，只出現一隻）與 30 秒倒數。
  if(!b.kingdom&&b.elf.planned&&b.elf.state==='waiting'&&b.time>=b.elf.spawnAt){
   b.elf.state='active';b.elf.countdown=BALANCE.elf.countdownSec;
   const a=Math.random()*Math.PI*2;
-  b.enemies.push({x:Math.max(56,Math.min(744,b.player.x+Math.cos(a)*260)),y:Math.max(40,Math.min(560,b.player.y+Math.sin(a)*260)),hp:BALANCE.elf.hitsToKill,maxHp:BALANCE.elf.hitsToKill,type:0,elf:true,cd:0});
+  b.enemies.push({x:b.player.x+Math.cos(a)*260,y:b.player.y+Math.sin(a)*260,hp:BALANCE.elf.hitsToKill,maxHp:BALANCE.elf.hitsToKill,type:0,elf:true,cd:0});
   events.push('elfSpawn');
  }
  if(b.elf.state==='active'){b.elf.countdown-=dt;if(b.elf.countdown<=0){b.elf.countdown=0;b.elf.state='escaped';b.enemies=b.enemies.filter(e=>!e.elf);events.push('elfEscape');}}
@@ -94,13 +94,13 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   if(b.spawn<=0&&b.kingdom.minisSpawned<BALANCE.elf.kingdomMinis&&b.enemies.length<80){
    b.spawn=2;const i=b.kingdom.minisSpawned;b.kingdom.minisSpawned++;
    const hp=kingdomMiniHp(region,p.run.difficulty??'normal');const a=b.time*2.399+i;
-   b.enemies.push({x:400+350*Math.cos(a),y:312+180*Math.sin(a),hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,cd:0});
+   b.enemies.push(clampToArena({x:b.player.x+430*Math.cos(a),y:b.player.y+300*Math.sin(a),hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,cd:0},16));
   }else if(b.kingdom.minisKilled>=BALANCE.elf.kingdomMinis&&!b.kingdom.bigSpawned&&b.enemies.length<80){
    b.kingdom.bigSpawned=true;const hp=kingdomBossHp(region,p.run.difficulty??'normal');
-   b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,kingdomBoss:true,phase:0,cd:0});events.push('kingdomBoss');
+   b.enemies.push(clampToArena({x:b.player.x,y:b.player.y+320,hp,maxHp:hp,boss:true,kingdomBoss:true,phase:0,cd:0},16));events.push('kingdomBoss');
   }
  }
- if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+350*Math.cos(a),y:312+180*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
+ if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push(clampToArena({x:b.player.x+430*Math.cos(a),y:b.player.y+300*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0},16));}
  let v=input;const assist=assistOf(p);if(auto&&assist.autoMove&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b,assist),dt);
  // 移動平滑（隨機跳動修復）：輸入方向/掛機方向以加速度趨近，不瞬間反向；
  // 速度向量存 battle.vel（舊存檔無此欄位時從零開始，存檔相容）。
@@ -117,7 +117,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   // 擊退改速度衰減滑動，不再瞬間瞬移 7-12px（隨機跳動感來源之一）。
   if(e.kbx||e.kby){e.x+=(e.kbx??0)*dt;e.y+=(e.kby??0)*dt;const decay=Math.exp(-dt*10);e.kbx=(e.kbx??0)*decay;e.kby=(e.kby??0)*decay;if(Math.hypot(e.kbx,e.kby)<3){e.kbx=0;e.kby=0;}clampToArena(e,16);}
   // 小精靈：每受擊往玩家反方向逃跑（受擊加速見 report.ts deal），平時也緩慢遠離玩家；不攻擊、不承接隊友反擊。
-  if(e.elf){const boost=b.time<(e.fleeUntil??0)?BALANCE.elf.fleeBoostMul:1;const away=toward(e,{x:e.x+(e.x-b.player.x),y:e.y+(e.y-b.player.y)},BALANCE.elf.speed*boost*dt);e.x=Math.max(12,Math.min(788,e.x+away.x));e.y=Math.max(12,Math.min(588,e.y+away.y));continue;}
+  if(e.elf){const boost=b.time<(e.fleeUntil??0)?BALANCE.elf.fleeBoostMul:1;const away=toward(e,{x:e.x+(e.x-b.player.x),y:e.y+(e.y-b.player.y)},BALANCE.elf.speed*boost*dt);e.x=Math.max(ARENA.x0+12,Math.min(ARENA.x0+ARENA.w-12,e.x+away.x));e.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,e.y+away.y));continue;}
   const type=e.type??0,behavior=e.boss?'chase':monsterTypes[type]?.behavior??'chase';
   if((e.cd??0)>0)e.cd=Math.max(0,(e.cd??0)-dt);const wasCharging=(e.charge??0)>0;if(wasCharging)e.charge=Math.max(0,(e.charge??0)-dt);
   if(behavior==='charger'&&(e.cd??0)<=0){e.cd=4;e.charge=.6;}

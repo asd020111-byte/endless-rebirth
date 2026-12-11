@@ -23,7 +23,7 @@ export function plazaGroundTexture(scene:Phaser.Scene){
  return canvas(scene,'town-plaza-ground',1600,1200,c=>{
   const r=rng(20261211);
   // 草地底（邊緣）
-  const g=c.createLinearGradient(0,0,0,1200);g.addColorStop(0,'#5d8a4a');g.addColorStop(1,'#4a743c');
+  const g=c.createLinearGradient(0,0,0,1200);g.addColorStop(0,'#4e7d3c');g.addColorStop(1,'#3a632e');
   c.fillStyle=g;c.fillRect(0,0,1600,1200);
   for(let i=0;i<2600;i++){c.fillStyle=`rgba(${60+r()*50|0},${115+r()*45|0},55,${.25+r()*.4})`;
    c.fillRect(r()*1600,r()*1200,3+r()*5,2+r()*3);}
@@ -34,7 +34,7 @@ export function plazaGroundTexture(scene:Phaser.Scene){
   // 中央石板廣場（大橢圓，空曠）
   const cx=800,cy=620,rx=620,ry=380;
   const pg=c.createRadialGradient(cx,cy-80,80,cx,cy,rx);
-  pg.addColorStop(0,'#d8cbb0');pg.addColorStop(.75,'#c9b995');pg.addColorStop(1,'#b3a17e');
+  pg.addColorStop(0,'#c9b48c');pg.addColorStop(.75,'#b39d72');pg.addColorStop(1,'#967f56');
   c.fillStyle=pg;c.beginPath();c.ellipse(cx,cy,rx,ry,0,0,7);c.fill();
   // 石板透視紋：同心橢圓＋放射線（地面透視深度）
   c.strokeStyle='rgba(120,105,78,.45)';c.lineWidth=3;
@@ -60,6 +60,36 @@ export function plazaGroundTexture(scene:Phaser.Scene){
   c.fillStyle=wg;c.beginPath();c.ellipse(cx,cy-10,124,72,0,0,7);c.fill();
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;
   for(let i=0;i<5;i++){c.beginPath();c.ellipse(cx,cy-10,30+i*22,17+i*13,0,0,7);c.stroke();}
+  // 手繪質感層：草叢筆觸（避開廣場/道路）、小花、泥土碎石與車轍、石板逐塊明暗裂紋
+  c.lineCap='round';
+  for(let i=0;i<5200;i++){const x=r()*1600,y=r()*1200;
+   const inPlaza=((x-cx)/rx)**2+((y-cy)/ry)**2<1.04;
+   const onRoad=(x>630&&x<970)||(y>510&&y<770);
+   if(inPlaza||onRoad)continue;
+   c.strokeStyle=`rgba(${52+r()*46|0},${108+r()*52|0},52,${.5+r()*.5})`;c.lineWidth=2.4;
+   const h=6+r()*9;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+2-r()*4,y-h*.6,x+4-r()*8,y-h);c.stroke();}
+  for(let i=0;i<420;i++){const x=r()*1600,y=r()*1200;
+   if(((x-cx)/rx)**2+((y-cy)/ry)**2<1.05)continue;
+   c.fillStyle=['#f2d06b','#e58bb1','#f5f0dc','#b48be5'][i%4];c.globalAlpha=.85;
+   c.beginPath();c.arc(x,y,2.6+r()*2.2,0,7);c.fill();c.globalAlpha=1;}
+  for(let i=0;i<2600;i++){const vert=r()>.45;
+   const x=vert?660+r()*280:r()*1600, y=vert?r()*1200:535+r()*210;
+   if(((x-cx)/rx)**2+((y-cy)/ry)**2<1)continue;
+   c.fillStyle=`rgba(${130+r()*60|0},${108+r()*44|0},78,${.25+r()*.45})`;
+   c.beginPath();c.ellipse(x,y,2+r()*5,1.6+r()*3,r()*3,0,7);c.fill();}
+  c.strokeStyle='rgba(120,98,70,.35)';c.lineWidth=7;
+  for(const dx of [-72,72]){c.beginPath();c.moveTo(800+dx,0);c.lineTo(800+dx*1.35,1200);c.stroke();}
+  for(let ring=0;ring<7;ring++)for(let i=0;i<44;i++){
+   const a0=i/44*Math.PI*2,a1=(i+1)/44*Math.PI*2;
+   const r0=ring/7,r1=(ring+1)/7;
+   c.fillStyle=(ring+i)%2?`rgba(255,246,222,${.05+r()*.1})`:`rgba(105,90,64,${.05+r()*.12})`;
+   c.beginPath();
+   c.ellipse(cx,cy,rx*r1,ry*r1,0,a0,a1);c.ellipse(cx,cy,rx*r0,ry*r0,0,a1,a0,true);
+   c.closePath();c.fill();}
+  c.strokeStyle='rgba(110,95,70,.4)';c.lineWidth=1.6;
+  for(let i=0;i<130;i++){const a=r()*Math.PI*2,d=.18+Math.sqrt(r())*.8;
+   const x=cx+Math.cos(a)*rx*d,y=cy+Math.sin(a)*ry*d;
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+10-r()*20,y+4-r()*8);c.stroke();}
  });
 }
 
@@ -119,5 +149,24 @@ export function buildingTexture(scene:Phaser.Scene,id:string,roof:string){
   // 牆面噪點
   for(let i=0;i<120;i++){c.fillStyle=`rgba(140,115,80,${.06+r()*.12})`;
    c.fillRect(40+r()*226,122+r()*166,4+r()*6,3+r()*4);}
+  // 手繪質感：屋瓦逐列明暗＋描邊、石砌基座、門前遮陽棚、牆腳陰影
+  c.lineCap='round';
+  for(let row=0;row<6;row++){const y=52+row*13,w0=66-row*8;
+   for(let x=w0;x<268-row*2;x+=17){
+    c.fillStyle=(row+(x/17|0))%2?'rgba(255,244,218,.16)':'rgba(40,26,16,.16)';
+    c.beginPath();c.arc(x+8,y+12,8.5,0,Math.PI);c.fill();
+    c.strokeStyle='rgba(56,38,24,.45)';c.lineWidth=1.8;
+    c.beginPath();c.arc(x+8,y+12,8.5,0,Math.PI);c.stroke();}}
+  c.strokeStyle='rgba(66,44,26,.75)';c.lineWidth=4;
+  c.beginPath();c.moveTo(18,122);c.lineTo(92,38);c.lineTo(214,38);c.lineTo(288,122);c.stroke();
+  c.fillStyle='#9a8d76';c.fillRect(34,284,238,18);
+  for(let x=38;x<264;x+=30){c.fillStyle=(x/30|0)%2?'rgba(255,248,228,.2)':'rgba(70,58,40,.22)';
+   c.fillRect(x,286,26,14);c.strokeStyle='rgba(80,66,46,.6)';c.lineWidth=2;c.strokeRect(x,286,26,14);}
+  for(let i=0;i<6;i++){c.fillStyle=i%2?'#e8dcc2':'#b3543f';
+   c.beginPath();const x=112+i*15;c.moveTo(x,206);c.lineTo(x+15,206);c.lineTo(x+19,224);c.lineTo(x-4,224);c.closePath();c.fill();}
+  c.strokeStyle='rgba(90,60,36,.6)';c.lineWidth=2;c.strokeRect(108,204,96,22);
+  const shg=c.createLinearGradient(0,250,0,302);shg.addColorStop(0,'rgba(80,60,36,0)');shg.addColorStop(1,'rgba(80,60,36,.34)');
+  c.fillStyle=shg;c.fillRect(38,250,230,52);
+  c.strokeStyle='rgba(96,68,40,.55)';c.lineWidth=3;c.strokeRect(38,118,230,174);
  });
 }
