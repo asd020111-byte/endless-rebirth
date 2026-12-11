@@ -1,0 +1,74 @@
+# Deploy the v1-rebuild preview to GitHub Pages under /preview/,
+# keeping the existing V0.14 site at the site root untouched.
+#
+# How it works:
+#   1. Build rebuild/ with Vite base /endless-rebirth/preview/ so the
+#      bundled JS and all import.meta.env.BASE_URL asset fetches resolve
+#      under /preview/ (the default base '/' would 404 on Pages).
+#   2. Assemble a site directory: repo-root index.html (V0.14, a single
+#      self-contained file, no external assets) at the root, and the
+#      rebuild dist output under preview/.
+#   3. Publish the whole directory with actions/deploy-pages.
+#
+# One-time setup (must be done by the repo owner in GitHub web UI):
+#   Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+#   Until that switch is made, this workflow runs but nothing is published.
+#   After the switch, every push to v1-rebuild redeploys automatically.
+name: Deploy preview to GitHub Pages
+
+on:
+  push:
+    branches: [v1-rebuild]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+        working-directory: rebuild
+      - name: Run tests (do not deploy a broken build)
+        run: npm test
+        working-directory: rebuild
+      - name: Build preview with /preview/ base
+        run: npm run build -- --base=/endless-rebirth/preview/
+        working-directory: rebuild
+      - name: Assemble site (V0.14 at root, rebuild under preview/)
+        run: |
+          rm -rf _site
+          mkdir -p _site/preview
+          cp index.html _site/index.html
+          cp -r rebuild/dist/. _site/preview/
+          touch _site/.nojekyll
+          echo "--- site root ---"
+          ls -la _site
+          echo "--- preview ---"
+          ls _site/preview
+          test -f _site/index.html
+          test -f _site/preview/index.html
+          grep -q 'V0.14' _site/index.html
+          grep -q '/endless-rebirth/preview/assets/' _site/preview/index.html
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
