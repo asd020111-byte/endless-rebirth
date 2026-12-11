@@ -1,0 +1,149 @@
+// 3D 地圖層（Three.js）：主城與副本的立體地面/建築/物件，
+// 角色、怪物、特效與 UI 仍由 Phaser/DOM 繪製在其上（2.5D 角色站在 3D 世界）。
+// WebGL 不可用或載入失敗時 ready=false，主程式自動保留原本 2D 地面（不黑屏）。
+export type WorldMode='town'|'forest'|'mist'|'ruins'|'ember'|'abyss';
+export interface WorldFrame{mode:WorldMode;x:number;y:number;zoom:number;rot:number;crowd:{x:number;y:number}[]}
+type Any=any;
+const S=1/28; // 世界座標 -> 3D 單位
+const wx=(x:number)=>(x-400)*S, wz=(y:number)=>(y-300)*S;
+export class World3D{
+ ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
+ private town:Any;private dungeon:Any;private crowdSprites:Any[]=[];private dungeonId='';
+ private groundMats:Record<string,Any>={};private lastRender=0;private targetPos={x:0,z:0};
+ constructor(){void this.init();}
+ private async init(){
+  try{
+   const url=new URL('../vendor/three.module.js',import.meta.url).href;
+   this.THREE=await import(/* @vite-ignore */url);
+   const T=this.THREE;
+   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+   // 手機效能：像素比上限 1.5、陰影 1024，避免高解析手機過熱掉幀。
+   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+   this.renderer.setSize(innerWidth,innerHeight);
+   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+   const el=this.renderer.domElement as HTMLCanvasElement;
+   el.id='world3d';el.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none';
+   document.body.prepend(el);
+   this.scene=new T.Scene();this.scene.background=new T.Color(0x9fc8e8);
+   this.scene.fog=new T.Fog(0x9fc8e8,70,170);
+   this.cam=new T.PerspectiveCamera(50,innerWidth/innerHeight,.1,400);
+   this.scene.add(new T.HemisphereLight(0xfff2d8,0x5d7a4a,1.15));
+   const sun=new T.DirectionalLight(0xffe8b8,1.55);sun.position.set(24,36,16);sun.castShadow=true;
+   sun.shadow.mapSize.set(1024,1024);
+   Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:110});
+   this.scene.add(sun);this.scene.add(sun.target);
+   this.town=this.buildTown();this.scene.add(this.town);
+   this.dungeon=this.buildDungeon();this.dungeon.visible=false;this.scene.add(this.dungeon);
+   addEventListener('resize',()=>{this.cam.aspect=innerWidth/innerHeight;this.cam.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
+   this.ready=true;document.body.dataset.world3d='ready';
+  }catch{this.ready=false;document.body.dataset.world3d='fallback';}
+ }
+ private tex(path:string){const t=new this.THREE.TextureLoader().load(import.meta.env.BASE_URL+path);
+  t.colorSpace=this.THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+ private ground(path:string,w:number,h:number,repeat=1){
+  const T=this.THREE,map=this.tex(path);
+  if(repeat>1){map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeat,repeat);}
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:1}));
+  m.rotation.x=-Math.PI/2;m.receiveShadow=true;return m;
+ }
+ private sprite(path:string,x:number,z:number,w:number,h:number,foot=.82){
+  const T=this.THREE;
+  const sp=new T.Sprite(new T.SpriteMaterial({map:this.tex(path),transparent:true,depthWrite:false}));
+  sp.scale.set(w,h,1);sp.position.set(x,h*foot-h/2,z);
+  const sh=new T.Mesh(new T.CircleGeometry(w*.32,18),new T.MeshBasicMaterial({color:0x14200f,transparent:true,opacity:.38,depthWrite:false}));
+  sh.rotation.x=-Math.PI/2;sh.position.set(x,.03,z);
+  const g=new T.Group();g.add(sh,sp);return g;
+ }
+ private buildTown(){
+  const T=this.THREE,g=new T.Group();
+  const grass=new T.Mesh(new T.PlaneGeometry(260,260),new T.MeshStandardMaterial({color:0x5d8a4a,roughness:1}));
+  grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;g.add(grass);
+  const plaza=this.ground('assets/town/plaza.jpg',96,72);g.add(plaza);
+  const buildings:[string,number,number][]=[['inn',150,190],['smith',650,190],['guild',150,500],['dungeon',650,500],['shop',400,118]];
+  for(const [id,x,y] of buildings){
+   const bx=wx(x)*2.3,bz=wz(y)*2.3;
+   const base=new T.Mesh(new T.BoxGeometry(11,5,7.5),new T.MeshStandardMaterial({color:0xe8dcc0,roughness:.9}));
+   base.position.set(bx,2.5,bz);base.castShadow=base.receiveShadow=true;g.add(base);
+   const roof=new T.Mesh(new T.ConeGeometry(7.6,3.8,4),new T.MeshStandardMaterial({color:0x5a7a96,flatShading:true,roughness:.85}));
+   roof.position.set(bx,6.9,bz);roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+   const face=this.sprite('assets/town/buildings/'+id+'.png',bx,bz+4.9,17,12.5,.5);
+   g.add(face);
+  }
+  // 噴泉（立體）
+  const pool=new T.Mesh(new T.CylinderGeometry(2.7,3,1,28),new T.MeshStandardMaterial({color:0x9a8f78,roughness:.9}));
+  pool.position.set(0,.5,wz(310));pool.castShadow=pool.receiveShadow=true;g.add(pool);
+  const water=new T.Mesh(new T.CylinderGeometry(2.3,2.3,.3,28),new T.MeshStandardMaterial({color:0x5db8e8,transparent:true,opacity:.85,roughness:.25}));
+  water.position.set(0,1,wz(310));g.add(water);
+  const pillar=new T.Mesh(new T.CylinderGeometry(.5,.7,4.4,10),new T.MeshStandardMaterial({color:0xa79d86}));
+  pillar.position.set(0,3,wz(310));pillar.castShadow=true;g.add(pillar);
+  // NPC 落地（腳底錨點校準＋接觸陰影）
+  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*2.3,wz(214)*2.3+5,3.5,5.2,.79));
+  g.add(this.sprite('assets/npcs/merchant/s/00.png',0,wz(142)*2.3+5,3.5,5.2,.79));
+  // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
+  const props:[string,number,number,number][]=[['tree',60,90,7],['pine',740,80,7],['tree',70,540,7],['pine',735,545,7],['lamp',300,250,4.6],['lamp',500,250,4.6],['lamp',300,390,4.6],['lamp',500,390,4.6],['bush',210,330,3.4],['bush',590,330,3.4],['rock',120,410,3.6],['rock',680,410,3.6]];
+  for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x)*1.9,wz(y)*1.9,h*.78,h,.94));
+  // 50 假人（?crowd=50）：共用兩張貼圖的 sprite，位置由主程式同步
+  for(let i=0;i<50;i++){
+   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,3.3,5,.79);
+   s.visible=false;g.add(s);this.crowdSprites.push(s);
+  }
+  return g;
+ }
+ private buildDungeon(){
+  const T=this.THREE,g=new T.Group();
+  for(const id of ['forest','mist','ruins','ember','abyss']){
+   const m=this.ground('assets/dungeons/'+id+'.jpg',110,84,2);
+   m.visible=id==='forest';this.groundMats[id]=m;g.add(m);
+  }
+  // 翠語森林立體物件：樹幹圓柱＋樹冠球體（真 3D 體積）＋GPT 物件 billboard 混排
+  let seed=20261212;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const trunkMat=new T.MeshStandardMaterial({color:0x5b3d24,roughness:1});
+  const leafMats=[0x2f6131,0x3a7439,0x478745].map(c=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness:1}));
+  const rockMat=new T.MeshStandardMaterial({color:0x8d8a7c,flatShading:true,roughness:1});
+  for(let i=0;i<46;i++){
+   const a=rnd()*Math.PI*2,d=25+rnd()*24,x=Math.cos(a)*d,z=Math.sin(a)*d*.78;
+   if(i%5===4){
+    const rock=new T.Mesh(new T.DodecahedronGeometry(1+rnd()*1.3,0),rockMat);
+    rock.position.set(x,.7,z);rock.rotation.set(rnd()*3,rnd()*3,0);rock.castShadow=rock.receiveShadow=true;g.add(rock);
+   }else{
+    const h=3.4+rnd()*2.2;
+    const trunk=new T.Mesh(new T.CylinderGeometry(.32,.48,h,7),trunkMat);
+    trunk.position.set(x,h/2,z);trunk.castShadow=true;g.add(trunk);
+    const crown=new T.Mesh(new T.IcosahedronGeometry(2+rnd()*1.4,1),leafMats[i%3]);
+    crown.position.set(x,h+1.7,z);crown.castShadow=true;g.add(crown);
+   }
+  }
+  for(const [n,x,y,h] of [['tree',90,80,8],['pine',710,90,8],['tree',80,520,8],['pine',720,515,8],['stump',250,140,3.4],['pillar',560,150,6],['bush',180,430,3.6],['rock',630,440,3.8]] as [string,number,number,number][])
+   g.add(this.sprite('assets/props/'+n+'.png',wx(x),wz(y),h*.78,h,.94));
+  return g;
+ }
+ update(f:WorldFrame){
+  if(!this.ready)return;
+  const now=performance.now();
+  // 效能：3D 層上限約 30fps（角色/特效仍 60fps），手機省電不卡操作。
+  if(now-this.lastRender<32)return;this.lastRender=now;
+  const isTown=f.mode==='town';
+  this.town.visible=isTown;this.dungeon.visible=!isTown;
+  if(!isTown&&this.dungeonId!==f.mode){
+   this.dungeonId=f.mode;
+   for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;
+   this.scene.background.set(f.mode==='ember'?0x8a5a4a:f.mode==='abyss'?0x3a3a5e:f.mode==='mist'?0x9db8a8:0x9fc8e8);
+  }
+  if(isTown)this.scene.background.set(0x9fc8e8);
+  this.crowdSprites.forEach((s,i)=>{
+   const c=f.crowd[i];s.visible=isTown&&!!c;
+   if(c)s.position.set(wx(c.x)*1.7,0,wz(c.y)*1.7);
+  });
+  // 相機軌道：繞角色旋轉（rot）＋縮放（zoom），平滑跟隨避免跳動。
+  const tx=wx(f.x),tz=wz(f.y);
+  this.targetPos.x+=(tx-this.targetPos.x)*.35;this.targetPos.z+=(tz-this.targetPos.z)*.35;
+  const dist=Math.max(13,Math.min(96,(isTown?64:46)/Math.max(.35,f.zoom)));
+  const yaw=f.rot,pitch=.95;
+  this.cam.position.set(
+   this.targetPos.x+Math.sin(yaw)*Math.cos(pitch)*dist,
+   Math.sin(pitch)*dist,
+   this.targetPos.z+Math.cos(yaw)*Math.cos(pitch)*dist);
+  this.cam.lookAt(this.targetPos.x,1.4,this.targetPos.z);
+  this.renderer.render(this.scene,this.cam);
+ }
+}

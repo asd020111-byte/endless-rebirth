@@ -51,12 +51,12 @@ describe('stage B content tables',()=>{
   const base={...profile(),records:{clears:{'forest:normal':1}}};
   const hard=settle(finish(enterRun(base,'r1','forest','hard',null),'clear'));
   expect(hard.records?.clears?.['forest:hard']).toBe(1);
-  expect(hard.gold).toBe(15);
+  expect(hard.gold).toBe(90);
   const timed=settle(finish(enterRun(profile(),'r2','forest','normal','timed'),'clear'));
   expect(timed.records?.clears?.['forest:normal']).toBe(1);
-  expect(timed.gold).toBe(20);
+  expect(timed.gold).toBe(120);
   const normal=settle(finish(enterRun(profile(),'r3','forest','normal',null),'clear'));
-  expect(normal.gold).toBe(10);
+  expect(normal.gold).toBe(60);
  });
  it('old saves without records load as uncleared',()=>{
   expect(profile().records).toBeUndefined();

@@ -179,7 +179,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
 
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
   const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
-  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const item=regionalReward(id,region,e.boss?3:e.type??0,e.boss||e.elite?3:1);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
+  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),e.bigBoss?BALANCE.boss.bigTier:e.boss?BALANCE.boss.miniTier:e.elite?BALANCE.boss.eliteTier:BALANCE.boss.normalTier);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
   // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
   if(Math.random()<BALANCE.chest.dropChance&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push(clampToArena({x:e.x,y:e.y}));
   // 怪物卡片掉落：種類與被擊殺怪物一致，精英/小王/大王機率較高（balance.cards）。

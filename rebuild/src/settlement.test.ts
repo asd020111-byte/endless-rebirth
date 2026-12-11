@@ -32,7 +32,7 @@ describe('settlement carry-out list',()=>{
   const s=settlement(p,battle())!;
   expect(s.equipment).toEqual([]);
   expect(s.pendingClearReward).toEqual({name:'森王之心',slot:'項鍊',quality:'傳奇',backpackFull:false});
-  expect(s.clearGold).toBe(10);
+  expect(s.clearGold).toBe(60);
   // 已發放後改列入帶出裝備、不再預覽（不重複顯示）
   p=grant(p,regionalReward('run-2-reward',0));
   const s2=settlement(p,battle())!;

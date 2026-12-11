@@ -1,6 +1,6 @@
-// 限時副本＋小精靈彩蛋：經濟與平衡設定表（版本 2）。
+// 限時副本＋小精靈彩蛋：經濟與平衡設定表（版本 3）。
 // 計畫 §1.3 的寫死數值全部收在這裡，程式只讀表、不寫死數字。
-// 版本 2 為使用者 2026-12-11 新設計的有意變更，取代舊制：
+// 版本 3 為使用者 2026-12-11 新設計的有意變更，取代舊制：
 // - 副本改為 15 分鐘計時制：3／6／9／12 分鐘小 BOSS、15 分鐘大 BOSS，
 //   打死大 BOSS 後 5 秒內統計回主城；舊的擊殺目標通關與 90 秒 BOSS 波次廢除
 //   （dungeon.kills、difficulty.killsBonus、boss.hpPerWave／waveIntervalSec 刪除）。
@@ -20,11 +20,11 @@ export interface Balance {
   kill: { xp: number; gold: number; skillXp: number };
   chest: { dropChance: number; baseCost: number; costStep: number; maxOnGround: number };
   clear: { gold: number; guildXp: number };
-  boss: { dropRate: number; eliteDropRate: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
+  boss: { dropRate: number; eliteDropRate: number; normalTier: number; eliteTier: number; miniTier: number; bigTier: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
   timed: { runDurationSec: number; miniBossAtSec: number[]; bigBossAtSec: number; settleDelaySec: number };
   elf: { chance: number; earliestSpawnSec: number; latestSpawnSec: number; countdownSec: number; hitsToKill: number; speed: number; fleeBoostMul: number; fleeBoostSec: number; kingdomMinis: number; kingdomMiniHpMul: number; kingdomBossHpMul: number; goldBonus: number; powder: number };
   supplies: { potionPrice: number; rationPrice: number; enchantBasePrice: number };
-  weapon: { buyPrice: number; sellPrice: number; salvageMaterials: number };
+  weapon: { buyPrice: number; sellPrices: Record<'normal'|'fine'|'rare'|'epic'|'legendary',number>; salvageMaterials: number };
   improve: { cost: number };
   forge: { rerollGold: number; rerollPowder: number; refineGoldPerLevel: number };
   craft: { gold: number; materials: number };
@@ -38,17 +38,17 @@ export interface Balance {
   cards: { normalChance: number; eliteChance: number; miniChance: number; bigChance: number; bonusPerCard: number; bonusCapPerType: number };
 }
 
-export const BALANCE_VERSION = 2;
+export const BALANCE_VERSION = 3;
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 5, gold: 2, skillXp: 2 },
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
-  clear: { gold: 10, guildXp: 5 },
-  boss: { dropRate: 0.025, eliteDropRate: 0.1, baseHp: 350, miniBossHpMul: 0.6, bigBossHpMul: 1.5, regionHpMul: [1, 1.5, 2] },
+  clear: { gold: 60, guildXp: 5 },
+  boss: { dropRate: 0.008, eliteDropRate: 0.05, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 350, miniBossHpMul: 0.6, bigBossHpMul: 1.5, regionHpMul: [1, 1.5, 2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
   elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 10, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
   supplies: { potionPrice: 5, rationPrice: 10, enchantBasePrice: 30 },
-  weapon: { buyPrice: 10, sellPrice: 5, salvageMaterials: 1 },
+  weapon: { buyPrice: 10, sellPrices: { normal:3, fine:6, rare:12, epic:25, legendary:50 }, salvageMaterials: 1 },
   improve: { cost: 10 },
   forge: { rerollGold: 15, rerollPowder: 3, refineGoldPerLevel: 10 },
   craft: { gold: 20, materials: 12 },
@@ -66,3 +66,7 @@ export const BALANCE: Balance = {
   // 怪物卡片：普通怪 2%、精英 15%、小王 50%、大王必掉；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
   cards: { normalChance: 0.02, eliteChance: 0.15, miniChance: 0.5, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
 };
+
+// 2026-12-11 使用者確認的掉落調校（模擬報告）：普通怪裝備掉率 0.8%、
+// 精英 5% 掉稀有、小王必掉稀有、大王必掉傳奇、通關永久金幣 60、
+// 販賣價依品質 3/6/12/25/50。永久金幣與副本金幣仍完全分開。

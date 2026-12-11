@@ -35,7 +35,7 @@ describe('assist settings',()=>{
   p={...p,inventory:{items:[a,b,c],equipped:{},materials:0,locked:[]}};
   p=equip(p,'a');p=lockItem(p,'b');
   const r=bulkRemove(p,['a','b','c'],'sell');
-  expect(r.count).toBe(1);expect(r.gold).toBe(5);
+  expect(r.count).toBe(1);expect(r.gold).toBe(3);
   expect(r.profile.inventory!.items.map(x=>x.id).sort()).toEqual(['a','b']);
  });
  it('auto sell only run items under quality cap',()=>{

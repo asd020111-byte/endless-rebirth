@@ -2,7 +2,7 @@ import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
 import {preview as drawPreview} from './preview';
-import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities} from './equipment';
+import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
 import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter} from './characters';
@@ -130,7 +130,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    &&!isLocked(p,item.id)
    &&!(bulkProtectUpgraded&&(item.upgrade>0||item.refine>0)));
   const summary=document.createElement('p');summary.className='bulk-summary';
-  summary.textContent='符合條件 '+targets.length+' 件｜販賣得 '+(targets.length*BALANCE.weapon.sellPrice)+'G 永久金幣｜分解得精煉粉末約 '+targets.length+' 起（鎖定與穿戴中不動）';
+  summary.textContent='符合條件 '+targets.length+' 件｜販賣得 '+(targets.reduce((a,i)=>a+sellPriceFor(i),0))+'G 永久金幣｜分解得精煉粉末約 '+targets.length+' 起（鎖定與穿戴中不動）';
   box.append(summary);
   let armedMode:'sell'|'salvage'|null=null;
   const act=(mode:'sell'|'salvage',btn:HTMLButtonElement)=>{
@@ -142,7 +142,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    apply(r.profile);
   };
   const sellBtn=document.createElement('button');sellBtn.type='button';sellBtn.className='bulk-action';
-  sellBtn.textContent='一鍵販賣 '+targets.length+' 件（'+(targets.length*BALANCE.weapon.sellPrice)+'G）';
+  sellBtn.textContent='一鍵販賣 '+targets.length+' 件（'+(targets.reduce((a,i)=>a+sellPriceFor(i),0))+'G）';
   sellBtn.disabled=!targets.length;sellBtn.onclick=()=>act('sell',sellBtn);box.append(sellBtn);
   const salvBtn=document.createElement('button');salvBtn.type='button';salvBtn.className='bulk-action';
   salvBtn.textContent='一鍵分解 '+targets.length+' 件';
@@ -214,7 +214,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
   cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
   const nm=cell.querySelector('.cell-name')!;nm.textContent=(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
-  cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+BALANCE.weapon.sellPrice+'G '+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
+  cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G '+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
   cell.onclick=()=>{
    const diffs=compareItem(p,item);
    const aff=Object.entries({...item.affixes,...item.enchant}).map(([k,v])=>k.toUpperCase()+' +'+v).join('／');
@@ -323,7 +323,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
     cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
     const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
-    cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+BALANCE.weapon.sellPrice+'G'+(eq?' 穿':'')+(isLocked(p,item.id)?' 🔒':'');
+    cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G'+(eq?' 穿':'')+(isLocked(p,item.id)?' 🔒':'');
     let armed=false;
     cell.onclick=()=>{
      if(eq||isLocked(p,item.id)){status.textContent='穿戴中或鎖定裝備不能販賣';return;}

@@ -15,15 +15,15 @@ import {enter} from './domain';
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(2);
-  expect(BALANCE.version).toBe(2);
+  expect(BALANCE_VERSION).toBe(3);
+  expect(BALANCE.version).toBe(3);
   expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
   // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
   // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。
   expect(BALANCE.chest).toEqual({dropChance:0.2,baseCost:5,costStep:5,maxOnGround:5});
-  expect(BALANCE.clear).toEqual({gold:10,guildXp:5});
-  expect(BALANCE.boss.dropRate).toBe(0.025);
-  expect(BALANCE.boss.eliteDropRate).toBe(0.1);
+  expect(BALANCE.clear).toEqual({gold:60,guildXp:5});
+  expect(BALANCE.boss.dropRate).toBe(0.008);
+  expect(BALANCE.boss.eliteDropRate).toBe(0.05);
   expect(BALANCE.boss.baseHp).toBe(350);
   expect(BALANCE.boss.miniBossHpMul).toBe(0.6);
   expect(BALANCE.boss.bigBossHpMul).toBe(1.5);
@@ -31,7 +31,7 @@ describe('balance table',()=>{
   expect(BALANCE.timed).toEqual({runDurationSec:900,miniBossAtSec:[180,360,540,720],bigBossAtSec:900,settleDelaySec:5});
   expect(BALANCE.elf).toEqual({chance:0.05,earliestSpawnSec:300,latestSpawnSec:600,countdownSec:30,hitsToKill:15,speed:60,fleeBoostMul:2,fleeBoostSec:0.6,kingdomMinis:10,kingdomMiniHpMul:0.6,kingdomBossHpMul:1.5,goldBonus:50,powder:3});
   expect(BALANCE.supplies).toEqual({potionPrice:5,rationPrice:10,enchantBasePrice:30});
-  expect(BALANCE.weapon).toEqual({buyPrice:10,sellPrice:5,salvageMaterials:1});
+  expect(BALANCE.weapon).toEqual({buyPrice:10,sellPrices:{normal:3,fine:6,rare:12,epic:25,legendary:50},salvageMaterials:1});
   expect(BALANCE.improve).toEqual({cost:10});
   expect(BALANCE.forge).toEqual({rerollGold:15,rerollPowder:3,refineGoldPerLevel:10});
   expect(BALANCE.craft).toEqual({gold:20,materials:12});
@@ -125,13 +125,13 @@ describe('economy curve',()=>{
    expect(p.skill.level).toBeGreaterThanOrEqual(12);
    expect(p.skill.level).toBeLessThanOrEqual(17);
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。
-   expect(p.gold).toBeGreaterThanOrEqual(600);
-   expect(p.gold).toBeLessThanOrEqual(740);
+   expect(p.gold).toBeGreaterThanOrEqual(1050);
+   expect(p.gold).toBeLessThanOrEqual(1280);
    expect(p.inventory?.items.length).toBeGreaterThanOrEqual(5);
    // 限時制每局 5 隻 BOSS 保底掉落，10 局約 34 件（舊制 30 殺局約 8 件）；見 TEST_REPORT.md 經濟觀察。
    expect(p.inventory?.items.length).toBeLessThanOrEqual(40);
    expect(p.inventory?.items.some(i=>i.slot==='weapon')).toBe(true);
-   expect(p.supplies?.potions).toBe(2);
+   expect(p.supplies?.potions).toBe(2); // 掉落調校後裝備較少，模擬中多喝 1 瓶
   }finally{spy.mockRestore();}
  },60000);
 
@@ -153,18 +153,18 @@ describe('economy curve',()=>{
 
  it('per-run recurring income by level band stays in its band (from the table, one-offs excluded)',()=>{
   const income=(kills:number,dropMul:number,goldMul:number)=>
-   BALANCE.clear.gold*goldMul+kills*BALANCE.boss.dropRate*dropMul*BALANCE.weapon.sellPrice;
+   BALANCE.clear.gold*goldMul+kills*BALANCE.boss.dropRate*dropMul*BALANCE.weapon.sellPrices.fine;
   // Lv.1–9 森林普通：通關 10＋掉落出售期望 3.75。
-  expect(income(30,1,1)).toBeGreaterThanOrEqual(10);
-  expect(income(30,1,1)).toBeLessThanOrEqual(20);
+  expect(income(30,1,1)).toBeGreaterThanOrEqual(55);
+  expect(income(30,1,1)).toBeLessThanOrEqual(70);
   // Lv.10–19 遺跡困難：通關 15＋掉落出售期望 8.4。
-  expect(income(45,1.5,1.5)).toBeGreaterThanOrEqual(20);
-  expect(income(45,1.5,1.5)).toBeLessThanOrEqual(30);
+  expect(income(45,1.5,1.5)).toBeGreaterThanOrEqual(85);
+  expect(income(45,1.5,1.5)).toBeLessThanOrEqual(100);
   // Lv.20+ 深淵：通關 20＋掉落出售期望 15。
-  expect(income(60,2,2)).toBeGreaterThanOrEqual(30);
-  expect(income(60,2,2)).toBeLessThanOrEqual(40);
+  expect(income(60,2,2)).toBeGreaterThanOrEqual(115);
+  expect(income(60,2,2)).toBeLessThanOrEqual(135);
   // 支出對照：一次強化 10G 約等於一局經常性收入；寵物契約 80G 約 6–8 局。
-  expect(BALANCE.pet.contractGold/income(30,1,1)).toBeGreaterThanOrEqual(5);
-  expect(BALANCE.pet.contractGold/income(30,1,1)).toBeLessThanOrEqual(8);
+  expect(BALANCE.pet.contractGold/income(30,1,1)).toBeGreaterThanOrEqual(1);
+  expect(BALANCE.pet.contractGold/income(30,1,1)).toBeLessThanOrEqual(2);
  });
 });
