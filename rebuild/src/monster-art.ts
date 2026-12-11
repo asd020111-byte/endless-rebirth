@@ -17,11 +17,12 @@ export function monsterKey(e: Enemy): string | null {
   return MONSTER_IDS[type] ?? null;
 }
 
-// 顯示倍率：PNG 內人物高約 180px（BOSS 240px）；世界座標下小怪約 55px 高、BOSS 約 120px。
+// 顯示倍率：怪物圖 160x160、圖內身高約 110-150px；玩家正式圖高約 54px（世界座標），
+// 小怪約 40-45px 高、精英約 50px、BOSS 約 95px，避免蝙蝠比角色大一倍的畸形比例。
 export function monsterScale(e: Enemy): number {
-  if (e.boss) return 0.8;
-  if (e.elite) return 0.592;
-  return 0.512;
+  if (e.boss) return 0.62;
+  if (e.elite) return 0.42;
+  return 0.36;
 }
 
 export class MonsterRenderer {

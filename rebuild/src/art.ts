@@ -11,12 +11,17 @@ export type Manifest={schema:1;rigs?:Partial<Record<Clip['body'],Rig>>;gear?:Gea
 export function direction(x:number,y:number,previous:Direction='s'):Direction{if(!x&&!y)return previous;return directions[(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8];}
 // 選正式美術 clip：先精確比對動作；該動作尚無正式 clip 時不退回程式 Q 版，
 // 移動中改用同方向 walk、靜止改用同方向 idle（之後該動作 clip 匯入後精確比對自動優先）。
+// Attack 例外（GPT 美術分批交付中）：同性別已有部分方向 attack 時，缺的方向暫用
+// 最近方向 attack（斜向靠側面、北向靠南向），不跨性別冒充；女角尚無 attack
+// 則照舊 walk/idle。缺的男角 n/ne/nw/se/sw 與女角全方向待 GPT 下一批補齊。
 // 唯 death 例外：躺倒姿態沒有 walk／idle 可替代，維持回傳 null 由呼叫端畫 Q 版倒地。
+const NEAREST_ATTACK:Partial<Record<Direction,Direction>>={se:'e',sw:'w',ne:'e',nw:'w',n:'s'};
 export function selectClip(m:Manifest|null,body:Clip['body'],dir:Direction,action:Action,moving:boolean):Clip|null{
  if(!m)return null;
  const exact=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action===action);
  if(exact)return exact;
  if(action==='death')return null;
+ if(action==='attack'){const near=NEAREST_ATTACK[dir];const clip=near&&m.clips.find(c=>c.body===body&&c.direction===near&&c.action==='attack');if(clip)return clip;}
  if(moving){const walk=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='walk');if(walk)return walk;}
  return m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='idle')??null;
 }

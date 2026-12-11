@@ -25,16 +25,16 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.512);
-    expect(monsterScale(foe({elite: true}))).toBe(0.592);
-    expect(monsterScale(foe({boss: true}))).toBe(0.8);
+    expect(monsterScale(foe({}))).toBe(0.36);
+    expect(monsterScale(foe({elite: true}))).toBe(0.42);
+    expect(monsterScale(foe({boss: true}))).toBe(0.62);
   });
 });
 
 describe('monster manifest', () => {
   it('validates and has 8 ids x 8 directions (import step already stat-checked every PNG)', () => {
     const r = validate(manifest);
-    expect(r.clips).toBe(32);
+    expect(r.clips).toBe(35);
     const m = manifest.monsters ?? {};
     expect(Object.keys(m)).toHaveLength(64);
     for (const id of [...MONSTER_IDS, 'boss']) {

@@ -78,7 +78,7 @@ test('desktop 1280x800: male create, town panels, battle, settle',async({page})=
   await page.setViewportSize({width:1280,height:800});
   await createCharacter(page,'小星','男性');
   const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return m.clips.length;});
-  expect(clips).toBe(32);
+  expect(clips).toBe(35);
   // R1：角色預覽只在角色／衣櫃面板內，不再常駐主城；先開角色面板再看預覽。
   await page.getByRole('button',{name:'角色',exact:true}).click();
   await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});

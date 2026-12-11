@@ -80,7 +80,20 @@ export class ArtRenderer{
   const clip=selectClip(this.manifest,body,'s','idle',false);if(!clip)return false;
   return Object.values(frameAt(clip,0)).every(f=>this.scene.textures.exists(f.path));
  }
- draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);const dx=x-this.last.x,dy=y-this.last.y;this.last={x,y};this.facing=fixedFacing??direction(dx,dy,this.facing);const moving=Math.hypot(dx,dy)>.1;const want=override??(moving?'walk':'idle');const clip=selectClip(this.manifest,body,this.facing,want,moving);this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const parts={...frameAt(clip,time)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===this.facing&&g.action===action&&g.layer===(item.layer??item.slot));if(g)parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
+ draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);const dx=x-this.last.x,dy=y-this.last.y;this.last={x,y};this.facing=fixedFacing??direction(dx,dy,this.facing);const moving=Math.hypot(dx,dy)>.1;const want=override??(moving?'walk':'idle');
+  // 穩定顯示（畸形閃爍修復）：選到的 clip 貼圖還沒載好時，改用同性別已載好的
+  // 正式 clip（同動作其他方向→南向 idle/walk→任一已載 clip），不要逐幀在正式圖
+  // 與程式 chibi 之間交替。只有完全沒有任何正式貼圖時才回傳 false 用 chibi。
+  const loaded=(c:typeof clip)=>!!c&&c.frames.every(f=>Object.values(f).every(v=>!v||this.scene.textures.exists(v.path)));
+  let clip=selectClip(this.manifest,body,this.facing,want,moving);
+  if(clip&&!loaded(clip)){
+   const cands=(this.manifest?.clips??[]).filter(c=>c.body===body);
+   clip=cands.find(c=>c.action===want&&loaded(c))
+     ??cands.find(c=>c.direction==='s'&&c.action==='idle'&&loaded(c))
+     ??cands.find(c=>c.direction==='s'&&loaded(c))
+     ??cands.find(c=>loaded(c))??null;
+  }
+  this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const parts={...frameAt(clip,time)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,22,7,0x000000,0.3);
  this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));s.setTexture(f.path).setOrigin(.5,1).setScale(f.scale??1).setPosition(x+f.x,y+f.y).setRotation(f.angle).setDepth(y*0.01+ i*.01).setVisible(true);});return true;}

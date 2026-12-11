@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星界冒險錄 V1.0 Alpha</title><style>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>星界冒險錄 V1.0 Alpha</title><style>
 :root{--gold:#f4d06f;--gold-dim:#c9a24a;--ink:#eef3ee;--muted:#a7b8ab;--panel:#16211c;--line:#33473a;--btn:#2b3d31;--btn-hover:#3a5242;--accent:#72bf86;--radius:10px}
-body{margin:0;background:radial-gradient(120% 100% at 50% 0%,#1a2436 0%,#10141d 60%);color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
+html,body{touch-action:none;overscroll-behavior:none}body{margin:0;background:radial-gradient(120% 100% at 50% 0%,#1a2436 0%,#10141d 60%);color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
 #game{height:100dvh;width:100%;overflow:hidden}
 canvas{touch-action:none}
 button{font:inherit;color:var(--ink);cursor:pointer}
@@ -61,7 +61,17 @@ button:disabled{opacity:.45;cursor:default}
 .controls button{min-height:36px;padding:6px 10px;font-size:13px}
 .battle-menu{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:grid;gap:6px;background:#17251eee;padding:10px;border-radius:10px;border:1px solid var(--line)}
 .loadout{position:absolute;bottom:76px;right:8px;max-width:46vw;display:grid;gap:4px}
-.loadout div{white-space:nowrap;overflow-x:auto;background:#17251eaa;padding:4px 8px;font-size:13px;pointer-events:auto;border-radius:6px}
+.loadout [data-loot]{display:flex;gap:5px;justify-content:flex-end;pointer-events:auto}
+.loot-chip{position:relative;width:46px;height:46px;border-radius:10px;background:#17251eee;border:1px solid #4a5f52;display:flex;align-items:center;justify-content:center;padding:0}
+.loot-icon{line-height:0}.loot-icon img{width:36px;height:36px;object-fit:contain}
+.loot-count{position:absolute;right:3px;bottom:2px;font-size:11px;font-weight:800;color:#ffe08a;text-shadow:0 1px 2px #000}
+.skill-info-panel{position:absolute;right:10px;bottom:190px;z-index:9;width:min(78vw,320px);background:#182721f5;border:1px solid var(--gold-dim);border-radius:12px;padding:12px 14px;pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+.skill-info-panel[hidden]{display:none}
+.skill-info-text{margin:0 0 10px;white-space:pre-wrap;font:14px/1.55 system-ui;color:#eef3ee}
+.skill-info-close{min-height:38px;padding:6px 18px;border-radius:8px;background:#2b3d31;border:1px solid #4a5f52;color:#fff}
+.choice-icon{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto 4px}
+.skill-info-icon{width:56px;height:56px;object-fit:contain;float:left;margin:0 10px 6px 0}
+.choices button{white-space:pre-line;line-height:1.35;font-size:13px;padding:10px 6px}
 .choices{position:absolute;bottom:92px;left:12%;right:12%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .notices{position:absolute;left:35%;bottom:30%;color:#ffdb75;font-weight:600}
 .notices div{animation:floatup 2.5s forwards}
@@ -83,7 +93,7 @@ button:disabled{opacity:.45;cursor:default}
 .skill-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100vw - 150px);overflow-x:auto;padding:2px;pointer-events:auto}
 .skill-chip{position:relative;flex:0 0 auto;width:52px;height:58px;background:#17251eee;border:1px solid var(--gold-dim);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .skill-chip.passive{border-color:#4a5f52;opacity:.88}
-.skill-icon{font-size:18px;font-weight:800;color:var(--gold);line-height:1}
+.skill-icon{line-height:0}.skill-icon img{width:30px;height:30px;object-fit:contain}
 .skill-name{font-size:10px;line-height:1.2;white-space:nowrap}
 .skill-lv{font-size:10px;color:#a4e3ff;line-height:1.2}
 .skill-cd{position:absolute;left:0;right:0;bottom:0;background:#000a;pointer-events:none}
@@ -126,4 +136,11 @@ button:disabled{opacity:.45;cursor:default}
 .pause-loading{margin:0;color:var(--gold);font-size:15px}
 #battle-ui .pause-resume{min-width:min(72vw,300px);min-height:60px;font-size:21px;font-weight:800;background:#2e6b3e;border:2px solid #ffe08a;border-radius:14px}
 .pause-hint{margin:0;color:#cfe3d4;font-size:13px}
-</style><div id="game"></div><script type="module" src="/src/main.ts"></script></html>
+</style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
+// 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
+// 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+document.getElementById('reset-view').addEventListener('click',()=>{window.dispatchEvent(new Event('er-reset-view'));});
+</script><script type="module" src="/src/main.ts"></script></html>

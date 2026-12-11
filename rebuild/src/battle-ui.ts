@@ -1,6 +1,7 @@
 import {renderSettlement} from './report';
 import {supplies} from './supplies';
-import type {Profile} from './domain';import type {Battle} from './combat';import {skills} from './skills';import {lootNames} from './loot';import {difficulties,affixes} from './content';
+import type {Profile} from './domain';import type {Battle} from './combat';import {skills} from './skills';import {lootNames,type Loot} from './loot';
+import {skillIcons,lootIcons,skillInfoText,lootInfoText} from './skill-info';import {difficulties,affixes} from './content';
 import {BALANCE} from './balance';
 import {bigBossTime,chestCostFor} from './timed';
 function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
@@ -8,7 +9,7 @@ function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s
 // 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
  root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private pauseOverlay=document.createElement('div');private pauseLoading=document.createElement('p');private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
- private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
+ private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
   this.root.id='battle-ui';this.root.hidden=true;
@@ -22,6 +23,13 @@ export class BattleUI{
   this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
   for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動切換','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
   for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
+  // 技能/道具說明面板：點技能格或道具格顯示，可關閉，不擋戰鬥（pointer-events 只在面板上）。
+  this.infoPanel.className='skill-info-panel';this.infoPanel.hidden=true;
+  const infoIcon=document.createElement('img');infoIcon.className='skill-info-icon';infoIcon.alt='';const infoText=document.createElement('pre');infoText.className='skill-info-text';
+  const infoClose=document.createElement('button');infoClose.className='skill-info-close';infoClose.textContent='關閉';
+  infoClose.onclick=()=>{this.infoPanel.hidden=true;};
+  this.infoPanel.append(infoIcon,infoText,infoClose);this.root.append(this.infoPanel);
+  (this as any).showInfo=(t:string,icon?:string)=>{infoText.textContent=t;infoIcon.src=icon??'';infoIcon.style.display=icon?'':'none';this.infoPanel.hidden=false;};
   // 結算面板：內容區可捲動，「結束回城」按鈕固定在面板底部、永遠可見可點。
   // 暫停覆蓋層：恢復舊暫停局時中央大按鈕繼續，不要藏齒輪選單（實玩卡住回饋）。
   this.pauseOverlay.className='pause-overlay';
@@ -43,9 +51,9 @@ export class BattleUI{
   if(sig!==this.lastSkillSig){
    this.lastSkillSig=sig;this.skillChips.clear();this.skillBar.replaceChildren();
    for(const s of owned){
-    const chip=document.createElement('div');chip.className='skill-chip'+(s.kind==='passive'?' passive':'');
+    const chip=document.createElement('button');chip.type='button';chip.className='skill-chip'+(s.kind==='passive'?' passive':'');chip.setAttribute('aria-label',s.name+' 說明');chip.onclick=()=>(this as any).showInfo(skillInfoText(s,r.skills![s.id]??0),import.meta.env.BASE_URL+'assets/icons/skills/'+s.id+'.png');
     chip.innerHTML='<span class="skill-icon"></span><span class="skill-name"></span><span class="skill-lv"></span><span class="skill-cd"></span><span class="skill-cd-text"></span>';
-    chip.querySelector('.skill-icon')!.textContent=s.name.slice(0,1);
+    chip.querySelector('.skill-icon')!.innerHTML='<img alt="" src="'+import.meta.env.BASE_URL+'assets/icons/skills/'+s.id+'.png">';
     chip.querySelector('.skill-name')!.textContent=s.name;
     chip.querySelector('.skill-lv')!.textContent='Lv.'+r.skills![s.id];
     this.skillBar.append(chip);
@@ -90,15 +98,27 @@ export class BattleUI{
    this.setText('dpsDetail',this.dpsDetail,Object.entries(b.report??{}).map(([k,v])=>(names[k]??k)+' '+Math.round(v??0)+' ('+(total?((v??0)/total*100).toFixed(0):0)+'%)').join('｜')||'尚無傷害');
   }
   this.renderSkills(p,b);
-  const ownedLoot=Object.entries(b.loot?.owned??{});
-  this.setText('loot',this.loot,ownedLoot.length?'道具：'+ownedLoot.map(([k,n])=>lootNames[k as keyof typeof lootNames]+' ×'+n).join(' · '):'');
-  this.loot.style.display=ownedLoot.length?'':'none';
+  const ownedLoot=Object.entries(b.loot?.owned??{}) as [Loot,number][];
+  const lootSig=ownedLoot.map(([k,n])=>k+':'+n).join(',');
+  if(lootSig!==this.lastLootSig){this.lastLootSig=lootSig;this.loot.replaceChildren();
+   for(const [k,n] of ownedLoot){const chip=document.createElement('button');chip.type='button';chip.className='loot-chip';chip.setAttribute('aria-label',lootNames[k]+' 說明');
+    chip.innerHTML='<span class="loot-icon"></span><span class="loot-count"></span>';
+    chip.querySelector('.loot-icon')!.innerHTML='<img alt="" src="'+import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png">';
+    chip.querySelector('.loot-count')!.textContent='×'+n;
+    chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
+    this.loot.append(chip);}}
+  this.loot.style.display=ownedLoot.length?'flex':'none';
   this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
   if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}
   const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));
   if(potion){const label='生命藥水 '+supplies(p).potions;if(potion.textContent!==label)potion.textContent=label;const dis=r.phase!=='active'||r.hp>=r.maxHp||!supplies(p).potions||(b.cooldowns?.potion??0)>b.time;if(potion.disabled!==dis)potion.disabled=dis;}
   this.lastGold=r.gold;
-  Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;if(button.textContent!==label)button.textContent=label;});
+  Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;
+   if(button.dataset.label!==label){button.dataset.label=label;
+    const sk=skills.find(x=>label.includes(x.name));const lt=(Object.entries(lootNames) as [Loot,string][]).find(([,n])=>label.includes(n));
+    const icon=sk?import.meta.env.BASE_URL+'assets/icons/skills/'+sk.id+'.png':lt?import.meta.env.BASE_URL+'assets/icons/items/'+lt[0]+'.png':'';
+    button.innerHTML=(icon?'<img class="choice-icon" alt="" src="'+icon+'">':'')+'<span></span>';
+    button.querySelector('span')!.textContent=label;}});
   // 小地圖節流：120ms 重畫一次（原每幀重畫是卡頓來源之一）。
   const now=performance.now();if(now-this.lastRadar<120)return;this.lastRadar=now;
   const c=this.map.getContext('2d');if(c){c.fillStyle='#14241d';c.fillRect(0,0,120,90);const dot=(x:number,y:number,color:string,size:number)=>{c.fillStyle=color;c.fillRect(Math.max(0,Math.min(118,x/800*120)),Math.max(0,Math.min(88,y/600*90)),size,size);};for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?4:e.elite?3:2);for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',5);if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',6);dot(b.player.x,b.player.y,'#a4e3ff',4);}

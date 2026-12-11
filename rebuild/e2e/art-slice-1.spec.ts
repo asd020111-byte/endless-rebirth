@@ -28,10 +28,10 @@ test('town preview shows formal male idle art and rotates through 8 directions',
  expect(errors).toEqual([]);
 });
 
-test('battle idle uses formal art and the manifest serves 32 clips',async({page})=>{
+test('battle idle uses formal art and the manifest serves 35 clips',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'阿光');
  const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return m.clips.length;});
- expect(clips).toBe(32); // R1：新手重做後男＋女 idle／walk 共 32 個片段（切片當時為 8）
+ expect(clips).toBe(35); // GPT 男角 attack s/e/w 後共 35（切片當時為 8）
  await seedRun(page,
   {id:'e2e-art1-battle',phase:'active',progress:{level:1,xp:0},gold:0,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0},
   {goal:30,region:0,difficulty:'normal',affix:null,kills:0,time:0,spawn:10});
