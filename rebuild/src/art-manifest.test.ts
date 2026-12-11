@@ -21,7 +21,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
    expect(c.frames).toHaveLength(c.action==='idle'?4:c.action==='attack'?6:8);
    for(const f of c.frames){
     // GPT attack 是整身單層（body 含服裝），不假裝三層分層；idle/walk 維持三層。
-    expect(Object.keys(f).sort()).toEqual(c.action==='walk'&&!(c.body==='male'&&['s','se','sw'].includes(c.direction))?['body','outfitBottom','outfitTop']:['body']);
+    expect(Object.keys(f).sort()).toEqual(c.action==='walk'&&!(c.body==='male'&&['s','se','sw','e','w'].includes(c.direction))?['body','outfitBottom','outfitTop']:['body']);
     for(const v of Object.values(f))
      expect(v?.path).toMatch(/^assets\/characters\/(gpt\/(male|female)\/[a-z]+\/(idle|walk|attack)\/(body|outfitTop|outfitBottom)\/\d\d|bald(-walk)?\/(male|female)\/[a-z]+(\/\d\d)?)\.png$/);
    }
@@ -34,7 +34,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
   const walk=manifest.clips.find((x)=>x.direction==='s'&&x.action==='walk'&&x.body==='male')!;
   expect(ordered(frameAt(walk,0)).map(f=>f.path)).toEqual(['assets/characters/bald-walk/male/s/00.png']);
   expect(frameAt(walk,7)).toBeTruthy();
-  for(const dir of ['se','sw']){const w=manifest.clips.find((x)=>x.direction===dir&&x.action==='walk'&&x.body==='male')!;
+  for(const dir of ['se','sw','e','w']){const w=manifest.clips.find((x)=>x.direction===dir&&x.action==='walk'&&x.body==='male')!;
    expect(w.frames).toHaveLength(8);
    expect(ordered(frameAt(w,0)).map(f=>f.path)).toEqual(['assets/characters/bald-walk/male/'+dir+'/00.png']);}
   const female=manifest.clips.find((x)=>x.direction==='s'&&x.action==='idle'&&x.body==='female')!;
