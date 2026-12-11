@@ -16,7 +16,7 @@ test('settlement gold matches the balance table (clear +10)',async({page})=>{
  await seedProfile(page,{gold:0,achievements:quietAch()});
  await seedRun(page,
   {id:'e2e-d-settle',phase:'active',progress:{level:1,xp:0},gold:0,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0},
-  {goal:30,region:0,difficulty:'normal',affix:null,kills:29,time:10,spawn:10,enemies:[{x:500,y:300,hp:0,type:0,cd:0}]});
+  {region:0,difficulty:'normal',affix:null,kills:29,time:10,spawn:10,enemies:[{x:400,y:200,hp:0,maxHp:525,boss:true,bigBoss:true,phase:2,cd:0}]});
  await page.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);return v.profile.run?.phase==='finished';},{timeout:30000});
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.gold)).toBe(0);
  await page.evaluate(()=>{const b=[...document.querySelectorAll('#battle-ui .battle-menu button')].find(x=>x.textContent==='結算');b?.click();});
@@ -31,7 +31,7 @@ test('opening a chest costs 5 dungeon gold from the table',async({page})=>{
  await seedProfile(page,{gold:0,achievements:quietAch()});
  await seedRun(page,
   {id:'e2e-d-chest',phase:'active',progress:{level:1,xp:0},gold:7,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0},
-  {goal:30,region:0,difficulty:'normal',affix:null,kills:6,time:10,spawn:10,chest:{x:400,y:300}});
+  {region:0,difficulty:'normal',affix:null,kills:6,time:10,spawn:10,chests:[{x:400,y:300}]});
  await page.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);return v.battle.loot?.opened===1;},{timeout:15000});
  const v=await page.evaluate(snap);
  expect(v.profile.run.gold).toBe(2);

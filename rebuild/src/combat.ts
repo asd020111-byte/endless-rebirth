@@ -1,4 +1,4 @@
-import {deal,type Report} from './report';
+import {deal,type Report,type Source} from './report';
 import {advance} from './guild';
 import {harvest,enchantHit} from './supplies';
 import {supportStat} from './support';
@@ -15,33 +15,67 @@ import {derivedStats} from './stats';
 import {pending,attackPower,attackCooldown,skills} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
 import {choose,choices} from './skills';
-import {difficulties,monsterTypes,spawnType,MINION_HP,type AffixId,type Difficulty} from './content';
+import {difficulties,monsterTypes,spawnTypeForDungeon,MINION_HP,type AffixId,type Difficulty} from './content';
 import {BALANCE} from './balance';
+import {miniBossTimes,bigBossTime,chestCostFor,rollElf,elfSpawnAt,miniBossHp,bigBossHp,kingdomMiniHp,kingdomBossHp,grantElfKingdomRewards,ELF_COLORS} from './timed';
 import {trackKill,trackChest} from './achievements';
 export type Point={x:number;y:number};
-export type Enemy=Point&{type?:number;boss?:boolean;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;maxHp?:number;phase?:number};
+export type Enemy=Point&{type?:number;boss?:boolean;bigBoss?:boolean;kingdomBoss?:boolean;kingdomMini?:boolean;elf?:boolean;elfColor?:number;fleeUntil?:number;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;maxHp?:number;phase?:number};
 export type Drop=Point&{xp:number;gold:number};
 export type BossDrop={name:string;quality:string};
-export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;motion?:{x:number;y:number;time:number;escape:number};allies?:Ally[];goal?:number;loot?:ChestState;chest?:Point;autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;timeLimit?:number;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[]};
-export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],time:0,spawn:0,attack:0,kills:0});
+export type ElfState={planned:boolean;spawnAt:number;state:'waiting'|'active'|'escaped'|'killed'|'done';countdown:number};
+export type KingdomState={minisSpawned:number;minisKilled:number;bigSpawned:boolean};
+export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[]};
+export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],chests:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
-export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:('attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'timeout')[]}{
+export type BattleEvent='attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn';
+export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[]}{
  if(p.run?.phase!=='active')return {profile:p,battle:old};
+ // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
  if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),jobPriority(p))),battle:old};return {profile:p,battle:old};}
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
- dt=Math.max(0,Math.min(.05,dt));const events:('attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'timeout')[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
+ dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
  const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-(p.run?.skills?.guard??0)-(p.run?.skills?.ward??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
- const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();
- if(b.timeLimit&&b.time>b.timeLimit&&p.run?.phase==='active'&&b.kills<(b.goal??30)){p=finish(p,'dead');events.push('timeout');}
- if(!b.chest&&b.kills>=(b.loot.opened+1)*BALANCE.chest.intervalKills)b.chest={x:400+100*Math.sin(b.kills),y:300};
- if(b.spawn<=0&&b.enemies.length<80){b.spawn=1;const a=b.time*2.399;const type=spawnType(Math.random,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
- const wave=Math.floor(b.time/BALANCE.boss.waveIntervalSec);if(wave>(b.bossWave??0)&&b.enemies.length<80){b.bossWave=wave;const hp=Math.round((BALANCE.boss.baseHp+wave*BALANCE.boss.hpPerWave)*(BALANCE.boss.regionHpMul[region]??1)*diff.hpMul);b.enemies.push({x:400,y:12,hp,maxHp:hp,boss:true,phase:0,cd:0});}
+ const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();b.chests??=[];
+ // 小精靈彩蛋：進副本第一步擲一次 5%，決定本局是否會出現。
+ if(b.elf===undefined)b.elf={planned:rollElf(Math.random),spawnAt:elfSpawnAt(Math.random),state:'waiting',countdown:BALANCE.elf.countdownSec};
+ // 大 BOSS 擊殺後的 5 秒結算窗口：畫面凍結（不生成、不承傷），時間到即通關。
+ if(b.settleAt!==undefined){if(b.time>=b.settleAt+BALANCE.timed.settleDelaySec&&p.run?.phase==='active')p=finish(p,'clear');return {profile:p,battle:b,events};}
+ // 限時副本制（2026-12-11 新設計）：定時小 BOSS／大 BOSS，取代舊的 90 秒波次。
+ if(!b.kingdom){
+  const times=miniBossTimes(affix);const mb=b.miniBosses??0;
+  if(mb<times.length&&b.time>=times[mb]&&b.enemies.length<80){b.miniBosses=mb+1;const hp=miniBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:12,hp,maxHp:hp,boss:true,phase:0,cd:0});events.push('miniBoss');}
+  if(!b.bigBossSpawned&&b.time>=bigBossTime(affix)&&b.enemies.length<80){b.bigBossSpawned=true;const hp=bigBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:12,hp,maxHp:hp,boss:true,bigBoss:true,phase:0,cd:0});events.push('bigBoss');}
+ }
+ // 小精靈生成（5 分鐘過後隨機時刻，只出現一隻）與 30 秒倒數。
+ if(!b.kingdom&&b.elf.planned&&b.elf.state==='waiting'&&b.time>=b.elf.spawnAt){
+  b.elf.state='active';b.elf.countdown=BALANCE.elf.countdownSec;
+  const a=Math.random()*Math.PI*2;
+  b.enemies.push({x:Math.max(30,Math.min(770,b.player.x+Math.cos(a)*260)),y:Math.max(30,Math.min(570,b.player.y+Math.sin(a)*260)),hp:BALANCE.elf.hitsToKill,maxHp:BALANCE.elf.hitsToKill,type:0,elf:true,cd:0});
+  events.push('elfSpawn');
+ }
+ if(b.elf.state==='active'){b.elf.countdown-=dt;if(b.elf.countdown<=0){b.elf.countdown=0;b.elf.state='escaped';b.enemies=b.enemies.filter(e=>!e.elf);events.push('elfEscape');}}
+ // 精靈國度：約 10 隻小 BOSS 強度彩色小精靈（每 2 秒出一隻），殺光後出大 BOSS；無時間限制。
+ if(b.kingdom){
+  if(b.spawn<=0&&b.kingdom.minisSpawned<BALANCE.elf.kingdomMinis&&b.enemies.length<80){
+   b.spawn=2;const i=b.kingdom.minisSpawned;b.kingdom.minisSpawned++;
+   const hp=kingdomMiniHp(region,p.run.difficulty??'normal');const a=b.time*2.399+i;
+   b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,cd:0});
+  }else if(b.kingdom.minisKilled>=BALANCE.elf.kingdomMinis&&!b.kingdom.bigSpawned&&b.enemies.length<80){
+   b.kingdom.bigSpawned=true;const hp=kingdomBossHp(region,p.run.difficulty??'normal');
+   b.enemies.push({x:400,y:12,hp,maxHp:hp,boss:true,kingdomBoss:true,phase:0,cd:0});events.push('kingdomBoss');
+  }
+ }
+ if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+390*Math.cos(a),y:300+290*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
  let v=input;if(auto&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b),dt);
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*dv.moveSpeed*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*dv.moveSpeed*dt));
  p=partyTick(p,b,dt);
- for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);const type=e.type??0,behavior=e.boss?'chase':monsterTypes[type]?.behavior??'chase';
+ for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);
+  // 小精靈：每受擊往玩家反方向逃跑（受擊加速見 report.ts deal），平時也緩慢遠離玩家；不攻擊、不承接隊友反擊。
+  if(e.elf){const boost=b.time<(e.fleeUntil??0)?BALANCE.elf.fleeBoostMul:1;const away=toward(e,{x:e.x+(e.x-b.player.x),y:e.y+(e.y-b.player.y)},BALANCE.elf.speed*boost*dt);e.x=Math.max(12,Math.min(788,e.x+away.x));e.y=Math.max(12,Math.min(588,e.y+away.y));continue;}
+  const type=e.type??0,behavior=e.boss?'chase':monsterTypes[type]?.behavior??'chase';
   if((e.cd??0)>0)e.cd=Math.max(0,(e.cd??0)-dt);const wasCharging=(e.charge??0)>0;if(wasCharging)e.charge=Math.max(0,(e.charge??0)-dt);
   if(behavior==='charger'&&(e.cd??0)<=0){e.cd=4;e.charge=.6;}
   const t=target(b,e),distT=distance(e,t);
@@ -57,22 +91,62 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<range)){events.push('cast');b.cooldowns[s.id]=s.cd*(1-dv.cooldownReduction);for(const e of b.enemies)if(distance(e,b.player)<range){const d=Math.round(attackPower(p)*s.power*rank*dv.skillDamage);deal(b,e,d,'player');if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}
  const beforeHeal=p.run!.hp;p=petCombat(p,b,dt);p=resonance(p,b,dt);const awakeBefore=b.cooldowns?.awake??0;p=awakeTick(p,b,dt,auto);b.healing=(b.healing??0)+Math.max(0,p.run!.hp-beforeHeal);if((b.cooldowns?.awake??0)>awakeBefore)events.push('cast');
  const regenRank=p.run?.skills?.regen??0;if(regenRank&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*regenRank*dt)}};
- // BOSS 多階段：血量 66%／33% 轉階段（加速＋第二階段衝擊波）。
+ // BOSS 多階段：血量 66%／33% 轉階段（加速＋第二階段衝擊波），定時小 BOSS 與精靈國度大 BOSS 同樣適用。
  for(const e of b.enemies)if(e.boss&&e.hp>0&&e.maxHp){const frac=e.hp/e.maxHp;if((e.phase??0)===0&&frac<=2/3){e.phase=1;events.push('bossPhase');}else if((e.phase??0)===1&&frac<=1/3){e.phase=2;e.cd=0;events.push('bossPhase');}}
- const spawned:Enemy[]=[];
- b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;p=advance(p,'hunt');if(e.boss)p=advance(p,'boss');p=trackKill(p,e.type??0,!!e.elite,!!e.boss);
+ const spawned:Enemy[]=[];let kingdomCleared=false;
+ b.enemies=b.enemies.filter(e=>{if(e.hp>0)return true;b.kills++;
+  // 小精靈擊殺：不計圖鑑／素材／一般掉落，改開傳送門。
+  if(e.elf){if(b.elf)b.elf={...b.elf,state:'killed'};b.portal={x:e.x,y:e.y};events.push('elfKilled');return false;}
+  if(e.kingdomMini&&b.kingdom)b.kingdom.minisKilled++;
+  p=advance(p,'hunt');if(e.boss)p=advance(p,'boss');p=trackKill(p,e.type??0,!!e.elite,!!e.boss);
   if(e.type===6&&b.enemies.length+spawned.length<80)for(let i=0;i<2;i++){const hp=Math.round(MINION_HP.splitter*diff.hpMul);spawned.push({x:e.x+(i?8:-8),y:e.y,hp,maxHp:hp,type:0,cd:0});}
   if(e.boss){b.bossKills=(b.bossKills??0)+1;if(p.run)p={...p,run:{...p.run,bossKills:(p.run.bossKills??0)+1}};}
   if(e.elite){b.eliteKills=(b.eliteKills??0)+1;if(p.run)p={...p,run:{...p.run,eliteKills:(p.run.eliteKills??0)+1}};}
+  // 大 BOSS 擊殺：進入 5 秒結算窗口，時間到即通關回主城。
+  if(e.boss&&e.bigBoss&&!b.kingdom){b.settleAt=b.time;events.push('bossDown');}
+  // 精靈國度大 BOSS 擊殺：發獎勵、回原副本（時間回到進入前）。
+  if(e.boss&&e.kingdomBoss)kingdomCleared=true;
   const leech=p.run?.skills?.leech??0;if(leech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*leech)}};
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
   const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
   if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const item=regionalReward(id,region,e.boss?3:e.type??0,e.boss||e.elite?3:1);p=grant(p,item);if(e.boss)b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality}];}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
+  // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
+  if(Math.random()<BALANCE.chest.dropChance&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push({x:e.x,y:e.y});
   b.drops.push({x:e.x,y:e.y,xp:Math.round(BALANCE.kill.xp*diff.xpMul),gold:Math.round((BALANCE.kill.gold+dv.dropGold)*diff.dropMul*(affix==='rich'?BALANCE.affix.richGoldMul:1)*(e.elite?BALANCE.elite.goldMul:1))});return false;});
  b.enemies.push(...spawned);
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>28)return true;if(p.run?.phase!=='active')return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),BALANCE.kill.skillXp);return false;});
- if(b.chest&&distance(b.chest,b.player)<28&&p.run?.phase==='active'&&p.run!.gold>=BALANCE.chest.cost&&!pending(p)){const n=open(p,b.loot);p=trackChest(n.profile);b.loot=n.loot;delete b.chest;}
- if(p.run?.phase==='active'&&b.enemies.some(e=>target(b,e)===b.player&&distance(e,b.player)<20)&&Math.floor(b.time*5)>Math.floor(old.time*5)){for(const e of b.enemies)if(target(b,e)===b.player&&distance(e,b.player)<20)deal(b,e,(forgeStat(p,'thorn')+awakeningStat(p,'thorn'))*.2,'player');const beforeDamage=p.run!.hp;p=damage(p,hitDamage(3));b.received=(b.received??0)+Math.max(0,beforeDamage-p.run!.hp);}
- if(p.run?.phase==='active'&&b.kills>=(b.goal??30)&&!pending(p)&&!b.loot.offers.length)p=finish(p,'clear');
+ // 精靈國度通關：合併本局戰績（擊殺／傷害／掉落／寶箱）回原副本，發獎勵，時間回到進入前。
+ if(kingdomCleared&&b.kingdomReturn){
+  const ret=b.kingdomReturn;const restored=structuredClone(ret.battle);
+  restored.kills+=b.kills;restored.bossKills=(restored.bossKills??0)+(b.bossKills??0);restored.eliteKills=(restored.eliteKills??0)+(b.eliteKills??0);
+  restored.healing=(restored.healing??0)+(b.healing??0);restored.received=(restored.received??0)+(b.received??0);
+  const mergedReport:Report={...(restored.report??{})};
+  for(const [k,v] of Object.entries(b.report??{}))mergedReport[k as Source]=(mergedReport[k as Source]??0)+v;
+  restored.report=mergedReport;
+  restored.drops=[...(restored.drops??[]),...b.drops];
+  restored.chests=[...(restored.chests??[]),...b.chests].slice(0,BALANCE.chest.maxOnGround);
+  p=grantElfKingdomRewards(p,region);
+  for(const k of Object.keys(b) as (keyof Battle)[])delete b[k];
+  Object.assign(b,restored);
+  events.push('kingdomReturn');
+ }
+ // 寶箱開啟：開箱費階梯成長（第 1 個 5G，之後每開一個＋5G）；錢不夠寶箱留在原地、不扣錢。
+ if(p.run?.phase==='active'&&!pending(p)&&b.chests.length>0){
+  const cost=chestCostFor(b.loot?.opened??0);
+  const i=b.chests.findIndex(c=>distance(c,b.player)<28);
+  if(i>=0&&p.run.gold>=cost){const n=open(p,b.loot,cost);p=trackChest(n.profile);b.loot=n.loot;b.chests=b.chests.filter((_,j)=>j!==i);}
+ }
+ // 傳送門：走進去即進精靈國度，原副本計時凍結（回來時時間回到進入前）。
+ if(b.portal&&distance(b.portal,b.player)<28&&p.run?.phase==='active'&&!pending(p)){
+  const saved=structuredClone(b);delete saved.portal;delete saved.kingdom;delete saved.kingdomReturn;
+  if(saved.elf)saved.elf={...saved.elf,state:'done'};
+  const returnTime=b.time;
+  b.kingdomReturn={time:returnTime,battle:saved};
+  b.kingdom={minisSpawned:0,minisKilled:0,bigSpawned:false};
+  b.enemies=[];b.drops=[];b.chests=[];b.spawn=2;b.time=0;b.attack=0;
+  delete b.portal;delete b.settleAt;
+  events.push('kingdomEnter');
+ }
+ if(p.run?.phase==='active'&&b.enemies.some(e=>!e.elf&&target(b,e)===b.player&&distance(e,b.player)<20)&&Math.floor(b.time*5)>Math.floor(old.time*5)){for(const e of b.enemies)if(!e.elf&&target(b,e)===b.player&&distance(e,b.player)<20)deal(b,e,(forgeStat(p,'thorn')+awakeningStat(p,'thorn'))*.2,'player');const beforeDamage=p.run!.hp;p=damage(p,hitDamage(3));b.received=(b.received??0)+Math.max(0,beforeDamage-p.run!.hp);}
  if(p.run&&p.run.hp<initialHp)events.push(p.run.hp===0?'death':'hit');return {profile:p,battle:b,events};
 }

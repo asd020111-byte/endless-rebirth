@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {profile,enter,finish,settle} from './domain';
 import {dungeon,enterRun} from './town';
-import {difficulties,difficultyUnlocked,rollAffix,spawnType,monsterTypes,ELITE_CHANCE,TIMED_LIMIT} from './content';
+import {difficulties,difficultyUnlocked,rollAffix,spawnType,spawnTypeForDungeon,dungeonMonsterPools,monsterTypes,ELITE_CHANCE} from './content';
 describe('stage B content tables',()=>{
  it('locks difficulties until the previous tier is cleared',()=>{
   const p=profile();
@@ -11,24 +11,31 @@ describe('stage B content tables',()=>{
   const cleared={...p,records:{clears:{'forest:normal':1}}};
   expect(difficultyUnlocked(cleared,'forest','hard')).toBe(true);
   expect(difficultyUnlocked(cleared,'forest','abyss')).toBe(false);
-  expect(dungeon(cleared,'forest','hard').kills).toBe(30);
+  expect(dungeon(cleared,'forest','hard').monsters).toEqual([0,1,2,3,4]);
   const deep={...p,records:{clears:{'forest:normal':1,'forest:hard':1}}};
   expect(difficultyUnlocked(deep,'forest','abyss')).toBe(true);
  });
  it('adds two new dungeons with their own gates',()=>{
-  expect(dungeon({...profile(),character:{level:5,xp:0}},'mist').kills).toBe(35);
+  expect(dungeon({...profile(),character:{level:5,xp:0}},'mist').monsters).toEqual([0,1,2,5,6]);
   expect(()=>dungeon(profile(),'mist')).toThrow();
   expect(()=>dungeon(profile(),'ember')).toThrow();
-  expect(dungeon({...profile(),character:{level:15,xp:0}},'ember').kills).toBe(50);
-  expect(difficulties.hard.killsBonus).toBe(15);
+  expect(dungeon({...profile(),character:{level:15,xp:0}},'ember').monsters).toEqual([1,3,4,5,6]);
   expect(difficulties.abyss.hpMul).toBe(2.5);
+ });
+ it('gives every dungeon five different monster types',()=>{
+  const pools=Object.values(dungeonMonsterPools);
+  expect(pools).toHaveLength(5);
+  for(const pool of pools){expect(pool).toHaveLength(5);expect(new Set(pool).size).toBe(5);}
+  expect(new Set(pools.map(p=>p.join(','))).size).toBe(5);
+  expect(spawnTypeForDungeon(()=>0,'forest',0)).toBe(0);
+  expect(spawnTypeForDungeon(()=>0.99,'abyss',2)).toBe(6);
+  expect(spawnTypeForDungeon(()=>0.99,undefined,2)).toBe(6);
  });
  it('rolls affixes deterministically',()=>{
   expect(rollAffix(()=>0.1,'normal')).toBe(null);
   expect(rollAffix(()=>0.9,'normal')).toBe('timed');
   expect(rollAffix(()=>0,'hard')).toBe('swift');
   expect(rollAffix(()=>0.99,'abyss')).toBe('timed');
-  expect(TIMED_LIMIT).toBe(150);
  });
  it('spawns new monster types by region',()=>{
   expect(monsterTypes).toHaveLength(7);

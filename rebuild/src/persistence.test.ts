@@ -9,7 +9,13 @@ it('validates roster and wardrobe fields',()=>{const m=new Map<string,string>();
 describe('stage B save validation',()=>{it('accepts run records and rejects invalid content fields',()=>{const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const v=load(s);expect(()=>check({...v,profile:{...v.profile,records:{clears:{'forest:hard':1},eliteKills:3,bossKills:1}}})).not.toThrow();expect(()=>check({...v,profile:{...v.profile,records:{clears:{'forest:hard':-1}}}})).toThrow();expect(()=>check({...v,profile:{...v.profile,records:{eliteKills:-1}}})).toThrow();expect(()=>check({...v,battle:{...v.battle,region:1,difficulty:'hard',affix:'rich',eliteKills:2,bossDrops:[{name:'森王之心',quality:'legendary'}]}})).not.toThrow();expect(()=>check({...v,battle:{...v.battle,difficulty:'extreme' as never}})).toThrow();expect(()=>check({...v,battle:{...v.battle,enemies:[{x:1,y:1,hp:10,type:9}]}})).toThrow();expect(()=>check({...v,battle:{...v.battle,enemies:[{x:1,y:1,hp:10,type:4,elite:true,maxHp:72,phase:0}]}})).not.toThrow();});});
 describe('stage B autosave regression',()=>{it('persists a full battle without rejecting enemy cooldowns',()=>{
  const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};
- let p=enterRun(profile(),'run-1','forest','normal',null);let b:Battle={...freshBattle(),goal:30,region:0,difficulty:'normal',affix:null};
+ let p=enterRun(profile(),'run-1','forest','normal',null);let b:Battle={...freshBattle(),region:0,difficulty:'normal',affix:null};
  for(let i=0;i<3750&&p.run?.phase==='active';i++){const n=step(p,b,0.016,{x:0,y:0},true);p=n.profile;b=n.battle;if(i%60===0)expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();}
- expect(p.run?.phase).toBe('finished');expect(b.kills).toBe(30);
+ // 限時副本制：60 秒農怪期後副本仍在進行中（通關條件改為 15 分鐘打死大 BOSS）。
+ expect(p.run?.phase).toBe('active');expect(b.kills).toBeGreaterThan(0);
+ // 再以大 BOSS 擊殺走完通關流程，結算後的存檔同樣可寫入。
+ b={...b,enemies:[{x:400,y:100,hp:0,maxHp:525,boss:true,bigBoss:true,phase:2,cd:0}]};
+ for(let i=0;i<400&&p.run?.phase==='active';i++){const n=step(p,b,0.05,{x:0,y:0},true);p=n.profile;b=n.battle;}
+ expect(p.run?.phase).toBe('finished');expect(p.run?.outcome).toBe('clear');
+ expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();
 });});

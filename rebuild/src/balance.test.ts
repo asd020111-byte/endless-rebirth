@@ -9,22 +9,27 @@ import {purchase} from './supplies';
 import {grant,makeItem,equip} from './equipment';
 import {dailyOffline} from './offline';
 import {open,freshLoot} from './loot';
+import {chestCostFor} from './timed';
 import {enter} from './domain';
 
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(1);
-  expect(BALANCE.version).toBe(1);
+  expect(BALANCE_VERSION).toBe(2);
+  expect(BALANCE.version).toBe(2);
   expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
-  expect(BALANCE.chest).toEqual({intervalKills:5,cost:5});
+  // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
+  // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。
+  expect(BALANCE.chest).toEqual({dropChance:0.2,baseCost:5,costStep:5,maxOnGround:5});
   expect(BALANCE.clear).toEqual({gold:10,guildXp:5});
   expect(BALANCE.boss.dropRate).toBe(0.025);
   expect(BALANCE.boss.eliteDropRate).toBe(0.1);
   expect(BALANCE.boss.baseHp).toBe(350);
-  expect(BALANCE.boss.hpPerWave).toBe(180);
-  expect(BALANCE.boss.waveIntervalSec).toBe(90);
+  expect(BALANCE.boss.miniBossHpMul).toBe(0.6);
+  expect(BALANCE.boss.bigBossHpMul).toBe(1.5);
   expect(BALANCE.boss.regionHpMul).toEqual([1,1.5,2]);
+  expect(BALANCE.timed).toEqual({runDurationSec:900,miniBossAtSec:[180,360,540,720],bigBossAtSec:900,settleDelaySec:5});
+  expect(BALANCE.elf).toEqual({chance:0.05,earliestSpawnSec:300,latestSpawnSec:600,countdownSec:30,hitsToKill:15,speed:60,fleeBoostMul:2,fleeBoostSec:0.6,kingdomMinis:10,kingdomMiniHpMul:0.6,kingdomBossHpMul:1.5,goldBonus:50,powder:3});
   expect(BALANCE.supplies).toEqual({potionPrice:5,rationPrice:10,enchantBasePrice:30});
   expect(BALANCE.weapon).toEqual({buyPrice:10,sellPrice:5,salvageMaterials:1});
   expect(BALANCE.improve).toEqual({cost:10});
@@ -34,28 +39,29 @@ describe('balance table',()=>{
   expect(BALANCE.quest).toEqual({oneTimeReward:10});
   expect(BALANCE.offline).toEqual({capMinutes:480,baseRate:1,perEquipped:1});
   expect(BALANCE.monthlyCard).toEqual({offlineMultiplier:1});
-  expect(BALANCE.difficulties.normal).toEqual({name:'普通',hpMul:1,dropMul:1,xpMul:1,goldMul:1,killsBonus:0});
-  expect(BALANCE.difficulties.hard).toEqual({name:'困難',hpMul:1.6,dropMul:1.5,xpMul:1.2,goldMul:1.5,killsBonus:15});
-  expect(BALANCE.difficulties.abyss).toEqual({name:'深淵',hpMul:2.5,dropMul:2,xpMul:1.5,goldMul:2,killsBonus:30});
-  expect(BALANCE.affix).toEqual({swiftSpeedMul:1.5,richGoldMul:2,timedGoldMul:2,timedLimitSec:150,normalNoAffixChance:0.5});
+  expect(BALANCE.difficulties.normal).toEqual({name:'普通',hpMul:1,dropMul:1,xpMul:1,goldMul:1});
+  expect(BALANCE.difficulties.hard).toEqual({name:'困難',hpMul:1.6,dropMul:1.5,xpMul:1.2,goldMul:1.5});
+  expect(BALANCE.difficulties.abyss).toEqual({name:'深淵',hpMul:2.5,dropMul:2,xpMul:1.5,goldMul:2});
+  expect(BALANCE.affix).toEqual({swiftSpeedMul:1.5,richGoldMul:2,timedGoldMul:2,timedBigBossSec:720,timedMiniAtSec:[150,300,450,600],normalNoAffixChance:0.5});
   expect(BALANCE.elite).toEqual({chance:0.05,hpMul:3,goldMul:2});
  });
 
  it('drives behaviour from the table: changing the table changes the game',()=>{
-  const oldClear=BALANCE.clear.gold,oldChest=BALANCE.chest.cost,oldOffline=BALANCE.monthlyCard.offlineMultiplier;
+  const oldClear=BALANCE.clear.gold,oldChestBase=BALANCE.chest.baseCost,oldOffline=BALANCE.monthlyCard.offlineMultiplier;
   try{
    BALANCE.clear.gold=25;
    const p0=profile();const finished={...enter(p0,'t'),run:{...enter(p0,'t').run!,phase:'finished' as const,outcome:'clear' as const}};
    expect(settle(finished).gold).toBe(25);
-   BALANCE.chest.cost=7;
+   BALANCE.chest.baseCost=7;
    const p1=enter(profile(),'c');const withGold={...p1,run:{...p1.run!,gold:5}};
-   expect(()=>open(withGold,freshLoot())).toThrow('Insufficient dungeon gold');
-   expect(()=>open({...p1,run:{...p1.run!,gold:7}},freshLoot())).not.toThrow();
+   expect(()=>open(withGold,freshLoot(),chestCostFor(0))).toThrow('Insufficient dungeon gold');
+   expect(()=>open({...p1,run:{...p1.run!,gold:7}},freshLoot(),chestCostFor(0))).not.toThrow();
+   expect(chestCostFor(2)).toBe(17);
    BALANCE.monthlyCard.offlineMultiplier=2;
    const now=Date.now();const p2={...profile(),lastSeen:now-600*60000};
    expect(dailyOffline(p2,now).gold).toBe(480*2);
   }finally{
-   BALANCE.clear.gold=oldClear;BALANCE.chest.cost=oldChest;BALANCE.monthlyCard.offlineMultiplier=oldOffline;
+   BALANCE.clear.gold=oldClear;BALANCE.chest.baseCost=oldChestBase;BALANCE.monthlyCard.offlineMultiplier=oldOffline;
   }
  });
 
@@ -90,6 +96,9 @@ describe('economy curve',()=>{
   return vi.spyOn(Math,'random').mockImplementation(rng);
  }
  // 10 局完整模擬本身約需 2–5 秒，併行滿載時曾超過預設 5 秒逾時（階段 D／本階段各一次，皆為逾時而非斷言失敗）；給明確逾時避免誤報。
+ // 限時副本制（2026-12-11 新設計）：每局 15 分鐘，完整跑 10 局需 180,000 步；
+ // 本測試以時間種子 840 秒（14:00）快轉，跳過前 14 分鐘的農怪期，驗證大 BOSS 出現→
+ // 擊殺→5 秒結算→通關獎勵的完整經濟迴圈（小精靈關閉，由 timed.test.ts 專測）。
  it('10 forest runs: level and gold land in the expected bands, job change mid-way still clears',()=>{
   const spy=seededRun();
   try{
@@ -98,12 +107,12 @@ describe('economy curve',()=>{
    let jobChanged=false;
    for(let run=1;run<=10;run++){
     p=enterRun(p,`sim-${run}`,'forest','normal',null);
-    let b:Battle={...freshBattle(),goal:30,region:0,difficulty:'normal' as const,affix:null};
+    let b:Battle={...freshBattle(),region:0,difficulty:'normal' as const,affix:null,time:840,miniBosses:4,elf:{planned:false,spawnAt:9999,state:'waiting',countdown:30}};
     let steps=0;
-    while(p.run?.phase==='active'&&steps<8000){const n=step(p,b,0.016,{x:0,y:0},true);p=n.profile;b=n.battle;steps++;}
+    while(p.run?.phase==='active'&&steps<20000){const n=step(p,b,0.05,{x:0,y:0},true);p=n.profile;b=n.battle;steps++;}
     expect(p.run?.phase).toBe('finished');
     expect(p.run?.outcome).toBe('clear');
-    expect(b.kills).toBe(30);
+    expect(b.kills).toBeGreaterThanOrEqual(20);
     if(p.run?.phase==='finished')p=settle(p);
     for(const q of ['hunt','boss','clear'] as const){try{p=claim(p,q);}catch{/* not yet eligible */}}
     if(!jobChanged&&p.character.level>=10){p=changeJob(p,'sword');jobChanged=true;}
@@ -111,19 +120,20 @@ describe('economy curve',()=>{
    }
    expect(jobChanged).toBe(true);
    expect(p.job).toBe('sword');
-   expect(p.character.level).toBeGreaterThanOrEqual(15);
-   expect(p.character.level).toBeLessThanOrEqual(19);
-   expect(p.skill.level).toBeGreaterThanOrEqual(10);
-   expect(p.skill.level).toBeLessThanOrEqual(12);
-   // 實測：通關 100＋委託 70＋成就 335−支出 20＝485；區間留 ±20% 裕度。
-   expect(p.gold).toBeGreaterThanOrEqual(380);
-   expect(p.gold).toBeLessThanOrEqual(580);
+   expect(p.character.level).toBeGreaterThanOrEqual(18);
+   expect(p.character.level).toBeLessThanOrEqual(26);
+   expect(p.skill.level).toBeGreaterThanOrEqual(12);
+   expect(p.skill.level).toBeLessThanOrEqual(17);
+   // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。
+   expect(p.gold).toBeGreaterThanOrEqual(600);
+   expect(p.gold).toBeLessThanOrEqual(740);
    expect(p.inventory?.items.length).toBeGreaterThanOrEqual(5);
-   expect(p.inventory?.items.length).toBeLessThanOrEqual(12);
+   // 限時制每局 5 隻 BOSS 保底掉落，10 局約 34 件（舊制 30 殺局約 8 件）；見 TEST_REPORT.md 經濟觀察。
+   expect(p.inventory?.items.length).toBeLessThanOrEqual(40);
    expect(p.inventory?.items.some(i=>i.slot==='weapon')).toBe(true);
    expect(p.supplies?.potions).toBe(2);
   }finally{spy.mockRestore();}
- },30000);
+ },60000);
 
  it('offline earnings scale with equipped count and cap at 8 hours',()=>{
   const now=Date.now();

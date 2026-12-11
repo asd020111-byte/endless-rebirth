@@ -1,15 +1,17 @@
 import {type Profile,enter} from './domain';
 import {BALANCE} from './balance';
 import {grant,makeItem} from './equipment';
-import {difficultyUnlocked,type AffixId,type Difficulty} from './content';
-// 階段 B：5 個副本（新增迷霧沼澤 Lv.5、餘燼火山 Lv.15），region 沿用
-// 區域獎勵結構（0 森林／沼澤、1 遺跡／火山、2 深淵）。
+import {difficultyUnlocked,dungeonMonsterPools,type AffixId,type Difficulty} from './content';
+// 限時副本制（2026-12-11 新設計）：5 個副本，每關固定 5 種小怪（組合各不相同，
+// 見 content.ts dungeonMonsterPools）；舊的擊殺目標通關（kills）已廢除，
+// 通關條件改為 15 分鐘內打死大 BOSS。region 沿用區域獎勵結構
+// （0 森林／沼澤、1 遺跡／火山、2 深淵）。
 export const dungeons=[
- {id:'forest',name:'翠語森林',level:1,kills:30,region:0},
- {id:'mist',name:'迷霧沼澤',level:5,kills:35,region:0},
- {id:'ruins',name:'失落遺跡',level:10,kills:45,region:1},
- {id:'ember',name:'餘燼火山',level:15,kills:50,region:1},
- {id:'abyss',name:'星界深淵',level:20,kills:60,region:2},
+ {id:'forest',name:'翠語森林',level:1,monsters:dungeonMonsterPools.forest,region:0},
+ {id:'mist',name:'迷霧沼澤',level:5,monsters:dungeonMonsterPools.mist,region:0},
+ {id:'ruins',name:'失落遺跡',level:10,monsters:dungeonMonsterPools.ruins,region:1},
+ {id:'ember',name:'餘燼火山',level:15,monsters:dungeonMonsterPools.ember,region:1},
+ {id:'abyss',name:'星界深淵',level:20,monsters:dungeonMonsterPools.abyss,region:2},
 ] as const;
 export type DungeonDef=typeof dungeons[number];
 export function dungeon(p:Profile,id:string,difficulty:Difficulty='normal'){const d=dungeons.find(x=>x.id===id);if(p.run||!d||p.character.level<d.level)throw Error('副本未開放');if(!difficultyUnlocked(p,id,difficulty))throw Error('難度未開放：請先通關前一階');return d;}

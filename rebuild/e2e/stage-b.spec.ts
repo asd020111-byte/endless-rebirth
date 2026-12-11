@@ -27,10 +27,10 @@ test('difficulty buttons, locks and affix display',async({page})=>{
 });
 test('hard clear records the clear and scales the reward',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'阿光');
- await seedProfile(page,{character:{level:20,xp:0},gold:0,records:{clears:{'forest:normal':1}}});
+ await seedProfile(page,{character:{level:20,xp:0},gold:0,records:{clears:{'forest:normal':1}},achievements:{kills:1,eliteKills:0,bossKills:0,chests:0,maxRunLevel:1,bestDps:0,bestKills:0,bestTime:0,monsterKills:{'0':1},unlocked:{'first-blood':Date.now(),'clear-1':Date.now(),'run-kills-30':Date.now(),'dps-100':Date.now(),'clear-fast':Date.now(),'level-20':Date.now(),'clear-hard':Date.now(),'set-2':Date.now(),'set-4':Date.now(),'set-full':Date.now(),'codex-3':Date.now(),'codex-7':Date.now()},titles:[],daily:{date:new Date().toISOString().slice(0,10),progress:{},claimed:{clear:true,kills:true,chest:true,elite:true,boss:true,runLevel:true}},history:[],loginStreak:1,lastLoginDate:new Date().toISOString().slice(0,10)}});
  await seedRun(page,
   {id:'e2e-hard-1',phase:'active',progress:{level:3,xp:0},gold:0,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'hard',affix:null,chosen:2},
-  {goal:45,region:0,difficulty:'hard',affix:null,kills:44,time:10,spawn:0});
+  {region:0,difficulty:'hard',affix:null,kills:44,time:10,spawn:10,enemies:[{x:400,y:200,hp:0,maxHp:840,boss:true,bigBoss:true,phase:2,cd:0}]});
  await page.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);return v.profile.run?.phase==='finished';},{timeout:60000});
  await page.evaluate(()=>{const b=[...document.querySelectorAll('#battle-ui .battle-menu button')].find(x=>x.textContent==='結算');b?.click();});
  await expect.poll(async()=>{const v=await page.evaluate(snap);return v.profile.records?.clears?.['forest:hard'];},{timeout:10000}).toBe(1);

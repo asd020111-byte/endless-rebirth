@@ -8,7 +8,6 @@ import {BALANCE,type Difficulty} from './balance';
 export type {Difficulty};
 export const difficulties = BALANCE.difficulties;
 export const ELITE_CHANCE = BALANCE.elite.chance;
-export const TIMED_LIMIT = BALANCE.affix.timedLimitSec;
 export const difficultyIds = Object.keys(difficulties) as Difficulty[];
 // 解鎖條件（已套用建議值）：困難需通關同一副本普通，深淵需通關同一副本困難。
 export function difficultyUnlocked(p: Profile, dungeonId: string, d: Difficulty): boolean {
@@ -21,7 +20,9 @@ export type AffixId = 'swift' | 'rich' | 'timed';
 export const affixes: Record<AffixId, {name: string; desc: string}> = {
   swift: {name: '怪物加速', desc: `怪物移動速度 ×${BALANCE.affix.swiftSpeedMul}`},
   rich: {name: '掉落加倍', desc: `副本金幣掉落 ×${BALANCE.affix.richGoldMul}`},
-  timed: {name: '限時挑戰', desc: `${BALANCE.affix.timedLimitSec} 秒內通關，超時失敗；通關獎勵 ×${BALANCE.affix.timedGoldMul}`},
+  // 限時副本制（2026-12-11 新設計）：限時挑戰改為大 BOSS 提前至 12 分鐘出現，
+  // 小 BOSS 也提前，通關獎勵仍 ×2；舊的「150 秒內通關否則失敗」已廢除。
+  timed: {name: '限時挑戰', desc: `大 BOSS 提前至 ${BALANCE.affix.timedBigBossSec / 60} 分鐘出現，通關獎勵 ×${BALANCE.affix.timedGoldMul}`},
 };
 export const affixIds = Object.keys(affixes) as AffixId[];
 // 詞綴隨機指派（已套用建議值）：普通 50% 無詞綴，困難／深淵必有一個詞綴。
@@ -49,5 +50,18 @@ export const spawnPools: Record<number, number[]> = {
 };
 export function spawnType(rng: () => number, region: number): number {
   const pool = spawnPools[region] ?? spawnPools[0];
+  return pool[Math.floor(rng() * pool.length)];
+}
+// 限時副本制（2026-12-11 新設計）：每個副本固定 5 種小怪，各副本組合不同，
+// 皆由現有 7 種怪物行為組成（不新增怪物類型）。town.ts 的副本定義引用本表。
+export const dungeonMonsterPools: Record<string, number[]> = {
+  forest: [0, 1, 2, 3, 4],
+  mist: [0, 1, 2, 5, 6],
+  ruins: [0, 2, 3, 4, 5],
+  ember: [1, 3, 4, 5, 6],
+  abyss: [2, 3, 4, 5, 6],
+};
+export function spawnTypeForDungeon(rng: () => number, dungeonId: string | undefined, region: number): number {
+  const pool = (dungeonId !== undefined ? dungeonMonsterPools[dungeonId] : undefined) ?? spawnPools[region] ?? spawnPools[0];
   return pool[Math.floor(rng() * pool.length)];
 }

@@ -42,6 +42,14 @@
 - 完整副本循環：進副本從 Lv.1 開始；獎勵 25 xp／12 副本金幣／8 技能 xp 後副本 Lv.2，永久等級不動；開寶箱扣 5 副本金幣；通關結算後角色 Lv.12／xp 32、技能 Lv.1／xp 8、永久金幣 **977**（僅 +10 通關獎勵，剩下的 7 枚副本金幣沒有流入永久金幣）；重整後全部保留。
 - 錯誤匯入（非 JSON、負金幣、缺 gear、帶進行中副本的 V1 快照）全部丟錯，事後仍讀到原本的好存檔；`restoreBeforeImport()` 可還原。
 
+## 限時副本＋小精靈彩蛋新增欄位（2026-12-11，全部可選＋預設值）
+
+- `Battle`：`chests: Point[]`（地上寶箱，預設空陣列）、`miniBosses: number`（已生成小 BOSS 時間點，預設 0）、`bigBossSpawned: boolean`（預設 false）、`settleAt: number`（大 BOSS 死亡時間，結算窗口 5 秒）、`elf: ElfState`（`{planned, spawnAt, state: waiting|active|escaped|killed|done, countdown, escapeAt?}`，未擲骰時於首次 `step()` 惰性擲 5%）、`portal: Point`、`kingdom: KingdomState`（`{minisSpawned, minisKilled, bigSpawned}`）、`kingdomReturn: {time, battle}`（進王國前凍結的原副本快照）。
+- `Enemy`：`elf`／`elfColor`（0–5）／`kingdomMini`／`kingdomBoss`／`bigBoss`／`fleeUntil`（受擊逃跑加速截止時間）。
+- `AchievementState`／`ProgressStats`：`elfKingdomClears`（預設 0；舊存檔缺此欄視為 0，不回填）。
+- `supplies.materials`：新增材料「精靈粉末」（王國獎勵 ×3，強化／洗鍊材料；`validSupplies` 已放行）。
+- 舊欄位相容：`Battle.goal`／`bossWave`／`chest`／`timeLimit` 保留為 deprecated 可選欄位，舊存檔讀入不報錯、新程式不再寫入；`persistence.check()` 驗證上述新欄位（型別／範圍／陣列長度上限）。
+
 ## 未完成
 
 - 完整副本通關（30 殺）未在瀏覽器內從頭打到結算；結算邏輯已用 domain API 實測通過。

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type {Enemy} from './combat';
 import type {Action,Direction} from './art';
+import {ELF_COLORS} from './timed';
 
 /**
  * Quick visual polish: procedural Q-chibi characters, per-type monster
@@ -247,6 +248,27 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
 
 /** Draw one monster by type: 0 slime, 1 bat, 2 skeleton. Boss gets crown + aura. */
 export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void {
+  // 小精靈／精靈國度怪：背大袋子的小精靈（彩色依 elfColor），其餘覆蓋層（精英圈／BOSS 皇冠）照常。
+  if (e.elf || e.elfColor !== undefined || e.kingdomBoss) {
+    const s = (e.boss ? 1.7 : e.kingdomMini ? 1.25 : 1);
+    const color = e.elf ? 0x8affc9 : ELF_COLORS[(e.elfColor ?? 0) % ELF_COLORS.length];
+    drawElfFigure(g, e.x, e.y, s, color, time, flash, e.elf === true);
+    // 精靈國度大 BOSS 同樣有 2 階段光環與皇冠（原覆蓋層在 else 分支內，elf 分支需自帶）。
+    if (e.boss && (e.phase ?? 0) === 2) {
+      const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
+      g.lineStyle(2, 0xff8a3d, pulse2);
+      g.strokeCircle(e.x, e.y, 34 * s);
+    }
+    if (e.boss) {
+      const pulse = 0.3 + 0.15 * Math.sin(time * 4);
+      g.lineStyle(2, 0xff5a4a, pulse);
+      g.strokeCircle(e.x, e.y, 28 * s);
+      g.fillStyle(0xf4d06f, 1);
+      g.fillTriangle(e.x - 9 * s, e.y - 12 * s, e.x - 5 * s, e.y - 21 * s, e.x - 1 * s, e.y - 12 * s);
+      g.fillTriangle(e.x - 1 * s, e.y - 12 * s, e.x + 3 * s, e.y - 22 * s, e.x + 7 * s, e.y - 12 * s);
+      g.fillTriangle(e.x + 7 * s, e.y - 12 * s, e.x + 11 * s, e.y - 20 * s, e.x + 13 * s, e.y - 12 * s);
+    }
+  } else {
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   const x = e.x;
   const y = e.y;
@@ -388,6 +410,56 @@ export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void 
     g.lineBetween(x, y - 19 * s, x, y - 15 * s);
     g.lineBetween(x, y + 15 * s, x, y + 19 * s);
   }
+  }
+}
+
+/** 背大袋子的小精靈（彩蛋本體與精靈國度怪共用）：尖耳＋大袋子，行走時輕微搖晃。 */
+export function drawElfFigure(g: G, x: number, y: number, s: number, color: number, time: number, flash: boolean, withBag: boolean): void {
+  const c = flash ? 0xffffff : color;
+  const bob = Math.sin(time * 6 + x * 0.1) * 1.5 * s;
+  // Shadow.
+  g.fillStyle(0x000000, 0.3);
+  g.fillEllipse(x, y + 9 * s, 18 * s, 5 * s);
+  // Big bag on the back (left side).
+  if (withBag) {
+    g.fillStyle(flash ? 0xffffff : 0x8a6b3f, 1);
+    g.fillEllipse(x - 11 * s, y - 2 * s + bob * 0.5, 13 * s, 15 * s);
+    g.lineStyle(1.5, flash ? 0xffffff : 0x5d3d22, 1);
+    g.lineBetween(x - 11 * s, y - 9 * s, x - 11 * s, y + 5 * s);
+    g.fillStyle(flash ? 0xffffff : 0xe8cb65, 1);
+    g.fillCircle(x - 11 * s, y - 9 * s, 2 * s);
+  }
+  // Body + head.
+  g.fillStyle(c, 1);
+  g.fillEllipse(x, y, 16 * s, 13 * s);
+  g.fillStyle(flash ? 0xffffff : 0xffd9b3, 1);
+  g.fillCircle(x, y - 10 * s, 7 * s);
+  // Pointy ears.
+  g.fillStyle(c, 1);
+  g.fillTriangle(x - 7 * s, y - 12 * s, x - 14 * s, y - 18 * s, x - 5 * s, y - 15 * s);
+  g.fillTriangle(x + 7 * s, y - 12 * s, x + 14 * s, y - 18 * s, x + 5 * s, y - 15 * s);
+  // Eyes.
+  g.fillStyle(flash ? 0xffffff : 0x2b2b2b, 1);
+  g.fillCircle(x - 2.5 * s, y - 11 * s, 1.2 * s);
+  g.fillCircle(x + 2.5 * s, y - 11 * s, 1.2 * s);
+  // Feet.
+  g.fillStyle(flash ? 0xffffff : 0x4a3423, 1);
+  g.fillEllipse(x - 4 * s, y + 7 * s, 5 * s, 3 * s);
+  g.fillEllipse(x + 4 * s, y + 7 * s, 5 * s, 3 * s);
+}
+
+/** 精靈國度傳送門：旋轉的紫色漩渦＋金色邊框。 */
+export function drawPortal(g: G, x: number, y: number, time: number): void {
+  const pulse = 0.5 + 0.2 * Math.sin(time * 4);
+  g.lineStyle(3, 0xc9a2ff, pulse);
+  g.strokeEllipse(x, y, 44, 56);
+  g.lineStyle(2, 0x8a5fd0, 0.8);
+  g.beginPath();
+  g.arc(x, y, 18, time * 2, time * 2 + Math.PI * 1.5);
+  g.strokePath();
+  g.fillStyle(0xe8cb65, 0.9);
+  g.fillCircle(x, y - 26, 2.5);
+  g.fillCircle(x, y + 26, 2.5);
 }
 
 /** Little treasure chest with a pulsing gold halo. */

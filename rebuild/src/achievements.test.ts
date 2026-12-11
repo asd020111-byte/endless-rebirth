@@ -180,10 +180,10 @@ describe('存檔驗證',()=>{
   expect(validAchievements({daily:{date:'2026-13-40',progress:{},claimed:{}}})).toBe(false);
   expect(validAchievements({titles:['不存在的稱號']})).toBe(false);
  });
- it('成就定義共 32 個、稱號共 12 個、分類齊全',()=>{
-  expect(ACHIEVEMENTS).toHaveLength(32);
+ it('成就定義共 33 個、稱號共 13 個、分類齊全',()=>{
+  expect(ACHIEVEMENTS).toHaveLength(33);
   const titles=new Set(ACHIEVEMENTS.map(a=>a.title).filter(Boolean));
-  expect(titles.size).toBe(12);
+  expect(titles.size).toBe(13);
   expect(new Set(ACHIEVEMENTS.map(a=>a.category)).size).toBe(5);
  });
  it('diffUnlocked 能比對出新解鎖',()=>{

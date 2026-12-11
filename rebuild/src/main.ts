@@ -6,7 +6,7 @@ import {smartSpeed} from './strategy';
 import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {pause,resume,finish,profile,type Profile} from './domain';
-import {difficulties,affixes,rollAffix,TIMED_LIMIT,type Difficulty} from './content';
+import {difficulties,affixes,rollAffix,type Difficulty} from './content';
 import {freshBattle,step,type Enemy,type Drop,type Battle} from './combat';
 import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,type Snapshot} from './persistence';
 import {REBUILD_KEY,previewMigration} from './save';
@@ -21,7 +21,9 @@ import {checkAchievements,diffUnlocked} from './achievements';
 import {dungeon,enterRun} from './town';
 import {skills} from './skills';
 import {ArtRenderer} from './render-art';
-import {drawChibi,drawMonster,drawChest,drawDrop,drawFx,updateFx,faceOf,drawGroundView,matchEntities,type Fx,type Tracked} from './polish';
+import {drawChibi,drawMonster,drawChest,drawDrop,drawFx,updateFx,faceOf,drawGroundView,drawPortal,matchEntities,type Fx,type Tracked} from './polish';
+import {BALANCE} from './balance';
+import {bigBossTime} from './timed';
 import {direction,type Direction,type Action} from './art';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
@@ -62,7 +64,7 @@ class Arena extends Phaser.Scene {
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
  button(455,'退出',()=>{this.state.profile=finish(this.state.profile,'exit');});
  button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;});
- button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){try{this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.goal===60?2:this.state.battle.goal===45?1:0));}catch{this.hud.setText('背包已滿，通關獎勵裝備未發放，請先整理背包');}this.save();}if(!this.blocked){const before=this.state.profile;this.state=settleSaved(localStorage);this.showUnlocks(before,this.state.profile);}}});
+ button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){try{this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.region??0));}catch{this.hud.setText('背包已滿，通關獎勵裝備未發放，請先整理背包');}this.save();}if(!this.blocked){const before=this.state.profile;this.state=settleSaved(localStorage);this.showUnlocks(before,this.state.profile);}}});
  for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>{if(this.blocked)return;const p=this.state.profile;try{if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;}else if(i===3)this.state.battle.loot=reroll(c);else if(i===4)this.state.battle.loot=banish(c,c.offers[0]);}else if(pending(p)){const c=choices(p)[i];if(c)this.state.profile=choose(p,c.id);}else if(!p.run){const j=(Object.keys(jobs).filter(j=>j!=='novice') as Job[])[i];this.state.profile=changeJob(p,j);}this.save();}catch(e){this.hud.setText(String(e));}});this.options.push(t);}
  this.battleUI=new BattleUI(actions,i=>this.options[i]?.emit('pointerdown'));
  this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(this.state.profile.run&&p.y>90&&p.y<this.scale.height-90){const q=this.cameras.main.getWorldPoint(p.x,p.y);this.origin={x:q.x,y:q.y};}});
@@ -83,10 +85,19 @@ class Arena extends Phaser.Scene {
   if(events.has('hit'))this.playerFlashUntil=now+.2;
   if(events.has('bossPhase')){const boss=b.enemies.find(e=>e.boss);if(boss)this.showNotice('BOSS 進入第 '+((boss.phase??0)+1)+' 階段！');}
   if(events.has('bossWarn'))this.showNotice('BOSS 蓄力衝擊波！快閃開！');
-  if(events.has('timeout'))this.showNotice('限時挑戰失敗！');
+  if(events.has('miniBoss'))this.showNotice('小 BOSS 出現！');
+  if(events.has('bigBoss'))this.showNotice('大 BOSS 出現！打倒牠就通關！');
+  if(events.has('bossDown'))this.showNotice('大 BOSS 擊殺！通關結算中…');
+  if(events.has('elfSpawn'))this.showNotice('小精靈已出現！30 秒內打 15 下！');
+  if(events.has('elfEscape'))this.showNotice('小精靈逃走了！「還要再練練！」');
+  if(events.has('elfKilled'))this.showNotice('小精靈被打倒了！傳送門開啟了！');
+  if(events.has('kingdomEnter'))this.showNotice('進入精靈國度！擊殺 10 隻小精靈！');
+  if(events.has('kingdomBoss'))this.showNotice('精靈國度大 BOSS 出現！');
+  if(events.has('kingdomReturn'))this.showNotice('回到原副本！時間回到進入精靈國度前！');
   const bossDrops=b.bossDrops??[];if(bossDrops.length>this.prevBossDrops){const d=bossDrops[bossDrops.length-1];this.showNotice('BOSS掉落：'+(d.quality==='legendary'?'傳奇 ':d.quality==='rare'?'稀有 ':d.quality==='fine'?'精良 ':'')+d.name);this.prevBossDrops=bossDrops.length;}
   if(r.progress.level>this.prevLevel){this.prevLevel=r.progress.level;this.fx.push({kind:'burst',x:b.player.x,y:b.player.y,t:0,ttl:.6});}
-  if(b.chest)drawChest(g,b.chest.x,b.chest.y,now);
+  if(b.chests)for(const ch of b.chests)drawChest(g,ch.x,ch.y,now);
+  if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
   if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,appearance(p)))drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:appearance(p).find(a=>a.slot==='weapon')?.asset});
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
@@ -109,9 +120,9 @@ class Arena extends Phaser.Scene {
  const events=new Set<string>();const oldPos={...this.state.battle.player};const beforeStep=this.state.profile;
  for(let i=0;i<(this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed);i++){const n=step(this.state.profile,this.state.battle,delta/1000,input,this.auto);for(const e of n.events??[])events.add(e);this.state={...this.state,profile:n.profile,battle:n.battle};}
  this.showUnlocks(beforeStep,this.state.profile);
- const b=this.state.battle,p=this.state.profile,r=p.run;const cam=this.cameras.main;const v=cameraView(cam.width,cam.height,r?b.player.x:400,r?b.player.y:300);cam.setZoom(r?v.zoom:Math.min(cam.width/800,cam.height/600));cam.centerOn(r?v.x:400,r?v.y:300);this.hud.setPosition(cam.worldView.x+12,cam.worldView.y+12);this.town.hidden=!!r||!this.townOpen;this.townToggle.hidden=!!r||this.townOpen;document.getElementById('save-controls')!.hidden=!!r||(!this.townOpen?false:window.matchMedia('(orientation: portrait)').matches);if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;const checked=checkAchievements(next);this.state.profile=checked.profile;this.showUnlocks(before,this.state.profile);this.save();},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),goal:d.kills+difficulties[difficulty].killsBonus,region:d.region,difficulty,affix,timeLimit:affix==='timed'?TIMED_LIMIT:undefined}};this.save();},()=>{this.townOpen=false;});}const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto);this.hud.setVisible(!r);this.art.clear();if(!r){this.motion.reset();this.characterArt.draw(400,300,p.body??'male',delta/1000,'idle',appearance(p),'s');}if(r)this.drawBattle(b,p,r,events,delta,oldPos);
+ const b=this.state.battle,p=this.state.profile,r=p.run;const cam=this.cameras.main;const v=cameraView(cam.width,cam.height,r?b.player.x:400,r?b.player.y:300);cam.setZoom(r?v.zoom:Math.min(cam.width/800,cam.height/600));cam.centerOn(r?v.x:400,r?v.y:300);this.hud.setPosition(cam.worldView.x+12,cam.worldView.y+12);this.town.hidden=!!r||!this.townOpen;this.townToggle.hidden=!!r||this.townOpen;document.getElementById('save-controls')!.hidden=!!r||(!this.townOpen?false:window.matchMedia('(orientation: portrait)').matches);if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;const checked=checkAchievements(next);this.state.profile=checked.profile;this.showUnlocks(before,this.state.profile);this.save();},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),dungeonId:d.id,region:d.region,difficulty,affix}};this.save();},()=>{this.townOpen=false;});}const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto);this.hud.setVisible(!r);this.art.clear();if(!r){this.motion.reset();this.characterArt.draw(400,300,p.body??'male',delta/1000,'idle',appearance(p),'s');}if(r)this.drawBattle(b,p,r,events,delta,oldPos);
  this.castEvent=false;if(this.origin){this.art.lineStyle(2,0xffffff,.5).strokeCircle(this.origin.x,this.origin.y,45);this.art.fillStyle(0xffffff,.5).fillCircle(this.origin.x+Math.max(-1,Math.min(1,this.joy.x))*30,this.origin.y+Math.max(-1,Math.min(1,this.joy.y))*30,12);}
- this.hud.setText(['星界冒險錄 Alpha 9.9.0',(p.name??'冒險者')+'｜'+jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?difficulties[r.difficulty??'normal'].name+' 副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase+(r.affix?' ｜詞綴：'+affixes[r.affix].name+'（'+affixes[r.affix].desc+'）':'')+(b.timeLimit?' ｜限時剩 '+Math.max(0,Math.ceil(b.timeLimit-b.time))+'秒':''):'主城｜點選地圖建築或上方功能按鈕']);
+ this.hud.setText(['星界冒險錄 Alpha 9.9.0',(p.name??'冒險者')+'｜'+jobs[p.job??'novice']+' 角色 '+p.character.level+' 技能 '+p.skill.level+' 永久金幣 '+p.gold,r?difficulties[r.difficulty??'normal'].name+' 副本 '+r.progress.level+' HP '+r.hp+'/'+r.maxHp+' 金幣 '+r.gold+' 擊殺 '+b.kills+' '+r.phase+(r.affix?' ｜詞綴：'+affixes[r.affix].name+'（'+affixes[r.affix].desc+'）':'')+(b.kingdom?' ｜精靈國度 '+b.kingdom.minisKilled+'/'+BALANCE.elf.kingdomMinis:' ｜大BOSS剩 '+Math.max(0,Math.ceil(bigBossTime(r.affix??null)-b.time))+'秒')+(b.elf?.state==='active'?' ｜小精靈剩 '+Math.ceil(b.elf.countdown)+'秒':''):'主城｜點選地圖建築或上方功能按鈕']);
  this.elapsed+=delta;if(this.elapsed>=1000){this.elapsed=0;this.save();}
  }
 }

@@ -64,7 +64,7 @@ async function settleNearClear(page:Page,tag:string){
   await seedProfile(page,{gold:0,achievements:quietAch()});
   await seedRun(page,
     {id:'e2e-stageE-'+tag,phase:'active',progress:{level:1,xp:0},gold:0,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0},
-    {goal:30,region:0,difficulty:'normal',affix:null,kills:29,time:10,spawn:10,enemies:[{x:500,y:300,hp:0,type:0,cd:0}]});
+    {region:0,difficulty:'normal',affix:null,kills:29,time:10,spawn:10,enemies:[{x:400,y:200,hp:0,maxHp:525,boss:true,bigBoss:true,phase:2,cd:0}]});
   await page.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);return v.profile.run?.phase==='finished';},{timeout:30000});
   await page.evaluate(()=>{const b=[...document.querySelectorAll('#battle-ui .battle-menu button')].find(x=>x.textContent==='結算');b?.click();});
   await expect.poll(async()=>{const v=await page.evaluate(snap);return v.profile.gold;},{timeout:10000}).toBe(10);

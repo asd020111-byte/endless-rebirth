@@ -21,13 +21,13 @@ export interface AchievementState{
  kills:number;eliteKills:number;bossKills:number;chests:number;maxRunLevel:number;bestDps:number;bestKills:number;bestTime:number;
  monsterKills:Record<string,number>;unlocked:Record<string,number>;titles:string[];activeTitle?:string;
  daily:{date:string;progress:Partial<Record<DailyGoalId,number>>;claimed:Partial<Record<DailyGoalId,boolean>>};
- history:BattleRecord[];loginStreak:number;lastLoginDate:string;
+ history:BattleRecord[];loginStreak:number;lastLoginDate:string;elfKingdomClears?:number;
 }
 export interface ProgressStats{
  kills:number;clears:number;distinctDungeons:number;chests:number;eliteKills:number;bossKills:number;
  maxRunLevel:number;bestDps:number;bestKills:number;bestTime:number;monsterTypes:number;setPieces:number;setsCompleted:number;
  petsOwned:number;jobChanged:boolean;awakened:boolean;talentPoints:number;charLevel:number;loginStreak:number;dailyDone:number;
- hardClear:boolean;abyssClear:boolean;timedClear:boolean;
+ hardClear:boolean;abyssClear:boolean;timedClear:boolean;elfKingdomClears:number;
 }
 
 export const ACHIEVEMENTS:readonly AchievementDef[]=[
@@ -62,7 +62,10 @@ export const ACHIEVEMENTS:readonly AchievementDef[]=[
  {id:'login-7',category:'challenge',name:'不眠者',desc:'連續登入 7 天',rewardGold:50,title:'不眠者',check:s=>s.loginStreak>=7},
  {id:'daily-3',category:'challenge',name:'一日三事',desc:'同一天完成 3 個每日目標',rewardGold:20,check:s=>s.dailyDone>=3},
  {id:'timed-clear',category:'challenge',name:'疾風挑戰者',desc:'通關一次限時挑戰詞綴副本',rewardGold:40,title:'疾風挑戰者',check:s=>s.timedClear},
- {id:'clear-fast',category:'challenge',name:'速通者',desc:'120 秒內通關一次副本',rewardGold:40,check:s=>s.bestTime>0&&s.bestTime<=120},
+ // 速通者改為 16 分鐘內通關：限時副本制下一局至少 15 分鐘，舊的 120 秒已不可能達成。
+ {id:'clear-fast',category:'challenge',name:'速通者',desc:'16 分鐘內通關一次副本',rewardGold:40,check:s=>s.bestTime>0&&s.bestTime<=960},
+ // 小精靈彩蛋：擊殺精靈國度大 BOSS，稱號「精靈獵手」（收藏外觀造型另由衣櫃發放）。
+ {id:'elf-hunter',category:'collection',name:'精靈獵手',desc:'擊殺精靈國度的大 BOSS',rewardGold:60,title:'精靈獵手',check:s=>s.elfKingdomClears>=1},
 ];
 const byId=new Map(ACHIEVEMENTS.map(a=>[a.id,a]));
 export function achievementById(id:string){return byId.get(id);}
@@ -83,7 +86,7 @@ export function dailyGoalsFor(date:string):DailyGoalDef[]{const day=Math.floor(D
 
 export function todayString(now:number):string{const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(date:string,days:number):string{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
-export function freshAchievements(now=Date.now()):AchievementState{const today=todayString(now);return {kills:0,eliteKills:0,bossKills:0,chests:0,maxRunLevel:0,bestDps:0,bestKills:0,bestTime:0,monsterKills:{},unlocked:{},titles:[],daily:{date:today,progress:{},claimed:{}},history:[],loginStreak:1,lastLoginDate:today};}
+export function freshAchievements(now=Date.now()):AchievementState{const today=todayString(now);return {kills:0,eliteKills:0,bossKills:0,chests:0,maxRunLevel:0,bestDps:0,bestKills:0,bestTime:0,monsterKills:{},unlocked:{},titles:[],daily:{date:today,progress:{},claimed:{}},history:[],loginStreak:1,lastLoginDate:today,elfKingdomClears:0};}
 // 讀取時以預設值補齊缺失欄位（舊存檔／舊版成就狀態皆可安全讀取）。
 export function achievements(p:Profile):AchievementState{return p.achievements?{...freshAchievements(),...p.achievements}:freshAchievements();}
 function ensureDaily(a:AchievementState,now:number):AchievementState{const today=todayString(now);return a.daily.date===today?a:{...a,daily:{date:today,progress:{},claimed:{}}};}
@@ -109,6 +112,7 @@ export function progressStats(p:Profile):ProgressStats{
   dailyDone:todayGoals.filter(d=>(a.daily.progress[d.id]??0)>=d.goal).length,
   hardClear:keys.some(k=>k.endsWith(':hard')),abyssClear:keys.some(k=>k.endsWith(':abyss')),
   timedClear:a.history.some(h=>h.outcome==='clear'&&h.affix==='timed'),
+  elfKingdomClears:a.elfKingdomClears??0,
  };
 }
 // 進度文字：可量化的成就顯示「目前／目標」，布林型只顯示狀態。
@@ -121,7 +125,7 @@ export function progressText(def:AchievementDef,s:ProgressStats):string{
   'chest-10':[s.chests,10],'clear-1':[s.clears,1],'clear-all':[s.distinctDungeons,5],
   'runlevel-10':[s.maxRunLevel,10],'runlevel-20':[s.maxRunLevel,20],
   'login-3':[s.loginStreak,3],'login-7':[s.loginStreak,7],'daily-3':[s.dailyDone,3],
-  'clear-fast':[s.bestTime>0?s.bestTime:0,120],
+  'clear-fast':[s.bestTime>0?s.bestTime:0,960],'elf-hunter':[s.elfKingdomClears,1],
  };
  const v=m[def.id];return v?Math.min(v[0],v[1])+'/'+v[1]:def.check(s)?'已達成':'進行中';
 }
@@ -161,6 +165,12 @@ export function trackChest(p:Profile,now=Date.now()):Profile{
  const r=bumpDaily(a,'chest',1,false,now);a=r.state;
  const q=grantDailyGold({...p,achievements:a},r.completed);
  return checkAchievements(q,now).profile;
+}
+
+// 精靈國度通關計數：擊殺特殊大 BOSS 時呼叫，評估「精靈獵手」成就與稱號。
+export function trackElfKingdom(p:Profile,now=Date.now()):Profile{
+ const a=ensureDaily(achievements(p),now);
+ return checkAchievements({...p,achievements:{...a,elfKingdomClears:(a.elfKingdomClears??0)+1}},now).profile;
 }
 
 // 副本結算時折入：最佳紀錄、最高副本等級、戰鬥歷史、每日通關進度，再評估成就。
@@ -215,7 +225,7 @@ const int=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const isDate=(s:unknown)=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T00:00:00Z'));
 export function validAchievements(v:unknown):boolean{
  if(!v||typeof v!=='object'||Array.isArray(v))return false;const a=v as AchievementState;
- if(!int(a.kills)||!int(a.eliteKills)||!int(a.bossKills)||!int(a.chests)||!int(a.maxRunLevel)||!int(a.bestDps)||!int(a.bestKills)||!int(a.bestTime))return false;
+ if(!int(a.kills)||!int(a.eliteKills)||!int(a.bossKills)||!int(a.chests)||!int(a.maxRunLevel)||!int(a.bestDps)||!int(a.bestKills)||!int(a.bestTime)||(a.elfKingdomClears!==undefined&&!int(a.elfKingdomClears)))return false;
  if(!a.monsterKills||typeof a.monsterKills!=='object'||Array.isArray(a.monsterKills)||Object.entries(a.monsterKills).some(([k,n])=>!/^[0-6]$/.test(k)||!int(n)))return false;
  if(!a.unlocked||typeof a.unlocked!=='object'||Array.isArray(a.unlocked)||Object.entries(a.unlocked).some(([k,n])=>!byId.has(k)||!int(n)))return false;
  if(!Array.isArray(a.titles)||a.titles.some(t=>typeof t!=='string'||!ALL_TITLES.includes(t))||new Set(a.titles).size!==a.titles.length)return false;
