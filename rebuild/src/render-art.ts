@@ -1,5 +1,5 @@
 import {mounted,AnimationState,poseRig} from './rig';
-import {headAnchorFromBottom} from './appearance-overlay';import type {Layer} from './art';
+import type {Layer} from './art';
 import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
@@ -64,10 +64,7 @@ export class ArtRenderer{
   this.loadingBodies.add(body);
   void this.queue(this.clipPaths(body,['s'])).then(()=>this.queue(this.clipPaths(body))).then(()=>{this.loadingBodies.delete(body);this.loadedBodies.add(body);});
  }
- private head:{x:number;y:number;headW:number;direction:Direction}|null=null;
- /** 上一幀實際繪製的頭部錨點（外觀圖層對位用，含動作縮放/起伏/擠壓）。 */
- headAnchor(){return this.head;}
- hide(){this.head=null;for(const s of this.sprites)s.setVisible(false);this.shadow?.setVisible(false);}
+ hide(){for(const s of this.sprites)s.setVisible(false);this.shadow?.setVisible(false);}
  monsterPath(key:string):string|null{const p=this.manifest?.monsters?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  townPath(key:string):string|null{const p=this.manifest?.effects?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  private dungeonPath(id:string){return this.manifest?.effects?.['dungeon-'+id]??('assets/dungeons/'+id+'.jpg');}
@@ -130,6 +127,5 @@ export class ArtRenderer{
   // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
   // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc).setFlipX(false)
-   .setPosition(px,py).setRotation(f.angle+this.upright).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint(0xffffff).setVisible(true);
-  if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,1,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
+   .setPosition(px,py).setRotation(f.angle+this.upright).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint(0xffffff).setVisible(true);});return true;}
 }
