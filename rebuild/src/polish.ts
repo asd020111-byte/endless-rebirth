@@ -246,6 +246,65 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
   }
 }
 
+/** 怪物影子（非小精靈怪）：程式剪影與正式美術共用。 */
+export function drawMonsterShadow(g: G, e: Enemy): void {
+  if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
+  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
+  g.fillStyle(0x000000, 0.3);
+  g.fillEllipse(e.x, e.y + 9 * s, 18 * s, 5 * s);
+}
+
+/** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */
+export function drawMonsterOverlays(g: G, e: Enemy, time: number): void {
+  if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
+  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
+  const x = e.x;
+  const y = e.y;
+  if (e.elite) {
+    g.lineStyle(2, 0xffd700, 0.9);
+    g.strokeCircle(x, y, 24 * s);
+  }
+  if (e.boss && (e.phase ?? 0) === 2) {
+    const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
+    g.lineStyle(2, 0xff8a3d, pulse2);
+    g.strokeCircle(x, y, 34 * s);
+  }
+  if (e.boss) {
+    const pulse = 0.3 + 0.15 * Math.sin(time * 4);
+    g.lineStyle(2, 0xff5a4a, pulse);
+    g.strokeCircle(x, y, 28 * s);
+    g.fillStyle(0xf4d06f, 1);
+    g.fillTriangle(x - 9 * s, y - 12 * s, x - 5 * s, y - 21 * s, x - 1 * s, y - 12 * s);
+    g.fillTriangle(x - 1 * s, y - 12 * s, x + 3 * s, y - 22 * s, x + 7 * s, y - 12 * s);
+    g.fillTriangle(x + 7 * s, y - 12 * s, x + 11 * s, y - 20 * s, x + 13 * s, y - 12 * s);
+  }
+  // Status overlays.
+  if ((e.burn ?? 0) > 0) {
+    g.fillStyle(0xff8a3d, 0.9);
+    for (let i = 0; i < 3; i++) g.fillCircle(x - 6 * s + i * 6 * s, y - 14 * s - Math.abs(Math.sin(time * 7 + i)) * 3, 1.8 * s);
+  }
+  if ((e.poison ?? 0) > 0) {
+    g.lineStyle(1.5, 0x7ee06b, 0.8);
+    g.strokeCircle(x, y, 13 * s);
+  }
+  if ((e.wet ?? 0) > 0) {
+    g.lineStyle(1.5, 0x5aa9e6, 0.6);
+    g.strokeCircle(x, y, 16 * s);
+  }
+  if ((e.slow ?? 0) > 0) {
+    g.lineStyle(1.5, 0xaaccee, 0.7);
+    g.strokeCircle(x, y + 2 * s, 12 * s);
+  }
+  if ((e.mark ?? 0) > 0) {
+    g.lineStyle(2, 0xf4d06f, 0.9);
+    g.strokeCircle(x, y, 15 * s);
+    g.lineBetween(x - 19 * s, y, x - 15 * s, y);
+    g.lineBetween(x + 15 * s, y, x + 19 * s, y);
+    g.lineBetween(x, y - 19 * s, x, y - 15 * s);
+    g.lineBetween(x, y + 15 * s, x, y + 19 * s);
+  }
+}
+
 /** Draw one monster by type: 0 slime, 1 bat, 2 skeleton. Boss gets crown + aura. */
 export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void {
   // 小精靈／精靈國度怪：背大袋子的小精靈（彩色依 elfColor），其餘覆蓋層（精英圈／BOSS 皇冠）照常。
@@ -273,9 +332,7 @@ export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void 
   const x = e.x;
   const y = e.y;
   const type = e.type ?? 0;
-  // Shadow.
-  g.fillStyle(0x000000, 0.3);
-  g.fillEllipse(x, y + 9 * s, 18 * s, 5 * s);
+  drawMonsterShadow(g, e);
   if (type === 0) {
     const wob = 1 + Math.sin(time * 6 + x * 0.1) * 0.07;
     g.fillStyle(flash ? 0xffffff : 0x7ec850, 1);
@@ -367,49 +424,7 @@ export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void 
     g.fillCircle(x - 3 * s, y - 7 * s, 2 * s);
     g.fillCircle(x + 3 * s, y - 7 * s, 2 * s);
   }
-  if (e.elite) {
-    g.lineStyle(2, 0xffd700, 0.9);
-    g.strokeCircle(x, y, 24 * s);
-  }
-  if (e.boss && (e.phase ?? 0) === 2) {
-    const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
-    g.lineStyle(2, 0xff8a3d, pulse2);
-    g.strokeCircle(x, y, 34 * s);
-  }
-  if (e.boss) {
-    const pulse = 0.3 + 0.15 * Math.sin(time * 4);
-    g.lineStyle(2, 0xff5a4a, pulse);
-    g.strokeCircle(x, y, 28 * s);
-    g.fillStyle(0xf4d06f, 1);
-    g.fillTriangle(x - 9 * s, y - 12 * s, x - 5 * s, y - 21 * s, x - 1 * s, y - 12 * s);
-    g.fillTriangle(x - 1 * s, y - 12 * s, x + 3 * s, y - 22 * s, x + 7 * s, y - 12 * s);
-    g.fillTriangle(x + 7 * s, y - 12 * s, x + 11 * s, y - 20 * s, x + 13 * s, y - 12 * s);
-  }
-  // Status overlays.
-  if ((e.burn ?? 0) > 0) {
-    g.fillStyle(0xff8a3d, 0.9);
-    for (let i = 0; i < 3; i++) g.fillCircle(x - 6 * s + i * 6 * s, y - 14 * s - Math.abs(Math.sin(time * 7 + i)) * 3, 1.8 * s);
-  }
-  if ((e.poison ?? 0) > 0) {
-    g.lineStyle(1.5, 0x7ee06b, 0.8);
-    g.strokeCircle(x, y, 13 * s);
-  }
-  if ((e.wet ?? 0) > 0) {
-    g.lineStyle(1.5, 0x5aa9e6, 0.6);
-    g.strokeCircle(x, y, 16 * s);
-  }
-  if ((e.slow ?? 0) > 0) {
-    g.lineStyle(1.5, 0xaaccee, 0.7);
-    g.strokeCircle(x, y + 2 * s, 12 * s);
-  }
-  if ((e.mark ?? 0) > 0) {
-    g.lineStyle(2, 0xf4d06f, 0.9);
-    g.strokeCircle(x, y, 15 * s);
-    g.lineBetween(x - 19 * s, y, x - 15 * s, y);
-    g.lineBetween(x + 15 * s, y, x + 19 * s, y);
-    g.lineBetween(x, y - 19 * s, x, y - 15 * s);
-    g.lineBetween(x, y + 15 * s, x, y + 19 * s);
-  }
+  drawMonsterOverlays(g, e, time);
   }
 }
 
