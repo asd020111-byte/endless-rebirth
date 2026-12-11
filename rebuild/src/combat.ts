@@ -110,8 +110,8 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  const accel=1-Math.exp(-dt*9);
  b.vel.x+=(tv.x-b.vel.x)*accel;b.vel.y+=(tv.y-b.vel.y)*accel;
  if(Math.hypot(tv.x,tv.y)<1&&Math.hypot(b.vel.x,b.vel.y)<4)b.vel={x:0,y:0};
- b.player.x=Math.max(12,Math.min(788,b.player.x+b.vel.x*dt));
- b.player.y=Math.max(12,Math.min(588,b.player.y+b.vel.y*dt));
+ b.player.x=Math.max(ARENA.x0+12,Math.min(ARENA.x0+ARENA.w-12,b.player.x+b.vel.x*dt));
+ b.player.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,b.player.y+b.vel.y*dt));
  p=partyTick(p,b,dt);
  for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);
   // 擊退改速度衰減滑動，不再瞬間瞬移 7-12px（隨機跳動感來源之一）。
