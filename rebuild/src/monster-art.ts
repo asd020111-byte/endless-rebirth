@@ -4,7 +4,7 @@ import type {ArtRenderer} from './render-art';
 import type {Enemy} from './combat';
 
 // 怪物正式美術（2026-12-11）：7 種小怪＋森王 BOSS，8 方向靜態圖，
-// manifest.monsters 的 key 為 `<id>/<direction>`，圖為 256x256、腳底錨點 (128,250)。
+// manifest.monsters 的 key 為 `<id>/<direction>`，圖為 160x160、腳底錨點 (80,156)。
 // 小精靈／精靈國度怪（elf / elfColor / kingdomBoss）不走此管線，維持程式繪製。
 export const MONSTER_IDS = ['slime', 'bat', 'skeleton', 'archer', 'charger', 'summoner', 'splitter'] as const;
 export type MonsterId = (typeof MONSTER_IDS)[number];
@@ -19,9 +19,9 @@ export function monsterKey(e: Enemy): string | null {
 
 // 顯示倍率：PNG 內人物高約 180px（BOSS 240px）；世界座標下小怪約 55px 高、BOSS 約 120px。
 export function monsterScale(e: Enemy): number {
-  if (e.boss) return 0.5;
-  if (e.elite) return 0.37;
-  return 0.32;
+  if (e.boss) return 0.8;
+  if (e.elite) return 0.592;
+  return 0.512;
 }
 
 export class MonsterRenderer {

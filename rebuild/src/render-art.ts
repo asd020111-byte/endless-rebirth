@@ -3,47 +3,84 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- // R1：正式美術路徑的玩家腳影（半透明橢圓，沿用程式剪影 drawChibi 的做法）。
  private shadow?:Phaser.GameObjects.Ellipse;
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
- async init(body:'male'|'female'='male'){try{const res=await fetch(import.meta.env.BASE_URL+'assets/manifest.json');if(!res.ok)throw Error('manifest unavailable');const m=await res.json() as Manifest;validate(m);this.manifest=m;
-  // R2 載入優化：只預載當前性別角色圖（原男+女 576 張全載，主城/戰鬥載入卡頓來源之一），
-  // 另一性別切換角色時才 lazy load（ensureBody）。
+ private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
+ /** 載入進度（0..1）：只計必要素材（當前地面＋南向 idle/walk），背景素材不擋玩家。 */
+ progress=0;essentialReady=false;
+ private queue(paths:string[],essential=false):Promise<void>{
+  const todo=[...new Set(paths)].filter(p=>!this.scene.textures.exists(p)&&!this.queued.has(p));
+  if(essential){this.essentialTotal+=todo.length;for(const p of todo)this.essentialPending.add(p);this.progress=this.essentialTotal?this.essentialDone/this.essentialTotal:1;
+   const onFile=(key:string)=>{if(this.essentialPending.delete(key)){this.essentialDone++;this.progress=Math.min(1,this.essentialDone/Math.max(1,this.essentialTotal));}};
+   this.scene.load.on('filecomplete',onFile);this.scene.load.once('complete',()=>this.scene.load.off('filecomplete',onFile));}
+  if(!todo.length){if(essential)this.checkEssential();return Promise.resolve();}
+  for(const p of todo)this.queued.add(p);
+  return new Promise<void>(resolve=>{
+   const done=()=>{for(const p of todo)this.queued.delete(p);if(essential){for(const p of todo)if(this.essentialPending.delete(p))this.essentialDone++;this.progress=this.essentialTotal?Math.min(1,this.essentialDone/this.essentialTotal):1;this.checkEssential();}resolve();};
+   // Phaser loader 在載入中加入的檔案會併入同一批，complete 時整批都完成；
+   // 因此重疊批次（init／副本圖／切換性別）不會提早誤報完成。
+   this.scene.load.once('complete',done);
+   this.scene.load.once('loaderror',()=>{/* 單檔失敗仍等 complete，fallback 畫面接手 */});
+   for(const path of todo)this.scene.load.image(path,import.meta.env.BASE_URL+path);
+   this.scene.load.start();
+  });
+ }
+ private checkEssential(){if(this.manifestReady&&this.essentialDone>=this.essentialTotal){this.essentialReady=true;this.progress=1;}}
+ private clipPaths(body:'male'|'female',dirs?:Direction[]):string[]{
   const paths=new Set<string>();
-  for(const c of m.clips)if(c.body===body)for(const f of c.frames)for(const v of ordered(f))paths.add(v.path);
-  for(const path of [...Object.values(m.monsters??{}),...Object.values(m.effects??{})])if(/^assets\/[a-zA-Z0-9_/-]+\.png$/.test(path)&&!ArtRenderer.isDungeonGround(path))paths.add(path);
-  this.loadedBodies.add(body);
-  if(paths.size){await new Promise<void>(resolve=>{this.scene.load.once('complete',()=>resolve());for(const path of paths)if(!this.scene.textures.exists(path))this.scene.load.image(path,import.meta.env.BASE_URL+path);this.scene.load.start();});}
- }catch(e){console.warn('Art unavailable',e);}}
+  for(const c of this.manifest?.clips??[])if(c.body===body&&(!dirs||dirs.includes(c.direction)))for(const f of c.frames)for(const v of ordered(f))paths.add(v.path);
+  return [...paths];
+ }
+ /**
+  * 分段載入：先載「看得見的必要素材」（恢復副本局＝該副本手繪地面＋南向
+  * idle/walk＋怪物南向；主城＝主城地面＋南向），完成即標記 essentialReady，
+  * 其餘方向／怪物／另一張地面背景續載，draw() 逐幀檢查貼圖、載好自動切換
+  * 正式圖，不需要重繪觸發。舊版一次載 23MB 且無進度提示，玩家以為卡住。
+  */
+ async init(body:'male'|'female'='male',dungeonId:string|null=null){
+  // 副本圖不等 manifest，先排入佇列（路徑固定），與 manifest 抓取平行。
+  const earlyDungeon=dungeonId?this.dungeonGround(dungeonId,()=>{},true):null;
+  try{const res=await fetch(import.meta.env.BASE_URL+'assets/manifest.json');if(!res.ok)throw Error('manifest unavailable');const m=await res.json() as Manifest;validate(m);this.manifest=m;this.manifestReady=true;
+   const essential:string[]=[...this.clipPaths(body,['s'])];
+   if(dungeonId){
+    if(!earlyDungeon)essential.push(this.dungeonPath(dungeonId));
+    for(const [k,p] of Object.entries(m.monsters??{}))if(k.endsWith('/s'))essential.push(p);
+   }else if(m.effects?.['town-ground'])essential.push(m.effects['town-ground']);
+   this.loadedBodies.add(body);
+   await this.queue(essential,true);
+   this.checkEssential();
+   // 背景續載：其餘方向、怪物、主城圖（副本圖維持 lazy，進副本才載）。
+   const background=[...this.clipPaths(body),
+    ...Object.values(m.monsters??{}),
+    ...Object.entries(m.effects??{}).filter(([k])=>!k.startsWith('dungeon-')&&k!=='town-map').map(([,p])=>p)]
+    .filter(p=>/^assets\/[a-zA-Z0-9_/-]+\.(png|jpg)$/.test(p));
+   void this.queue(background);
+  }catch(e){console.warn('Art unavailable',e);this.essentialReady=true;this.progress=1;}
+ }
  private ensureBody(body:'male'|'female'){
   if(!this.manifest||this.loadedBodies.has(body)||this.loadingBodies.has(body))return;
-  this.loadingBodies.add(body);const paths=new Set<string>();
-  for(const c of this.manifest.clips)if(c.body===body)for(const f of c.frames)for(const v of ordered(f))paths.add(v.path);
-  this.scene.load.once('complete',()=>{this.loadingBodies.delete(body);this.loadedBodies.add(body);});
-  for(const path of paths)if(!this.scene.textures.exists(path))this.scene.load.image(path,import.meta.env.BASE_URL+path);
-  this.scene.load.start();
+  this.loadingBodies.add(body);
+  void this.queue(this.clipPaths(body,['s'])).then(()=>this.queue(this.clipPaths(body))).then(()=>{this.loadingBodies.delete(body);this.loadedBodies.add(body);});
  }
  hide(){for(const s of this.sprites)s.setVisible(false);this.shadow?.setVisible(false);}
- // 怪物正式美術：manifest.monsters 的 key（如 slime/s），已載入貼圖時回傳路徑，否則 null。
  monsterPath(key:string):string|null{const p=this.manifest?.monsters?.[key];return p&&this.scene.textures.exists(p)?p:null;}
- // 主城手繪地圖：manifest.effects 的 town-ground／town-map，已載入貼圖時回傳路徑，否則 null（呼叫端 fallback 既有畫面）。
  townPath(key:string):string|null{const p=this.manifest?.effects?.[key];return p&&this.scene.textures.exists(p)?p:null;}
- // R2：副本手繪地面不預載（5 張大圖會拖慢主城），進副本才 lazy load 當前一張。
+ private dungeonPath(id:string){return this.manifest?.effects?.['dungeon-'+id]??('assets/dungeons/'+id+'.jpg');}
  private dungeonLoading=new Set<string>();
- dungeonGround(id:string,onReady:()=>void):string|null{
-  const key='dungeon-'+id;const path=this.manifest?.effects?.[key]??('assets/dungeons/'+id+'.png');
+ dungeonGround(id:string,onReady:()=>void,essential=false):string|null{
+  const path=this.dungeonPath(id);
   if(this.scene.textures.exists(path))return path;
   if(!this.dungeonLoading.has(path)){this.dungeonLoading.add(path);
-   this.scene.load.once('complete',()=>{this.dungeonLoading.delete(path);onReady();});
-   this.scene.load.image(path,import.meta.env.BASE_URL+path);this.scene.load.start();}
+   void this.queue([path],essential).then(()=>{this.dungeonLoading.delete(path);onReady();});}
   return null;
  }
- // init 只預載主城地面，副本地面排除（lazy load，見 dungeonGround）。
- private static isDungeonGround(path:string){return path.startsWith('assets/dungeons/');}
+ /** 當前性別南向 idle 正式圖是否已可顯示（載入提示判定用）。 */
+ characterReady(body:'male'|'female'):boolean{
+  const clip=selectClip(this.manifest,body,'s','idle',false);if(!clip)return false;
+  return Object.values(frameAt(clip,0)).every(f=>this.scene.textures.exists(f.path));
+ }
  draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);const dx=x-this.last.x,dy=y-this.last.y;this.last={x,y};this.facing=fixedFacing??direction(dx,dy,this.facing);const moving=Math.hypot(dx,dy)>.1;const want=override??(moving?'walk':'idle');const clip=selectClip(this.manifest,body,this.facing,want,moving);this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const parts={...frameAt(clip,time)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===this.facing&&g.action===action&&g.layer===(item.layer??item.slot));if(g)parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
- // R1：腳影跟著角色走（腳底正下方，略低於腳底深度）；深度改為腳底 Y 排序，
- // 取代寫死的 setDepth(1)，走到房子／樹後方時前景層才能遮住角色。
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,22,7,0x000000,0.3);
  this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));s.setTexture(f.path).setOrigin(.5,1).setScale(f.scale??1).setPosition(x+f.x,y+f.y).setRotation(f.angle).setDepth(y*0.01+ i*.01).setVisible(true);});return true;}

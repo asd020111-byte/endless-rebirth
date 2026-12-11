@@ -7,7 +7,7 @@ import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {pause,resume,finish,profile,type Profile} from './domain';
 import {difficulties,affixes,rollAffix,type Difficulty} from './content';
-import {freshBattle,step,clampToArena,type Enemy,type Drop,type Battle,type HitFx} from './combat';
+import {freshBattle,step,clampToArena,clampBattleDrops,type Enemy,type Drop,type Battle,type HitFx} from './combat';
 import {VirtualJoystick,resolveInput,classifyGesture,holdVector,arrived,type Vec} from './movement';
 import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,type Snapshot} from './persistence';
 import {REBUILD_KEY,previewMigration} from './save';
@@ -35,7 +35,7 @@ class Arena extends Phaser.Scene {
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
  private townPos={x:400,y:382};private townTarget:{x:number;y:number}|null=null;
  private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];
- private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
+ private loadingEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
  private showNotice(text:string){const cam=this.cameras.main;const t=this.add.text(cam.width/2,70,text,{fontSize:'18px',color:'#ffe08a',backgroundColor:'#1a2436',padding:{x:10,y:6}}).setOrigin(0.5,0).setDepth(7).setScrollFactor(0);const scale=Math.min(1,(cam.width-16)/t.width);if(scale<1)t.setScale(scale);this.notices.push(t);this.tweens.add({targets:t,alpha:0,duration:2500,onComplete:()=>{t.destroy();this.notices=this.notices.filter(v=>v!==t);}});}
  // 階段 C：成就／每日目標新解鎖時彈跳提示（金幣已自動發放）。
@@ -58,7 +58,8 @@ class Arena extends Phaser.Scene {
  creationForm(box,opts=>{try{const p=createCharacter(profile(),opts);persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();}catch(e){alert(String(e));}});
  }
  private startSession(){
- this.characterArt=new ArtRenderer(this);let initBody:'male'|'female'='male';try{initBody=JSON.parse(localStorage.getItem(REBUILD_KEY)??'null')?.profile?.body==='female'?'female':'male';}catch{}void this.characterArt.init(initBody);this.monsterArt=new MonsterRenderer(this,this.characterArt);this.art=this.add.graphics().setDepth(0.4);this.monsterOverlay=this.add.graphics().setDepth(6.5);this.hud=this.add.text(12,12,'',{fontSize:'15px',color:'#fff'}).setDepth(2);
+ this.characterArt=new ArtRenderer(this);let initBody:'male'|'female'='male';let initDungeon:string|null=null;try{const saved=JSON.parse(localStorage.getItem(REBUILD_KEY)??'null');initBody=saved?.profile?.body==='female'?'female':'male';if(saved?.profile?.run)initDungeon=saved.battle?.dungeonId??saved.profile.run.dungeon??'forest';}catch{}void this.characterArt.init(initBody,initDungeon);
+ const loading=document.createElement('div');loading.id='asset-loading';loading.dataset.ready='false';loading.textContent='素材載入中… 0%';document.body.append(loading);this.loadingEl=loading;this.monsterArt=new MonsterRenderer(this,this.characterArt);this.art=this.add.graphics().setDepth(0.4);this.monsterOverlay=this.add.graphics().setDepth(6.5);this.hud=this.add.text(12,12,'',{fontSize:'15px',color:'#fff'}).setDepth(2);
  let hasLegacy=false;try{hasLegacy=previewMigration(localStorage)!==null;}catch{hasLegacy=false;}
  if(localStorage.getItem(REBUILD_KEY)===null&&!hasLegacy){this.showCreation();return;}
  this.beginSession();
@@ -125,10 +126,10 @@ class Arena extends Phaser.Scene {
  // 路燈柱建獨立 Frame（不動共用 Frame，避免 setCrop 互相污染），放在對應
  // 位置、深度＝該屋頂南緣；玩家走到房子北側時被屋頂遮住，走到南側（門口
  // 互動位置在屋頂南緣之外）時蓋過屋頂。裁圖與底圖像素完全對齊，沒遮到
- // 玩家時看不出多了一層。座標是依新版 ground.png 實測（世界座標＝圖片÷2）。
+ // 玩家時看不出多了一層。座標依主城地面圖實測（世界座標 800×600，裁圖依圖片實際寬度換算）。
  private buildTownForeground(tg:string){
   const tex=this.textures.get(tg);if(!tex)return;
-  const zone=(key:string,x0:number,y0:number,x1:number,y1:number,depthY:number)=>{if(!tex.has(key))tex.add(key,0,Math.round(x0*2),Math.round(y0*2),Math.round((x1-x0)*2),Math.round((y1-y0)*2));const img=this.add.image(x0,y0,tg,key).setOrigin(0,0);img.setDisplaySize(x1-x0,y1-y0);img.setDepth(depthY*0.01);this.townForeground.push(img);};
+  const factor=(tex.getSourceImage() as HTMLImageElement).width/800;const zone=(key:string,x0:number,y0:number,x1:number,y1:number,depthY:number)=>{if(!tex.has(key))tex.add(key,0,Math.round(x0*factor),Math.round(y0*factor),Math.round((x1-x0)*factor),Math.round((y1-y0)*factor));const img=this.add.image(x0,y0,tg,key).setOrigin(0,0);img.setDisplaySize(x1-x0,y1-y0);img.setDepth(depthY*0.01);this.townForeground.push(img);};
   zone('town-fg-shop',367,0,522,67,67); // 商店屋頂
   zone('town-fg-inn',145,165,272,200,200); // 旅館屋頂上半部
   zone('town-fg-smith',570,150,715,185,185); // 鐵匠鋪屋頂上半部
@@ -151,7 +152,7 @@ class Arena extends Phaser.Scene {
    if(!this.dungeonGround)this.dungeonGround=this.add.image(400,300,groundPath).setDisplaySize(800,600).setDepth(-1);
    else if(this.dungeonGroundId!==dungeonId)this.dungeonGround.setTexture(groundPath).setDisplaySize(800,600);
    this.dungeonGroundId=dungeonId;this.dungeonGround.setVisible(true);
-   g.lineStyle(3,0xffffff,.22);g.strokeRect(24,24,752,552);
+   g.lineStyle(3,0xffffff,.22);g.strokeRect(56,124,688,376);
   }else{
    this.dungeonGround?.setVisible(false);
    const vw=this.cameras.main.worldView;drawGroundView(g,vw.x,vw.y,vw.width,vw.height,dungeonId);
@@ -234,6 +235,11 @@ class Arena extends Phaser.Scene {
   }
   if(beforeStep!==this.state.profile)this.showUnlocks(beforeStep,this.state.profile);
   const b=this.state.battle,p=this.state.profile,r=p.run;const cam=this.cameras.main;
+  if(r)clampBattleDrops(b);
+  // 載入提示：必要素材（地面＋正式角色）未就緒時顯示進度，就緒自動隱藏並標記 ready。
+  const groundReady=!r||!!this.dungeonGround?.visible;
+  const assetsReady=this.characterArt.essentialReady&&this.characterArt.characterReady(p.body??'male')&&groundReady;
+  if(this.loadingEl){const pct=Math.round(this.characterArt.progress*100);this.setDomText('assetLoading',this.loadingEl,assetsReady?'素材已就緒':'素材載入中… '+pct+'%');const ready=String(assetsReady);if(this.loadingEl.dataset.ready!==ready)this.loadingEl.dataset.ready=ready;if(this.loadingEl.hidden!==assetsReady)this.loadingEl.hidden=assetsReady;}
   // 相機平滑跟隨（lerp），避免每幀硬切造成卡頓感；主城放大 1.15 倍滿版。
   const targetPos=r?b.player:this.townPos;
   const v=cameraView(cam.width,cam.height,targetPos.x,targetPos.y);
@@ -255,7 +261,7 @@ class Arena extends Phaser.Scene {
   const labels=pending(p)?choices(p).map(s=>s.name):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
-  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto);
+  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');
   else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,this.auto);
   if(this.hud.visible)this.hud.setVisible(false);
   this.art.clear();this.monsterOverlay.clear();

@@ -132,8 +132,9 @@ export function drawGround(g: G, w = 800, h = 600): void {
  * drawDecor / groundDecorations) stay tested for a future GPU-friendly pass.
  * On real GPU hardware both would be trivial, but we ship what we measured.
  */
-// R2：每副本主題色（手繪地面圖載入前／缺圖時的程序 fallback，
-// 不再是深綠平色；正式地面為 public/assets/dungeons/<id>.png）。
+// R2：每副本主題色（手繪地面圖載入前／缺圖時的程序 fallback；
+// 正式地面為 public/assets/dungeons/<id>.jpg）。fallback 要有草地／土路
+// 質感，不能是滿版大橢圓（實玩回饋：看起來像卡住的測試圖）。
 export const DUNGEON_THEMES: Record<string,{base:number;patch:number;path:number;accent:number}> = {
   forest:{base:0x3d6b3a,patch:0x4d7f45,path:0x9a7d55,accent:0x6aa878},
   mist:{base:0x44584c,patch:0x556b58,path:0x8a8f7a,accent:0x9db8a4},
@@ -145,19 +146,25 @@ export function dungeonTheme(id?:string){return DUNGEON_THEMES[id??'forest']??DU
 export function drawGroundView(g: G, x: number, y: number, w: number, h: number, dungeonId?: string): void {
   const t=dungeonTheme(dungeonId);
   g.fillStyle(t.base,1);g.fillRect(0,0,800,600);
-  // 視野內色塊與裝飾（決定性 hash，數量受限避免每幀過重）。
-  const cell=80;
+  // 中央十字土路（與手繪地面構圖一致，載入前後不跳版）。
+  g.fillStyle(t.path,.5);g.fillRect(0,268,800,64);g.fillRect(368,0,64,600);
+  g.fillStyle(t.path,.35);g.fillEllipse(400,300,220,150);
+  // 草叢／碎石／小花：決定性 hash 的小筆觸，數量受限避免每幀過重。
+  const cell=40;
   const x0=Math.max(0,Math.floor(x/cell)*cell),y0=Math.max(0,Math.floor(y/cell)*cell);
   for(let cx=x0;cx<Math.min(800,x+w+cell);cx+=cell)for(let cy=y0;cy<Math.min(600,y+h+cell);cy+=cell){
     const r=hash2(cx,cy);
-    g.fillStyle(r<.5?t.patch:t.path,r<.5?.55:.28);
-    g.fillEllipse(cx+cell/2+(r-.5)*30,cy+cell/2+(hash2(cy,cx)-.5)*30,cell*(.7+r*.5),cell*.45);
-    if(r<.4){g.fillStyle(t.accent,.8);for(let i=0;i<3;i++)g.fillCircle(cx+12+hash2(cx+i,cy)*56,cy+14+hash2(cx,cy+i)*52,2.5);}
+    g.fillStyle(t.patch,.35);g.fillEllipse(cx+cell/2+(r-.5)*16,cy+cell/2+(hash2(cy,cx)-.5)*16,cell*.9,cell*.4);
+    for(let i=0;i<4;i++){
+      const px=cx+6+hash2(cx+i*7,cy)*28,py=cy+8+hash2(cx,cy+i*7)*26;
+      g.lineStyle(2,t.accent,.75);g.lineBetween(px,py,px-2,py-6);g.lineBetween(px+3,py,px+4,py-7);
+    }
+    if(r<.25){g.fillStyle(0xffffff,.85);g.fillCircle(cx+10+r*40,cy+12+hash2(cy,cx)*20,2);g.fillStyle(0xf2d06b,.9);g.fillCircle(cx+10+r*40,cy+12+hash2(cy,cx)*20,1);}
+    if(r>.82){g.fillStyle(0x000000,.18);g.fillEllipse(cx+20,cy+28,18,7);g.fillStyle(t.accent,.5);g.fillCircle(cx+20,cy+22,8);}
   }
-  // 邊界：內縮亮框＋暗角，讓玩家看得出可走範圍（掉落不會生在框外）。
-  g.fillStyle(0x000000,.28);g.fillRect(0,0,800,22);g.fillRect(0,578,800,22);g.fillRect(0,0,22,600);g.fillRect(778,0,22,600);
-  g.lineStyle(3,t.accent,.75);g.strokeRect(24,24,752,552);
-  g.lineStyle(2,0xffffff,.18);g.strokeRect(28,28,744,544);
+  // HUD 安全區邊框：掉落只會生在框內。
+  g.lineStyle(3,t.accent,.75);g.strokeRect(56,124,688,376);
+  g.lineStyle(2,0xffffff,.18);g.strokeRect(60,128,680,368);
 }
 
 export type ChibiOpts = {

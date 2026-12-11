@@ -35,13 +35,13 @@ describe('town map art',()=>{
  it('manifest validates and lists town + dungeon ground effects',()=>{
   expect(validate(manifest).clips).toBe(32);
   expect(manifest.effects).toEqual({
-   'town-ground':'assets/town/ground.png',
-   'town-map':'assets/town/map.png',
-   'dungeon-forest':'assets/dungeons/forest.png',
-   'dungeon-mist':'assets/dungeons/mist.png',
-   'dungeon-ruins':'assets/dungeons/ruins.png',
-   'dungeon-ember':'assets/dungeons/ember.png',
-   'dungeon-abyss':'assets/dungeons/abyss.png',
+   'town-ground':'assets/town/ground.jpg',
+   'town-map':'assets/town/map.jpg',
+   'dungeon-forest':'assets/dungeons/forest.jpg',
+   'dungeon-mist':'assets/dungeons/mist.jpg',
+   'dungeon-ruins':'assets/dungeons/ruins.jpg',
+   'dungeon-ember':'assets/dungeons/ember.jpg',
+   'dungeon-abyss':'assets/dungeons/abyss.jpg',
   });
  });
  // R1：世界座標換算（小地圖 320×220 ↔ 世界 800×600）與互動判定。

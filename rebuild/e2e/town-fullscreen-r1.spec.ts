@@ -137,21 +137,21 @@ test('R1 world movement: click-to-move, keyboard to shop, occlusion behind inn r
   await expect.poll(async () => dotX(), {timeout: 10000}).toBeGreaterThan(before + 20);
   await expect.poll(async () => dotX(), {timeout: 10000}).toBeGreaterThan(205);
   // 方向鍵向西再向北，走到商店門口：玩家在商店前方完整可見，互動鍵出現。
-  await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(700);
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(1300);
-  await page.keyboard.up('ArrowUp');
   const hint = page.locator('#town-interact p');
   const interact = page.locator('#town-interact button');
-  await expect(hint).toHaveText('附近：商店', {timeout: 15000});
+  // 依小地圖位置輪詢停鍵（固定秒數在 FPS 變化時會過衝，素材壓縮後移動更順）。
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => dotX(), {timeout: 10000}).toBeLessThan(188);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowUp');
+  try { await expect(hint).toHaveText('附近：商店', {timeout: 15000}); }
+  finally { await page.keyboard.up('ArrowUp'); }
   await expect(interact).toBeEnabled();
   await page.screenshot({path: SHOTS + 'near-shop.png'});
   // 向左再向下，走到旅館屋頂東側後方：屋頂遮住玩家下半身（Y 排序遮擋），
   // 互動距離內仍可認出旅館，頭部露出屋頂邊緣。
   await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(800);
+  await expect.poll(async () => dotX(), {timeout: 10000}).toBeLessThan(105);
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(300);

@@ -28,7 +28,7 @@ function townMapImage(onReady:()=>void):HTMLImageElement|null{
  try{
   const img=new Image();mapImg=img;
   img.onload=()=>{onReady();};img.onerror=()=>{mapImgFailed=true;mapImg=null;};
-  img.src=(import.meta.env.BASE_URL??'/')+'assets/town/map.png';
+  img.src=(import.meta.env.BASE_URL??'/')+'assets/town/map.jpg';
  }catch{mapImgFailed=true;mapImg=null;}
  return mapImg;
 }

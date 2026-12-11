@@ -118,4 +118,12 @@ button:disabled{opacity:.45;cursor:default}
 .radar canvas{width:84px;height:63px}
 .vitals{width:min(40%,180px)}
 }
+#asset-loading{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:9;background:#14241dee;border:1px solid var(--gold-dim);border-radius:999px;padding:7px 16px;color:#fff;font-size:14px;font-weight:650;pointer-events:none;white-space:nowrap}
+#asset-loading[hidden]{display:none}
+.pause-overlay{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0d1712b8;pointer-events:auto;text-align:center}
+.pause-overlay[hidden]{display:none}
+.pause-overlay h2{margin:0;font-size:30px;color:#fff}
+.pause-loading{margin:0;color:var(--gold);font-size:15px}
+#battle-ui .pause-resume{min-width:min(72vw,300px);min-height:60px;font-size:21px;font-weight:800;background:#2e6b3e;border:2px solid #ffe08a;border-radius:14px}
+.pause-hint{margin:0;color:#cfe3d4;font-size:13px}
 </style><div id="game"></div><script type="module" src="/src/main.ts"></script></html>

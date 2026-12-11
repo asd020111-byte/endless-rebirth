@@ -41,11 +41,11 @@ test('town map art: desktop town shows hand-drawn ground and mini-map', async ({
     const res = await fetch('/assets/manifest.json');
     return res.json();
   });
-  expect(manifest.effects['town-ground']).toBe('assets/town/ground.png');
-  expect(manifest.effects['town-map']).toBe('assets/town/map.png');
+  expect(manifest.effects['town-ground']).toBe('assets/town/ground.jpg');
+  expect(manifest.effects['town-map']).toBe('assets/town/map.jpg');
   const res = await page.evaluate(async () => {
     const s = Date.now();
-    const r = await fetch('/assets/town/ground.png');
+    const r = await fetch('/assets/town/ground.jpg');
     return {ok: r.ok, ms: Date.now() - s, bytes: Number(r.headers.get('content-length') ?? 0)};
   });
   expect(res.ok).toBe(true);

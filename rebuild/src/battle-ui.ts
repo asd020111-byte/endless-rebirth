@@ -7,7 +7,7 @@ function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s
 // R2 戰鬥 HUD：左上狀態（名字／Lv／HP／EXP）＋可收合 DPS、右上小地圖＋大計時、
 // 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
- root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
+ root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private pauseOverlay=document.createElement('div');private pauseLoading=document.createElement('p');private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
  private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
@@ -23,6 +23,15 @@ export class BattleUI{
   for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動切換','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
   for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
   // 結算面板：內容區可捲動，「結束回城」按鈕固定在面板底部、永遠可見可點。
+  // 暫停覆蓋層：恢復舊暫停局時中央大按鈕繼續，不要藏齒輪選單（實玩卡住回饋）。
+  this.pauseOverlay.className='pause-overlay';
+  const pauseTitle=document.createElement('h2');pauseTitle.textContent='已暫停';
+  this.pauseLoading.className='pause-loading';
+  const resumeBtn=document.createElement('button');resumeBtn.className='pause-resume';resumeBtn.textContent='繼續遊戲';
+  resumeBtn.onclick=()=>actions['暫停/續玩']?.();
+  const pauseHint=document.createElement('p');pauseHint.className='pause-hint';pauseHint.textContent='點擊、按住或虛擬搖桿都能移動';
+  this.pauseOverlay.append(pauseTitle,this.pauseLoading,resumeBtn,pauseHint);
+  this.pauseOverlay.hidden=true;this.root.append(this.pauseOverlay);
   this.report.className='settlement-report';this.reportBody.className='settlement-body';
   this.settleBtn.className='settlement-return';this.settleBtn.textContent='結束回城';
   this.settleBtn.onclick=()=>{if(this.settleBtn.disabled)return;this.settleBtn.disabled=true;setTimeout(()=>{this.settleBtn.disabled=false;},1500);actions['結算']?.();};
@@ -53,9 +62,11 @@ export class BattleUI{
    if(chip.cdText.textContent!==t)chip.cdText.textContent=t;
   }
  }
- update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean){
+ update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean,loadingText=''){
   const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;return;}
   this.report.hidden=r.phase!=='finished';
+  this.pauseOverlay.hidden=r.phase!=='paused';
+  if(r.phase==='paused')this.setText('pauseLoading',this.pauseLoading,loadingText||'素材已就緒');
   if(r.phase==='finished'&&this.reported!==r.id){this.menu.hidden=true;renderSettlement(this.reportBody,b,p);this.reported=r.id;}
   if(this.runId!==r.id){this.runId=r.id;this.lastGold=r.gold;this.lastSkillSig='';}
   this.setText('info',this.info,(p.name??'冒險者')+' Lv.'+p.character.level+'｜HP '+Math.ceil(r.hp)+'/'+r.maxHp+'｜副本 Lv.'+r.progress.level);

@@ -28,20 +28,32 @@ export type KingdomState={minisSpawned:number;minisKilled:number;bigSpawned:bool
 export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[]};
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],chests:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
-// R2 邊界修復：戰場 800×600，掉落／寶箱／傳送門一律夾在可走且看得見的
-// 內縮範圍（玩家可達 12..788／12..588，拾取半徑 28），不再生在邊界外
-// 或被畫面上緣切掉撿不到。舊存檔已卡邊界的掉落每步也會被夾回來。
-export const ARENA={w:800,h:600,dropMargin:40,pickupRadius:28,magnetRadius:120};
+// R2 邊界修復＋卡住修復：戰場 800×600，直向手機鏡頭 zoom 後整高可見，
+// 上方 HUD 約佔 110 世界單位、下方技能列約 70；掉落／寶箱／傳送門夾在
+// HUD 安全區（x56..744、y124..500），不再被 HUD 切掉。舊存檔已卡邊緣的
+// 掉落，暫停中也會被夾回安全區（clampBattleDrops）。
+export const ARENA={w:800,h:600,dropMargin:40,pickupRadius:28,magnetRadius:120,safe:{left:56,right:744,top:124,bottom:500}};
 export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
- pt.x=Math.max(margin,Math.min(ARENA.w-margin,pt.x));
- pt.y=Math.max(margin,Math.min(ARENA.h-margin,pt.y));
+ if(margin===ARENA.dropMargin){
+  pt.x=Math.max(ARENA.safe.left,Math.min(ARENA.safe.right,pt.x));
+  pt.y=Math.max(ARENA.safe.top,Math.min(ARENA.safe.bottom,pt.y));
+ }else{
+  pt.x=Math.max(margin,Math.min(ARENA.w-margin,pt.x));
+  pt.y=Math.max(margin,Math.min(ARENA.h-margin,pt.y));
+ }
  return pt;
+}
+/** 把掉落／寶箱／傳送門夾回 HUD 安全區（暫停恢復舊局時也要呼叫）。 */
+export function clampBattleDrops(b:Battle):void{
+ for(const d of b.drops)clampToArena(d);
+ for(const c of b.chests??[])clampToArena(c);
+ if(b.portal)clampToArena(b.portal);
 }
 export type HitFx={x:number;y:number;n:number;crit:boolean};
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
 export type BattleEvent='attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn';
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
- if(p.run?.phase!=='active')return {profile:p,battle:old};
+ if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
  if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),jobPriority(p))),battle:old};return {profile:p,battle:old};}
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
@@ -62,14 +74,14 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  // 限時副本制（2026-12-11 新設計）：定時小 BOSS／大 BOSS，取代舊的 90 秒波次。
  if(!b.kingdom){
   const times=miniBossTimes(affix);const mb=b.miniBosses??0;
-  if(mb<times.length&&b.time>=times[mb]&&b.enemies.length<80){b.miniBosses=mb+1;const hp=miniBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:48,hp,maxHp:hp,boss:true,phase:0,cd:0});events.push('miniBoss');}
-  if(!b.bigBossSpawned&&b.time>=bigBossTime(affix)&&b.enemies.length<80){b.bigBossSpawned=true;const hp=bigBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:48,hp,maxHp:hp,boss:true,bigBoss:true,phase:0,cd:0});events.push('bigBoss');}
+  if(mb<times.length&&b.time>=times[mb]&&b.enemies.length<80){b.miniBosses=mb+1;const hp=miniBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,phase:0,cd:0});events.push('miniBoss');}
+  if(!b.bigBossSpawned&&b.time>=bigBossTime(affix)&&b.enemies.length<80){b.bigBossSpawned=true;const hp=bigBossHp(region,p.run.difficulty??'normal');b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,bigBoss:true,phase:0,cd:0});events.push('bigBoss');}
  }
  // 小精靈生成（5 分鐘過後隨機時刻，只出現一隻）與 30 秒倒數。
  if(!b.kingdom&&b.elf.planned&&b.elf.state==='waiting'&&b.time>=b.elf.spawnAt){
   b.elf.state='active';b.elf.countdown=BALANCE.elf.countdownSec;
   const a=Math.random()*Math.PI*2;
-  b.enemies.push({x:Math.max(40,Math.min(760,b.player.x+Math.cos(a)*260)),y:Math.max(40,Math.min(560,b.player.y+Math.sin(a)*260)),hp:BALANCE.elf.hitsToKill,maxHp:BALANCE.elf.hitsToKill,type:0,elf:true,cd:0});
+  b.enemies.push({x:Math.max(56,Math.min(744,b.player.x+Math.cos(a)*260)),y:Math.max(40,Math.min(560,b.player.y+Math.sin(a)*260)),hp:BALANCE.elf.hitsToKill,maxHp:BALANCE.elf.hitsToKill,type:0,elf:true,cd:0});
   events.push('elfSpawn');
  }
  if(b.elf.state==='active'){b.elf.countdown-=dt;if(b.elf.countdown<=0){b.elf.countdown=0;b.elf.state='escaped';b.enemies=b.enemies.filter(e=>!e.elf);events.push('elfEscape');}}
@@ -78,13 +90,13 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   if(b.spawn<=0&&b.kingdom.minisSpawned<BALANCE.elf.kingdomMinis&&b.enemies.length<80){
    b.spawn=2;const i=b.kingdom.minisSpawned;b.kingdom.minisSpawned++;
    const hp=kingdomMiniHp(region,p.run.difficulty??'normal');const a=b.time*2.399+i;
-   b.enemies.push({x:400+350*Math.cos(a),y:300+250*Math.sin(a),hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,cd:0});
+   b.enemies.push({x:400+350*Math.cos(a),y:312+180*Math.sin(a),hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,cd:0});
   }else if(b.kingdom.minisKilled>=BALANCE.elf.kingdomMinis&&!b.kingdom.bigSpawned&&b.enemies.length<80){
    b.kingdom.bigSpawned=true;const hp=kingdomBossHp(region,p.run.difficulty??'normal');
-   b.enemies.push({x:400,y:48,hp,maxHp:hp,boss:true,kingdomBoss:true,phase:0,cd:0});events.push('kingdomBoss');
+   b.enemies.push({x:400,y:500,hp,maxHp:hp,boss:true,kingdomBoss:true,phase:0,cd:0});events.push('kingdomBoss');
   }
  }
- if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+350*Math.cos(a),y:300+250*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
+ if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+350*Math.cos(a),y:312+180*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
  let v=input;if(auto&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b),dt);
  const n=Math.max(1,Math.hypot(v.x,v.y));b.player.x=Math.max(12,Math.min(788,b.player.x+v.x/n*dv.moveSpeed*dt));b.player.y=Math.max(12,Math.min(588,b.player.y+v.y/n*dv.moveSpeed*dt));
  p=partyTick(p,b,dt);

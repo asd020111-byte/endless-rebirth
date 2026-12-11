@@ -25,9 +25,9 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.32);
-    expect(monsterScale(foe({elite: true}))).toBe(0.37);
-    expect(monsterScale(foe({boss: true}))).toBe(0.5);
+    expect(monsterScale(foe({}))).toBe(0.512);
+    expect(monsterScale(foe({elite: true}))).toBe(0.592);
+    expect(monsterScale(foe({boss: true}))).toBe(0.8);
   });
 });
 
