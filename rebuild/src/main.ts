@@ -25,7 +25,7 @@ import {monsterTier} from './monster-art';
 import {townUI} from './town-ui';
 import {autoSellRunItems,recordSettleStats} from './assist';
 import {cardName,cardTierOf,cardTierQuality} from './cards';
-import {drawAppearanceOverlay} from './appearance-overlay';
+import {drawAppearanceOverlay,facingGroup} from './appearance-overlay';
 import {defaultAppearance} from './domain';
 import {displaySettings} from './display-settings';
 import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,nearestNpc,npcs,TOWN_WORLD} from './town-map';
@@ -369,19 +369,26 @@ class Arena extends Phaser.Scene {
    n.img.setVisible(v);n.shadow?.setVisible(v);n.label?.setVisible(v);
   }
  }
- // 髮型/臉型/眼睛圖層：依外觀產生貼圖疊在角色頭部，主城與副本一致。
- private updateAppearanceOverlay(x:number,y:number,p:Profile){
+ // 髮型/臉型/眼睛圖層：錨點取 ArtRenderer 上一幀實際頭部位置（動作縮放/起伏跟隨），
+ // 背面只畫後腦頭髮、側面五官壓向朝向側。正式圖未載好（chibi fallback）時不疊，避免浮臉。
+ private updateAppearanceOverlay(p:Profile,artOk:boolean){
+  const anchor=artOk?this.characterArt.headAnchor():null;
+  if(!anchor){this.appearanceImg?.setVisible(false);return;}
   const body=p.body??'male',a=p.appearance??defaultAppearance();
-  const key='appearance-'+body+'-'+[a.hair,a.hairColor,a.face,a.skin,a.eyes??0].join('-');
+  const group=facingGroup(anchor.direction);
+  const key='appearance-'+body+'-'+group+'-'+[a.hair,a.hairColor,a.face,a.skin,a.eyes??0].join('-');
   if(key!==this.appearanceKey){
    this.appearanceKey=key;
    if(!this.textures.exists(key)){
     const tex=this.textures.createCanvas(key,120,130);
-    if(tex){drawAppearanceOverlay(tex.getContext(),body,a,60,44,40);tex.refresh();}
+    if(tex){drawAppearanceOverlay(tex.getContext(),body,a,60,44,40,group);tex.refresh();}
    }
   }
-  if(!this.appearanceImg)this.appearanceImg=this.add.image(0,0,key).setOrigin(.5,.5);
-  this.appearanceImg.setTexture(key).setOrigin(.5,44/130).setPosition(x,y-45).setScale(.62).setDepth(y*0.01+.09).setVisible(true);
+  if(!this.appearanceImg)this.appearanceImg=this.add.image(0,0,key);
+  this.appearanceImg.setTexture(key).setOrigin(.5,44/130)
+   .setPosition(anchor.x,anchor.y).setScale(anchor.headW/40)
+   .setFlipX(anchor.direction==='w')
+   .setDepth((anchor.y+45)*0.01+.09).setVisible(true);
  }
  private drawBattle(b:Battle,p:Profile,r:NonNullable<Profile['run']>,events:Set<string>,delta:number,oldPos:{x:number;y:number},hits:HitFx[]=[]){
   const g=this.art;const now=b.time;const disp=displaySettings();
@@ -438,8 +445,9 @@ class Arena extends Phaser.Scene {
   if(b.chests)for(const ch of b.chests)drawChest(g,ch.x,ch.y,now);
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
-  if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined))drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
-  this.updateAppearanceOverlay(b.player.x,b.player.y,p);
+  const artOk=this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined);
+  if(!artOk)drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
+  this.updateAppearanceOverlay(p,artOk);
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
   for(const [pr,cu] of m.pairs)if(cu.hp<pr.hp&&!hits.length){this.spawnDamage(cu.x,cu.y-16,pr.hp-cu.hp,false);this.flashSpots.push({x:cu.x,y:cu.y,until:now+.15});}
@@ -603,8 +611,8 @@ class Arena extends Phaser.Scene {
    if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
    const townMoving=vl>0.05;
    if(townMoving)this.walkPhase+=frameDelta/1000*9;
-   this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p));
-   this.updateAppearanceOverlay(this.townPos.x,this.townPos.y,p);
+   const townArtOk=this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p));
+   this.updateAppearanceOverlay(p,townArtOk);
    this.updateNpcSprites(performance.now());audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible)f.setVisible(true);

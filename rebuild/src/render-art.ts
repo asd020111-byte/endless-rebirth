@@ -1,4 +1,5 @@
-import {mounted,AnimationState,poseRig} from './rig';import type {Layer} from './art';
+import {mounted,AnimationState,poseRig} from './rig';
+import {headAnchorFromBottom} from './appearance-overlay';import type {Layer} from './art';
 import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
@@ -63,7 +64,10 @@ export class ArtRenderer{
   this.loadingBodies.add(body);
   void this.queue(this.clipPaths(body,['s'])).then(()=>this.queue(this.clipPaths(body))).then(()=>{this.loadingBodies.delete(body);this.loadedBodies.add(body);});
  }
- hide(){for(const s of this.sprites)s.setVisible(false);for(const s of this.ghosts)s.setVisible(false);this.shadow?.setVisible(false);}
+ private head:{x:number;y:number;headW:number;direction:Direction}|null=null;
+ /** 上一幀實際繪製的頭部錨點（外觀圖層對位用，含動作縮放/起伏/擠壓）。 */
+ headAnchor(){return this.head;}
+ hide(){this.head=null;for(const s of this.sprites)s.setVisible(false);for(const s of this.ghosts)s.setVisible(false);this.shadow?.setVisible(false);}
  monsterPath(key:string):string|null{const p=this.manifest?.monsters?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  townPath(key:string):string|null{const p=this.manifest?.effects?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  private dungeonPath(id:string){return this.manifest?.effects?.['dungeon-'+id]??('assets/dungeons/'+id+'.jpg');}
@@ -128,5 +132,6 @@ export class ArtRenderer{
   const px=x+f.x+atkX,py=y+f.y+bobY;
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
    .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setVisible(true);
-  this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});});return true;}
+  this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});
+  if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,squash,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
 }

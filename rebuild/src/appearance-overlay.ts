@@ -5,20 +5,34 @@ import {HAIR_COLORS} from './characters';
 // 以現有角色圖為基底，疊加向量繪製的髮型輪廓（男女各 6 款）、臉型表情（6 款）、
 // 眼睛（4 款）與髮色／膚色色調，創角預覽、角色面板與主城/副本角色共用同一繪製，
 // 切換即有真實可見差別。GPT 圖層圖到貨後以同介面替換繪製內容即可。
+// 角色幀 192×288 內容量測（男女 s idle body bbox x66-125,y93-227）：
+// 頭部中心約 (95.5,122)、頭寬約 59。所有疊加位置必須由實際幀縮放推導，
+// 不可寫死偏移——舊版寫死 y-45，行走幀 scale .5/y53 時臉浮在頭上約 15px。
+export const HEAD_FRAME={w:192,h:288,cx:95.5,cy:122,headW:59};
+export type FacingGroup='front'|'side'|'back';
+export function facingGroup(dir:string):FacingGroup{
+ return dir==='n'||dir==='ne'||dir==='nw'?'back':dir==='e'||dir==='w'?'side':'front';
+}
+// sprite origin (.5,1)、底邊在 bottomY、幀縮放 scale（squash 為縱向擠壓）時的頭部中心與頭寬。
+export function headAnchorFromBottom(bottomY:number,scale:number,squash=1,frameH=HEAD_FRAME.h){
+ // 臉中心距幀底邊：idle 288 高約 166、walk 230 高約 129，皆約幀高 0.565。
+ // 必須傳實際幀高——walk 幀是 192×230，用 288 算臉會浮高約 18px。
+ return {dy:-frameH*0.565*scale*squash,headW:HEAD_FRAME.headW*scale};
+}
 const SKIN_TINTS=['rgba(255,240,225,.18)','rgba(255,225,195,.10)','rgba(210,160,110,.16)','rgba(150,100,60,.22)'];
 function shade(hex:number,f:number):string{
  const r=Math.min(255,Math.round(((hex>>16)&255)*f)),g=Math.min(255,Math.round(((hex>>8)&255)*f)),b=Math.min(255,Math.round((hex&255)*f));
  return `rgb(${r},${g},${b})`;
 }
 // 在 canvas 上以頭部中心 (cx,cy)、頭寬 w 繪製圖層。座標以 w 為單位縮放。
-export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'female',a:Appearance,cx:number,cy:number,w:number){
+export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'female',a:Appearance,cx:number,cy:number,w:number,mode:FacingGroup='front'){
  const u=w/40; // 設計單位：頭寬 40
  c.save();c.translate(cx,cy);c.scale(u,u);
  const hair=HAIR_COLORS[a.hairColor]??HAIR_COLORS[0];
  const main=shade(hair,1),dark=shade(hair,.62),light=shade(hair,1.45);
- // 膚色色調（臉部）
- c.fillStyle=SKIN_TINTS[a.skin]??SKIN_TINTS[1];
- c.beginPath();c.ellipse(0,2,13,14,0,0,7);c.fill();
+ // 膚色色調（臉部；背面不畫臉）
+ if(mode!=='back'){c.fillStyle=SKIN_TINTS[a.skin]??SKIN_TINTS[1];
+  c.beginPath();c.ellipse(mode==='side'?6:0,2,mode==='side'?10:13,14,0,0,7);c.fill();}
  const cap=(top:number,side:number,fringe:number)=>{
   c.fillStyle=main;c.beginPath();
   c.moveTo(-16,side);c.quadraticCurveTo(-17,top,0,top-2);c.quadraticCurveTo(17,top,16,side);
@@ -71,6 +85,17 @@ export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'fe
    default: cap(-15,2,-6);
   }
  }
+ if(mode==='back'){
+  // 背面：只畫後腦頭髮蓋住頭部，不顯示臉／眼睛／嘴。
+  c.fillStyle=main;c.beginPath();
+  c.moveTo(-16,10);c.quadraticCurveTo(-18,-14,0,-17);c.quadraticCurveTo(18,-14,16,10);
+  c.quadraticCurveTo(10,16,0,15);c.quadraticCurveTo(-10,16,-16,10);c.closePath();c.fill();
+  c.fillStyle=light;c.beginPath();c.ellipse(-6,-10,7,3.4,-.5,0,7);c.fill();
+  c.strokeStyle=dark;c.lineWidth=1.4;
+  for(const sx of[-9,-3,3,9]){c.beginPath();c.moveTo(sx,-13);c.quadraticCurveTo(sx+2,0,sx,13);c.stroke();}
+  c.restore();return;
+ }
+ if(mode==='side'){c.translate(7,0);c.scale(.58,1);} // 側面：五官壓向朝向側（東向繪製，西向由呼叫端翻轉）
  // 臉型：眉毛角度／腮紅／嘴形（6 款）
  const faces=[
   {brow:-2.6,blush:.10,mouth:'line'},   // 堅毅

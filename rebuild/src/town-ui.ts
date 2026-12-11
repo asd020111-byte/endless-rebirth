@@ -62,8 +62,8 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
   Promise.all(layers.map(l=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+'assets/characters/gpt/'+body+'/s/idle/'+l+'/00.png';})))
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,180,220);
     for(const i of imgs)if(i)c.drawImage(i,90-192*.75/2,208-288*.75,192*.75,288*.75);
-    // 頭部中心：內容 bbox 約 x66-125,y93-227（192x288），縮放 .62
-    drawAppearanceOverlay(c,body,app,90,208-(288-112)*.75,40);});
+    // 頭部中心 (95.5,122)/頭寬 59（192x288 量測），圖縮放 .75、底邊 y208
+    drawAppearanceOverlay(c,body,app,90,208-(288-122)*.75,59*.75);});
  };
  refresh();
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};
