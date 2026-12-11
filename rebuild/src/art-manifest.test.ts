@@ -41,7 +41,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
   const maleN=manifest.clips.find((x)=>x.direction==='n'&&x.action==='walk'&&x.body==='male')!;
   expect(ordered(frameAt(maleN,0)).map(f=>f.path)).toEqual(['assets/characters/bald-walk/male/n/00.png']);
   for(const dir of directions){const fw=manifest.clips.find((x)=>x.direction===dir&&x.action==='walk'&&x.body==='female')!;
-   expect(ordered(frameAt(fw,0)).map(f=>f.path)).toEqual([['s','se','sw','e','w'].includes(dir)?'assets/characters/bald-walk/female/'+dir+'/00.png':'assets/characters/bald/female/'+dir+'.png']);}
+   expect(ordered(frameAt(fw,0)).map(f=>f.path)).toEqual([['s','se','sw','e','w','ne','nw'].includes(dir)?'assets/characters/bald-walk/female/'+dir+'/00.png':'assets/characters/bald/female/'+dir+'.png']);}
   const female=manifest.clips.find((x)=>x.direction==='s'&&x.action==='idle'&&x.body==='female')!;
   expect(ordered(frameAt(female,0)).map(f=>f.path)).toEqual(['assets/characters/bald/female/s.png']);
   expect(frameAt(female,3)).toBeTruthy();
