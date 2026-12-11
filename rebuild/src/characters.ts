@@ -5,7 +5,7 @@ import {backfillAchievements} from './achievements';
 // 初心者重做（2026-12-11）：髮型男女分開各 6 款，母版造型（男：蓬鬆短髮、
 // 女：高馬尾≈馬尾）放在前 4 款、創角即可選；第 5、6 款為遊戲內解鎖
 // （見 HAIRSTYLE_UNLOCKS，非內購）；臉型 6 款、眼睛 4 款。
-export const MALE_HAIRSTYLES=['短髮','蓬鬆短髮','長髮','武士髻','側分短髮','馬尾'] as const;
+export const MALE_HAIRSTYLES=['蓬鬆短髮','刺蝟頭','長髮','武士髻','側分短髮','馬尾'] as const;
 export const FEMALE_HAIRSTYLES=['短髮','長髮','馬尾','雙馬尾','長捲髮','公主頭'] as const;
 export const HAIRSTYLES=MALE_HAIRSTYLES;
 export function hairstylesFor(body:'male'|'female'):readonly string[]{return body==='female'?FEMALE_HAIRSTYLES:MALE_HAIRSTYLES;}
@@ -42,3 +42,6 @@ function town(p:Profile){if(p.run)throw Error('Town only');}
 export function addCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{town(p);const roster=[...(p.roster??[])];if(roster.length>=MAX_CHARACTERS-1)throw Error('Character slots full');const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(roster.some(r=>r.profile.name===name)||p.name===name)throw Error('Name already used');const stored:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:stored};const fresh=createCharacter(profile(),{name,body:opts.body,appearance},p);return {...fresh,id:nextCharId(p),roster:[...roster,entry]};}
 export function switchCharacter(p:Profile,id:string):Profile{town(p);const roster=[...(p.roster??[])];const i=roster.findIndex(r=>r.id===id);if(i<0)throw Error('Unknown character');const target=roster[i];if(target.profile.run)throw Error('Cannot switch to a character in a run');const current:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:current};const next=[...roster.slice(0,i),...roster.slice(i+1),entry];return backfillAchievements({...target.profile,roster:next});}
 export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('Confirm required');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('Unknown character');return {...p,roster:roster.filter(r=>r.id!==id)};}
+
+// 正式髮型圖層到貨款式（GPT 圖層，非向量）：男第1款蓬鬆短髮已整合（無耳朵版），第2款刺蝟頭已整合，其餘製作中。
+export function hairLayerAvailable(body:'male'|'female',index:number){return body==='male'&&(index===0||index===1);}

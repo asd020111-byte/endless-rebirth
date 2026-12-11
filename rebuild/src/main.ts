@@ -214,7 +214,7 @@ class Arena extends Phaser.Scene {
   for(let i=0;i<n;i++){
    const a=Math.random()*Math.PI*2,d=.35+Math.random()*.6;
    const x=PLAZA.cx+Math.cos(a)*PLAZA.rx*d,y=PLAZA.cy+Math.sin(a)*PLAZA.ry*d;
-   const img=this.add.image(x,y,this.textures.exists(bodyKey)?bodyKey:'prop-shadow').setOrigin(.5,.82).setScale(.24).setTint([0xffffff,0xf5e6d4,0xd8e6f5,0xf5d8d8][i%4]).setDepth(y*0.01);
+   const img=this.add.image(x,y,this.textures.exists(bodyKey)?bodyKey:'prop-shadow').setOrigin(.5,228/288).setScale(.24).setTint([0xffffff,0xf5e6d4,0xd8e6f5,0xf5d8d8][i%4]).setDepth(y*0.01);
    this.crowd.push(img);this.crowdData.push({x,y,tx:x,ty:y,ph:Math.random()*7});
   }
  }
@@ -427,8 +427,8 @@ class Arena extends Phaser.Scene {
   this.load.once('complete',()=>{
    this.ensurePropTextures();
    for(const n of this.npcSprites){
-    n.shadow=this.add.image(n.x,n.y+2,'prop-shadow').setOrigin(.5,.5).setDisplaySize(52,15).setAlpha(.9).setDepth(n.y*0.01-0.02);
-    n.img=this.add.image(n.x,n.y+4,`npc-${n.id}-s-0`).setOrigin(.5,228/288).setScale(.30).setDepth(n.y*0.01);
+    n.shadow=this.add.image(n.x,n.y+1,'prop-shadow').setOrigin(.5,.5).setDisplaySize(52,15).setAlpha(.9).setDepth(n.y*0.01-0.02);
+    n.img=this.add.image(n.x,n.y,`npc-${n.id}-s-0`).setOrigin(.5,228/288).setScale(.30).setDepth(n.y*0.01);
     n.label=this.add.text(n.x,n.y-88,n.id==='blacksmith'?'鐵匠':'商人',{fontSize:'13px',color:'#ffe08a',backgroundColor:'#1a2436cc',padding:{x:5,y:2}}).setOrigin(.5,1).setDepth(n.y*0.01+0.001);
    }
   });
@@ -503,7 +503,7 @@ class Arena extends Phaser.Scene {
   if(b.chests)for(const ch of b.chests)drawChest(g,ch.x,ch.y,now);
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
-  const artOk=this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined);
+  const artOk=this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0);
   if(!artOk)drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
@@ -641,7 +641,7 @@ class Arena extends Phaser.Scene {
   const upright=-this.camRot;
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
   for(const n of this.npcSprites){n.img?.setRotation(upright);n.label?.setRotation(upright);}
-  this.characterArt.setUpright(upright);
+  this.characterArt.setUpright(upright);this.monsterArt.setUpright(upright);
   cam.centerOn(this.camPos.x,this.camPos.y);
   {const mode:WorldMode=r?((b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest')) as WorldMode):'town';
    this.world3d.update({mode,x:targetPos.x,y:targetPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap});}
@@ -676,7 +676,7 @@ class Arena extends Phaser.Scene {
    if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
    const townMoving=vl>0.05;
    if(townMoving)this.walkPhase+=frameDelta/1000*9;
-   const townArtOk=this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p));
+   const townArtOk=this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p),undefined,p.appearance?.hair??0);
    this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible&&!this.world3d.ready)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible&&!this.world3d.ready)f.setVisible(true);

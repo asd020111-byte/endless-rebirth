@@ -5,7 +5,7 @@ import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
-import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter} from './characters';
+import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
 import {BALANCE} from './balance';
@@ -55,10 +55,12 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  pv.style.cssText='width:200px;height:250px;display:block;margin:6px auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:12px';
  root.append(pv);
  let pvRev=0;
- const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body)+'（髮型圖層製作中，預覽先顯示素體）';
+ const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body)+(hairLayerAvailable(state.body,state.appearance.hair)?'（正式髮型圖層）':'（髮型圖層製作中，預覽先顯示素體）');
   const rev=++pvRev;const c=pv.getContext('2d');if(!c)return;
   const body=state.body;
-  Promise.all([new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+'assets/characters/bald/'+body+'/s.png';})])
+  const loadImg=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
+  Promise.all([loadImg('assets/characters/bald/'+body+'/s.png'),
+   hairLayerAvailable(body,state.appearance.hair)?loadImg('assets/characters/hair/male-0'+(state.appearance.hair+1)+'/s.png'):Promise.resolve(null)])
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,240,300);
     // 只顯示 GPT 光頭素體正式圖（裁切內容區放大置中）；向量髮型/臉型/眼睛疊加已移除，
     // GPT 髮型圖層到貨前不假裝換上。素體內容 bbox 約 x61-131,y91-227（192x288）。
@@ -95,7 +97,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  panelWrap.append(head);
  const panel=document.createElement('section');panelWrap.append(panel);
  // 角色預覽只留在角色／衣櫃面板內，不再常駐主城（舊版 .town-preview 已刪除）。
- const renderPreview=(container:HTMLElement,pp:Profile)=>{container.querySelector('.town-preview')?.remove();const pv=document.createElement('div');pv.className='town-preview';pv.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+appearance(pp).map(a=>a.slot+': '+a.asset).join(' / ')+'｜髮型圖層製作中，預覽先顯示素體';drawPreview(pv,pp);container.append(pv);};
+ const renderPreview=(container:HTMLElement,pp:Profile)=>{container.querySelector('.town-preview')?.remove();const pv=document.createElement('div');pv.className='town-preview';pv.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+appearance(pp).map(a=>a.slot+': '+a.asset).join(' / ')+'｜'+(hairLayerAvailable(pp.body??'male',pp.appearance?.hair??0)?'正式髮型圖層':'髮型圖層製作中，預覽先顯示素體');drawPreview(pv,pp);container.append(pv);};
  let suppressShow=false;
  const show=(name:string)=>{if(suppressShow)return;root.classList.remove('collapsed');panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
  const sections=new Map<string,()=>void>();
@@ -256,7 +258,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
-  const appHead=document.createElement('h4');appHead.textContent='更換外觀（髮型圖層製作中，預覽先顯示素體；選擇會保存）';panel.append(appHead);
+  const appHead=document.createElement('h4');appHead.textContent='更換外觀（男蓬鬆短髮/刺蝟頭正式圖層，其餘製作中；選擇會保存）';panel.append(appHead);
   const cur=p.appearance??defaultAppearance();
   const appRow=(title:string,labels:readonly string[],value:number,pick:(i:number)=>void,lockReason?:(i:number)=>string|null)=>{
    const row=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';row.append(t);

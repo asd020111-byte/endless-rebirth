@@ -40,6 +40,8 @@ export class MonsterRenderer {
   private ghosts: Phaser.GameObjects.Image[] = [];
   private ghostState = new Map<number,{t:number}>();
   private lastPath = new Map<number,string>();
+  private upright = 0;
+  setUpright(a:number){this.upright=a;}
   constructor(
     private scene: Phaser.Scene,
     private art: ArtRenderer,
@@ -60,7 +62,7 @@ export class MonsterRenderer {
     // 方向換圖交叉淡化殘影，消除跳格感。
     if (this.lastPath.get(index) && this.lastPath.get(index) !== path) {
       const gh = this.ghosts[index] ?? (this.ghosts[index] = this.scene.add.image(0, 0, path));
-      gh.setTexture(this.lastPath.get(index)!).setOrigin(0.5, 1)
+      gh.setTexture(this.lastPath.get(index)!).setOrigin(0.5, 156/160)
         .setScale(s.scaleX, s.scaleY).setPosition(s.x, s.y).setRotation(s.rotation)
         .setDepth(s.depth - 0.001).setAlpha(0.45).setVisible(true);
       this.ghostState.set(index, {t: 0});
@@ -84,10 +86,10 @@ export class MonsterRenderer {
     const squash = 1 + Math.sin(phase * 2) * 0.045 + (flash ? -0.08 : 0);
     const breathe = 1 + Math.sin(time * 4 + e.y * 0.05) * 0.02;
     s.setTexture(path)
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5, 156/160)
       .setScale(monsterScale(e) * breathe, monsterScale(e) * breathe * squash)
-      .setRotation(Math.max(-0.08, Math.min(0.08, dx * 0.01)))
-      .setPosition(rp.x, rp.y + 9 + bob)
+      .setRotation(this.upright+Math.max(-0.08, Math.min(0.08, dx * 0.01)))
+      .setPosition(rp.x, rp.y + bob)
       .setDepth(rp.y * 0.01)
       .setVisible(true);
     if (flash) s.setTintFill(0xffffff);

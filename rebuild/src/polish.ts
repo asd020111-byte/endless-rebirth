@@ -278,7 +278,7 @@ export function drawMonsterShadow(g: G, e: Enemy): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   g.fillStyle(0x000000, 0.3);
-  g.fillEllipse(e.x, e.y + 9 * s, 18 * s, 5 * s);
+  g.fillEllipse(e.x, e.y + 1, 18 * s, 5 * s);
 }
 
 /** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */

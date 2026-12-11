@@ -52,7 +52,7 @@ export class ArtRenderer{
    await this.queue(essential,true);
    this.checkEssential();
    // 背景續載：其餘方向、怪物、主城圖（副本圖維持 lazy，進副本才載）。
-   const background=[...this.clipPaths(body),
+   const background=[...this.clipPaths(body),...Object.values(m.hair??{}),
     ...Object.values(m.monsters??{}),
     ...Object.entries(m.effects??{}).filter(([k])=>!k.startsWith('dungeon-')&&k!=='town-map').map(([,p])=>p)]
     .filter(p=>/^assets\/[a-zA-Z0-9_/-]+\.(png|jpg)$/.test(p));
@@ -81,7 +81,7 @@ export class ArtRenderer{
   const clip=selectClip(this.manifest,body,'s','idle',false);if(!clip)return false;
   return Object.values(frameAt(clip,0)).every(f=>this.scene.textures.exists(f.path));
  }
- draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);let dx=x-this.last.x,dy=y-this.last.y;
+ draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction,hairIndex=0){this.ensureBody(body);let dx=x-this.last.x,dy=y-this.last.y;
   // 傳送（主城↔副本/復活）不是走路：位移過大直接重置，避免朝向亂跳與走路幀暴衝。
   if(Math.hypot(dx,dy)>60){dx=0;dy=0;}
   this.last={x,y};
@@ -115,17 +115,25 @@ export class ArtRenderer{
   for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}
   const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[frameIdx%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,32,10,0x1a2416,0.42);
- this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.0015).setVisible(true);
+ this.shadow.setPosition(x,y+1).setDepth(y*0.01-0.0015).setVisible(true);
  // 不加程式起伏/傾斜/擠壓/殘影：走路幀本身已有重心變化，疊加會造成腳底浮動、
  // 雙重人影與圖層重疊感。只保留攻擊前衝位移。
  let atkX=0;
  if(action==='attack'){const t=Math.min(1,time/.75);
   atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);}
- frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
+ // 正式髮型圖層（GPT）：與身體同畫布同錨點疊加，依方向取圖；未到貨款式不疊。
+ const hairPath=this.manifest?.hair?.[body+'/'+hairIndex+'/'+clip.direction];
+ if(hairPath&&!this.scene.textures.exists(hairPath))void this.queue([hairPath]);
+ const allFrames=hairPath&&this.scene.textures.exists(hairPath)
+  ?[...frames,{path:hairPath,x:0,y:33,depth:9,angle:0,scale:.4}]:frames;
+ allFrames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
   const sc=(f.scale??1)*0.66; // 比例標準：角色高=1單位=主城世界36px（內容136px*0.4*0.66），與門1.3/屋簷2.2單位一致
-  const px=x+f.x+atkX,py=y+f.y;
+  // 腳底錨點：origin 對齊校正基線（192x288 畫布腳底 y=227），sprite 位置即
+  // 世界腳底座標、與影子同點。舊版 origin=(.5,1)+位置 y+33，腳底偏離影子
+  // 約15px，相機旋轉180度時偏移反向，角色與影子分離看起來浮空。
+  const px=x+atkX,py=y;
   // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
   // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
-  s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc).setFlipX(false)
+  s.setTexture(f.path).setOrigin(.5,227/288).setScale(sc,sc).setFlipX(false)
    .setPosition(px,py).setRotation(f.angle+this.upright).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint(0xffffff).setVisible(true);});return true;}
 }

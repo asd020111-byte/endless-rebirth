@@ -28,10 +28,10 @@ export class World3D{
    const el=this.renderer.domElement as HTMLCanvasElement;
    el.id='world3d';el.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none';
    document.body.prepend(el);
-   this.scene=new T.Scene();this.scene.background=new T.Color(0x9fc8e8);
-   this.scene.fog=new T.Fog(0x9fc8e8,42,150);
+   this.scene=new T.Scene();this.scene.background=new T.Color(0x8fb8a4);
+   this.scene.fog=new T.Fog(0x8fb8a4,58,165);
    this.cam=new T.PerspectiveCamera(50,innerWidth/innerHeight,.1,400);
-   this.scene.add(new T.HemisphereLight(0xfff2d8,0x5d7a4a,1.15));
+   this.scene.add(new T.HemisphereLight(0xfff2d8,0x5d7a4a,1.25));this.scene.add(new T.AmbientLight(0xfff4e0,.38));
    const sun=new T.DirectionalLight(0xffe8b8,1.55);sun.position.set(24,36,16);sun.castShadow=true;
    sun.shadow.mapSize.set(1024,1024);
    Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:110});
@@ -58,11 +58,55 @@ export class World3D{
   sh.rotation.x=-Math.PI/2;sh.position.set(x,.03,z);
   const g=new T.Group();g.add(sh,sp);return g;
  }
+ private roofTexture(){
+  const T=this.THREE,c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d')!;x.fillStyle='#54687e';x.fillRect(0,0,256,256);
+  for(let row=0;row<8;row++){for(let col=0;col<8;col++){
+   const px=col*32+((row%2)*16-16),py=row*32;
+   x.fillStyle=['#5d748c','#4e637a','#657d96','#576f86'][(row*8+col)%4];
+   x.beginPath();x.roundRect(px+1,py+1,30,34,7);x.fill();
+   x.fillStyle='rgba(255,255,255,.14)';x.fillRect(px+3,py+3,26,4);
+   x.fillStyle='rgba(0,0,0,.28)';x.fillRect(px+1,py+29,30,4);}}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(11,5);
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+ }
+ private tree3d(x:number,z:number,sc=1,pine=false){
+  const T=this.THREE,g=new T.Group();
+  const trunk=new T.Mesh(new T.CylinderGeometry(.34*sc,.52*sc,3.2*sc,7),
+   new T.MeshStandardMaterial({color:0x5b3d24,roughness:1}));
+  trunk.position.y=1.6*sc;trunk.castShadow=true;g.add(trunk);
+  const greens=[0x2f6131,0x3a7439,0x478745,0x356b3a];
+  if(pine){
+   for(let i=0;i<3;i++){
+    const cone=new T.Mesh(new T.ConeGeometry((2.5-i*.55)*sc,3.1*sc,9),
+     new T.MeshStandardMaterial({color:greens[i%4],flatShading:true,roughness:1}));
+    cone.position.y=(3.4+i*1.55)*sc;cone.castShadow=true;g.add(cone);}
+  }else{
+   for(let i=0;i<3;i++){
+    const crown=new T.Mesh(new T.IcosahedronGeometry((2.15-i*.42)*sc,1),
+     new T.MeshStandardMaterial({color:greens[(i+((x*7+z*13)|0))%4<0?0:(i+((x*7+z*13)|0))%4],flatShading:true,roughness:1}));
+    crown.position.set((i-1)*.85*sc,(4.5+i*1.05)*sc,(i%2?.5:-.4)*sc);
+    crown.castShadow=true;g.add(crown);}
+  }
+  const sh=new T.Mesh(new T.CircleGeometry(1.7*sc,18),
+   new T.MeshBasicMaterial({color:0x14200f,transparent:true,opacity:.32,depthWrite:false}));
+  sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
+  g.position.set(x,0,z);return g;
+ }
  private buildTown(){
   const T=this.THREE,g=new T.Group();
-  const grass=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({color:0x5d8a4a,roughness:1}));
+  const grassTex=this.tex('assets/dungeons/forest.jpg');grassTex.wrapS=grassTex.wrapT=T.RepeatWrapping;grassTex.repeat.set(26,26);
+  const grass=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:grassTex,color:0x9db98a,roughness:1}));
   grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;g.add(grass);
   const plaza=this.ground('assets/town/plaza.jpg',96,72);g.add(plaza);
+  // 廣場邊緣灌木列（遮石板與草地接縫，留四面出入口）
+  for(let i=0;i<44;i++){
+   const t=i/44*Math.PI*2,x=Math.cos(t)*50,z=Math.sin(t)*38;
+   if(Math.abs(Math.sin(t))<.16||Math.abs(Math.cos(t))<.16)continue;
+   const bush=new T.Mesh(new T.IcosahedronGeometry(1.15+((i*13)%30)/60,1),
+    new T.MeshStandardMaterial({color:[0x3a7439,0x478745,0x2f6131][i%3],flatShading:true,roughness:1}));
+   bush.position.set(x,.62,z);bush.scale.y=.72;bush.castShadow=true;g.add(bush);
+  }
   const buildings:[string,number,number][]=[['inn',150,190],['smith',650,190],['guild',150,500],['dungeon',650,500],['shop',400,118]];
   for(const [id,x,y] of buildings){
    const bx=wx(x)*2.3,bz=wz(y)*2.3;
@@ -71,27 +115,33 @@ export class World3D{
    const face=(side:string)=>{const t=this.tex('assets/town/buildings/'+id+'-'+side+'.png');
     t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.repeat.set(1,.52);t.offset.set(0,0);
     return new T.MeshStandardMaterial({map:t,roughness:.95});};
-   const wallTop=new T.MeshStandardMaterial({color:0xe8dcc4,roughness:.95});
+   const wallTop=new T.MeshStandardMaterial({color:0xe8dcc4,roughness:.95,emissive:0x4a3a22,emissiveIntensity:.25});
    const box=new T.Mesh(new T.BoxGeometry(SCALE.buildingW,SCALE.eave,SCALE.buildingD),
     [face('right'),face('left'),wallTop,wallTop,face('front'),face('back')]);
    box.position.set(0,SCALE.eave/2,0);box.castShadow=box.receiveShadow=true;
    const grp=new T.Group();grp.add(box);
    // 斜面屋頂：兩片屋面板＋屋脊＋兩端山牆三角，屋簷出挑 0.7。
-   const roofTex=this.tex('assets/town/buildings/'+id+'-front.png');roofTex.repeat.set(2,.48);roofTex.offset.set(0,.52);roofTex.wrapS=T.RepeatWrapping;
-   const roofMat=new T.MeshStandardMaterial({map:roofTex,color:0xbdd0e4,roughness:.85});
-   const rise=SCALE.roofPeak-SCALE.eave,halfD=SCALE.buildingD/2+.7;
+   // 屋頂用程式瓦片貼圖：舊版裁立面圖上半貼屋頂，透明區 RGB 為黑，
+   // 屋面板側面/底面與山牆變成大片純黑破面。瓦片貼圖全不透明、無黑面。
+   const roofMat=new T.MeshStandardMaterial({map:this.roofTexture(),roughness:.9,emissive:0x1c2733,emissiveIntensity:.35});
+   const rise=SCALE.roofPeak-SCALE.eave,halfD=SCALE.buildingD/2+.38;
    const slopeLen=Math.hypot(rise,halfD),ang=Math.atan2(rise,halfD);
    for(const sgn of [1,-1]){
-    const slab=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+1.4,.32,slopeLen),roofMat);
+    const slab=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.76,.3,slopeLen),roofMat);
     slab.position.set(0,SCALE.eave+rise/2,sgn*halfD/2);slab.rotation.x=sgn*ang;
     slab.castShadow=slab.receiveShadow=true;grp.add(slab);
    }
-   const ridge=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+1.4,.4,.7),roofMat);
+   const ridge=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.76,.42,.72),new T.MeshStandardMaterial({color:0x3f5266,roughness:.9,emissive:0x141e28,emissiveIntensity:.35}));
    ridge.position.set(0,SCALE.roofPeak+.1,0);ridge.castShadow=true;grp.add(ridge);
    const tri=new T.Shape();tri.moveTo(-SCALE.buildingD/2,0);tri.lineTo(SCALE.buildingD/2,0);tri.lineTo(0,rise);tri.closePath();
    for(const sgn of [1,-1]){
-    const gable=new T.Mesh(new T.ShapeGeometry(tri),new T.MeshStandardMaterial({color:0xf0e2c8,roughness:.95,side:T.DoubleSide}));
+    const gable=new T.Mesh(new T.ShapeGeometry(tri),new T.MeshStandardMaterial({color:0xe6d3ae,roughness:.95,side:T.DoubleSide,emissive:0x4a3a22,emissiveIntensity:.28}));
     gable.position.set(sgn*SCALE.buildingW/2,SCALE.eave,0);gable.rotation.y=Math.PI/2;grp.add(gable);
+   }
+   for(const sgn of [1,-1]){
+    const fascia=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.8,.34,.3),
+     new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.95,emissive:0x2a1c10,emissiveIntensity:.3}));
+    fascia.position.set(0,SCALE.eave-.05,sgn*(SCALE.buildingD/2+.3));grp.add(fascia);
    }
    // 基座落地＋接觸陰影
    const base=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.8,.5,SCALE.buildingD+.8),new T.MeshStandardMaterial({color:0x9a8f78,roughness:1}));
@@ -114,10 +164,15 @@ export class World3D{
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
   for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x)*1.9,wz(y)*1.9,h*.78,h,.94));
   // 廣場外圍樹林邊界：旋轉/縮放任何角度只看到樹林與霧，不露地面切邊/虛空。
-  for(let i=0;i<64;i++){
-   const a=i/64*Math.PI*2,rx=58+((i*37)%13),rz=44+((i*53)%11);
-   const t=this.sprite(i%3?'assets/props/tree.png':'assets/props/pine.png',Math.cos(a)*rx,Math.sin(a)*rz,7.5,9.5,.94);
-   g.add(t);
+  // 立體樹林兩圈（樹幹＋樹冠體積、落地陰影），不用平面貼圖列；
+  // 外圈漸入霧中，地面貼圖延伸融合，無綠帶切割/接縫。
+  for(let i=0;i<72;i++){
+   const a=i/72*Math.PI*2,rx=56+((i*37)%11),rz=42+((i*53)%9);
+   g.add(this.tree3d(Math.cos(a)*rx,Math.sin(a)*rz,.95+((i*29)%40)/100,i%3===0));
+  }
+  for(let i=0;i<56;i++){
+   const a=(i+.5)/56*Math.PI*2,rx=74+((i*41)%14),rz=56+((i*31)%11);
+   g.add(this.tree3d(Math.cos(a)*rx,Math.sin(a)*rz,1.25+((i*17)%45)/100,i%3===1));
   }
   // 50 假人（?crowd=50）：共用兩張貼圖的 sprite，位置由主程式同步
   for(let i=0;i<50;i++){
@@ -128,7 +183,8 @@ export class World3D{
  }
  private buildDungeon(){
   const T=this.THREE,g=new T.Group();
-  const under=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({color:0x46683e,roughness:1}));
+  const underTex=this.tex('assets/dungeons/forest.jpg');underTex.wrapS=underTex.wrapT=T.RepeatWrapping;underTex.repeat.set(26,26);
+  const under=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:underTex,color:0x8aa87c,roughness:1}));
   under.rotation.x=-Math.PI/2;under.position.y=-.08;under.receiveShadow=true;g.add(under);
   for(const id of ['forest','mist','ruins','ember','abyss']){
    const m=this.ground('assets/dungeons/'+id+'.jpg',110,84,2);
@@ -171,7 +227,7 @@ export class World3D{
    for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;
    this.scene.background.set(f.mode==='ember'?0x8a5a4a:f.mode==='abyss'?0x3a3a5e:f.mode==='mist'?0x9db8a8:0x9fc8e8);
   }
-  if(isTown)this.scene.background.set(0x9fc8e8);
+  if(isTown){this.scene.background.set(0x8fb8a4);this.scene.fog.color.set(0x8fb8a4);}
   this.crowdSprites.forEach((s,i)=>{
    const c=f.crowd[i];s.visible=isTown&&!!c;
    if(c)s.position.set(wx(c.x)*1.7,0,wz(c.y)*1.7);
