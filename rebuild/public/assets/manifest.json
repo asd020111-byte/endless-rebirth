@@ -4823,6 +4823,67 @@
           }
         }
       ]
+    },
+    {
+      "body": "female",
+      "direction": "s",
+      "action": "attack",
+      "frames": [
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/00.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/01.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/02.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/03.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/04.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        },
+        {
+          "body": {
+            "path": "assets/characters/gpt/female/s/attack/body/05.png",
+            "x": 0,
+            "y": 24,
+            "scale": 0.4,
+            "depth": 0
+          }
+        }
+      ]
     }
   ],
   "monsters": {

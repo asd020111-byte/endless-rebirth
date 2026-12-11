@@ -20,7 +20,7 @@ test('GPT male attack s/e/w in manifest, portrait battle stable, reset view, no 
   const r=await (await fetch('/assets/manifest.json')).json();
   return {total:r.clips.length,attack:r.clips.filter((c:any)=>c.action==='attack').map((c:any)=>c.body+'/'+c.direction).sort()};
  });
- expect(m).toEqual({total:35,attack:['male/e','male/s','male/w']});
+ expect(m).toEqual({total:36,attack:['female/s','male/e','male/s','male/w']});
  // viewport 防誤觸放大 + 重置視角按鈕可見
  const meta=await page.evaluate(()=>document.querySelector('meta[name=viewport]')?.getAttribute('content'));
  expect(meta).toContain('user-scalable=no');
@@ -220,5 +220,26 @@ test('monster four tiers and skill fx and boss warning',async({page})=>{
  await page.waitForLoadState('load');
  await expect.poll(async()=>{try{return await page.evaluate(()=>document.getElementById('asset-loading')?.dataset.ready);}catch{return 'nav';}},{timeout:90000}).toBe('true');
  for(let i=0;i<5;i++){await page.waitForTimeout(500);await page.screenshot({path:SHOTS+`portrait-tiers-fx-${i}.png`});}
+ expect(errors).toEqual([]);
+});
+
+test('eight-direction walking diagonals in town',async({page})=>{
+ const errors=errorsOf(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173');
+ await expect(page.locator('#creation')).toBeVisible();
+ await page.getByPlaceholder('冒險者').fill('八方員');
+ await page.getByRole('button',{name:'建立角色'}).click();
+ await expect(page.locator('#town-toggle')).toBeVisible();
+ await page.waitForTimeout(2000);
+ const dirs:[string,string[]][]=[['ne',['ArrowUp','ArrowRight']],['se',['ArrowDown','ArrowRight']],['sw',['ArrowDown','ArrowLeft']],['nw',['ArrowUp','ArrowLeft']]];
+ for(const [name,keys] of dirs){
+  for(const k of keys)await page.keyboard.down(k);
+  await page.waitForTimeout(900);
+  await page.screenshot({path:SHOTS+`portrait-walk-${name}.png`});
+  for(const k of keys)await page.keyboard.up(k);
+  await page.waitForTimeout(400);
+  await page.screenshot({path:SHOTS+`portrait-idle-${name}.png`});
+ }
  expect(errors).toEqual([]);
 });

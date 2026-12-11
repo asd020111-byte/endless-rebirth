@@ -21,7 +21,7 @@ test('manifest has 35 clips: idle/walk plus male attack',async({page})=>{
   const errors=errorsOf(page);
   await createCharacter(page,'小星','男性');
   const m=await page.evaluate(async()=>{const r=await (await fetch('/assets/manifest.json')).json();return {total:r.clips.length,male:r.clips.filter((c:any)=>c.body==='male').length,female:r.clips.filter((c:any)=>c.body==='female').length,walk:r.clips.filter((c:any)=>c.action==='walk').length,idle:r.clips.filter((c:any)=>c.action==='idle').length};});
-  expect(m).toEqual({total:35,male:19,female:16,walk:16,idle:16});
+  expect(m).toEqual({total:36,male:19,female:17,walk:16,idle:16});
   // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
   await page.getByRole('button',{name:'角色',exact:true}).click();
   const status=page.locator('.town-preview small');
