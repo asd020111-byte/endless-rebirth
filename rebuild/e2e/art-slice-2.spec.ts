@@ -18,11 +18,13 @@ async function walkShot(page:Page,enemy:{x:number;y:number},shot:string){
  await page.screenshot({path:SHOTS+shot});
 }
 
-test('manifest has 16 clips and town idle still shows formal art',async({page})=>{
+test('manifest has 32 clips and town idle still shows formal art',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小星');
  const m=await page.evaluate(async()=>{const r=await (await fetch('/assets/manifest.json')).json();return {clips:r.clips.length,walk:r.clips.filter((c:any)=>c.action==='walk'),idle:r.clips.filter((c:any)=>c.action==='idle')};});
- expect(m.clips).toBe(16);expect(m.walk).toHaveLength(8);expect(m.idle).toHaveLength(8);
+ expect(m.clips).toBe(32);expect(m.walk).toHaveLength(16);expect(m.idle).toHaveLength(16); // R1：新手重做後共 32（切片當時 16）
  for(const c of m.walk)expect(c.frames).toHaveLength(8);
+ // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+ await page.getByRole('button',{name:'角色',exact:true}).click();
  await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
  await page.getByRole('button',{name:'✕ 收起'}).click();
  await page.waitForTimeout(1200);

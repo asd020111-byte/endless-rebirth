@@ -56,7 +56,7 @@ async function addSecondCharacter(page:Page,name:string,body:'男性'|'女性'){
   await page.getByRole('button',{name:body,exact:true}).click();
   await page.getByPlaceholder('冒險者').fill(name);
   await page.getByRole('button',{name:'建立角色'}).click();
-  // townUI 重繪後回預設視圖（既有行為），須重開角色面板才看得到名額
+  // townUI 重繪後回到上次開啟的功能鍵（R1 面板狀態記憶），角色面板仍在
   await page.getByRole('button',{name:'角色',exact:true}).click();
   await expect(page.locator('#town')).toContainText('2/3');
 }
@@ -79,6 +79,8 @@ test('desktop 1280x800: male create, town panels, battle, settle',async({page})=
   await createCharacter(page,'小星','男性');
   const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return m.clips.length;});
   expect(clips).toBe(32);
+  // R1：角色預覽只在角色／衣櫃面板內，不再常駐主城；先開角色面板再看預覽。
+  await page.getByRole('button',{name:'角色',exact:true}).click();
   await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'desktop-town.png'});
   console.log('desktop town overflow:',JSON.stringify(await overflow(page)));
@@ -115,11 +117,14 @@ test('mobile portrait 390x844: female create, town sheet, battle, settle',async(
   const errors=errorsOf(page);
   await page.setViewportSize({width:390,height:844});
   await createCharacter(page,'小月','女性');
+  // R1：角色預覽只在角色／衣櫃面板內，不再常駐主城；先開角色面板再看預覽。
+  await page.getByRole('button',{name:'角色',exact:true}).click();
   await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'portrait-town.png'});
   console.log('portrait town overflow:',JSON.stringify(await overflow(page)));
-  const box=await page.locator('#town').boundingBox();
-  expect(box).not.toBeNull();expect(box!.width).toBe(390);expect(box!.height).toBeLessThan(560);
+  // R1：面板是左鍵旁的彈出卡片（寬 ≤390、高 ≤736），不再是底部 62dvh 面板。
+  const box=await page.locator('#town .town-panel').boundingBox();
+  expect(box).not.toBeNull();expect(box!.width).toBeLessThanOrEqual(390);expect(box!.height).toBeLessThan(750);
   await checkTownPanels(page,'portrait');
   await addSecondCharacter(page,'小星','男性');
   await page.getByRole('button',{name:'收起'}).click();

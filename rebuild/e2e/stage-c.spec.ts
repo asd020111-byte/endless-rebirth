@@ -30,7 +30,7 @@ test('title switch in the achievements panel',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'阿光');
  await seedProfile(page,{achievements:freshAch({kills:10,eliteKills:10,monsterKills:{'3':10},unlocked:{'first-blood':Date.now(),'elite-10':Date.now()},titles:['精英獵手']})});
  await page.getByRole('button',{name:'成就',exact:true}).click();
- await expect(page.locator('#town')).toContainText('成就 2/32');
+ await expect(page.locator('#town')).toContainText('成就 2/33');
  await page.getByRole('button',{name:'精英獵手',exact:true}).click();
  await page.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);return v.profile.achievements?.activeTitle==='精英獵手';},undefined,{timeout:10000});
  await expect(page.locator('#town p').first()).toContainText('稱號「精英獵手」');
@@ -70,7 +70,7 @@ test('old save backfills achievements from existing records',async({page})=>{
  expect(v.profile.achievements.eliteKills).toBe(12);
  expect(v.profile.achievements.bossKills).toBe(6);
  await page.getByRole('button',{name:'成就',exact:true}).click();
- await expect(page.locator('#town')).toContainText('成就 4/32');
+ await expect(page.locator('#town')).toContainText('成就 4/33');
  await page.screenshot({path:SHOTS+'backfill.png'});
  expect(errors).toEqual([]);
 });

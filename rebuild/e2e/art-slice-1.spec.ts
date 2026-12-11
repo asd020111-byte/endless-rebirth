@@ -7,6 +7,8 @@ async function seedRun(page:Page,run:Record<string,unknown>,battle:Record<string
 
 test('town preview shows formal male idle art and rotates through 8 directions',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小星');
+ // R1：角色預覽只在角色／衣櫃面板內，不再常駐主城；先開角色面板再看預覽。
+ await page.getByRole('button',{name:'角色',exact:true}).click();
  // 正式美術已匯入：預覽狀態顯示方向代碼，不再是「尚未就緒」。
  const status=page.locator('.town-preview small');
  await expect(status).toHaveText('s',{timeout:10000});
@@ -19,17 +21,17 @@ test('town preview shows formal male idle art and rotates through 8 directions',
  for(let i=0;i<4;i++){await page.getByRole('button',{name:'旋轉角色'}).click();await page.waitForTimeout(200);}
  await expect(status).toHaveText('n');
  await page.screenshot({path:SHOTS+'town-preview-n.png'});
- // 收起主城面板，看 Phaser 主城待機角色（固定南向待機）。
+ // 收起主城面板，看 Phaser 主城角色在世界裡待機（出生點南向）。
  await page.getByRole('button',{name:'✕ 收起'}).click();
  await page.waitForTimeout(1200);
  await page.screenshot({path:SHOTS+'town-idle.png'});
  expect(errors).toEqual([]);
 });
 
-test('battle idle uses formal art and the manifest serves 8 clips',async({page})=>{
+test('battle idle uses formal art and the manifest serves 32 clips',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'阿光');
  const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return m.clips.length;});
- expect(clips).toBe(8);
+ expect(clips).toBe(32); // R1：新手重做後男＋女 idle／walk 共 32 個片段（切片當時為 8）
  await seedRun(page,
   {id:'e2e-art1-battle',phase:'active',progress:{level:1,xp:0},gold:0,hp:105,maxHp:105,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0},
   {goal:30,region:0,difficulty:'normal',affix:null,kills:0,time:0,spawn:10});
@@ -38,8 +40,10 @@ test('battle idle uses formal art and the manifest serves 8 clips',async({page})
  expect(errors).toEqual([]);
 });
 
-test('female preview still reports no formal body yet',async({page})=>{
+test('female preview now shows formal idle art',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小月','女性');
- await expect(page.locator('.town-preview small')).toHaveText('正式素材尚未就緒，無法顯示預覽',{timeout:10000});
+ // R1：女性 idle 已在切片 3 完成（舊斷言「尚未就緒」自切片 3 起已過時）；預覽在角色面板內。
+ await page.getByRole('button',{name:'角色',exact:true}).click();
+ await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
  expect(errors).toEqual([]);
 });

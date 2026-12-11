@@ -6,6 +6,8 @@ async function createCharacter(page:Page,name:string,body:'男性'|'女性'='男
 
 test('female town preview shows formal idle art and rotates through 8 directions',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小月','女性');
+ // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+ await page.getByRole('button',{name:'角色',exact:true}).click();
  const status=page.locator('.town-preview small');
  await expect(status).toHaveText('s',{timeout:10000});
  await page.screenshot({path:SHOTS+'town-preview-female-s.png'});
@@ -22,10 +24,12 @@ test('female town preview shows formal idle art and rotates through 8 directions
  expect(errors).toEqual([]);
 });
 
-test('manifest serves 24 clips and male town preview is unaffected',async({page})=>{
+test('manifest serves 32 clips and male town preview is unaffected',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小星');
  const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return {total:m.clips.length,female:m.clips.filter((c:any)=>c.body==='female').length};});
- expect(clips).toEqual({total:24,female:8});
+ expect(clips).toEqual({total:32,female:16}); // R1：新手重做後共 32、女性 16（切片當時 24／8）
+ // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+ await page.getByRole('button',{name:'角色',exact:true}).click();
  const status=page.locator('.town-preview small');
  await expect(status).toHaveText('s',{timeout:10000});
  await page.getByRole('button',{name:'✕ 收起'}).click();

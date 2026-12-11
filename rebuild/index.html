@@ -8,16 +8,30 @@ button:hover{filter:brightness(1.18)}
 button:active{transform:translateY(1px)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}
-/* 主城：桌機右側抽屜（遊戲畫面留在左側），直向手機改為底部面板 */
-#town{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);height:100dvh;overflow:auto;background:var(--panel);padding:0 14px 72px;border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.45);z-index:5;box-sizing:border-box}
+/* R1 主城：全螢幕單一畫布＋覆蓋式 HUD。#town 不再是右側抽屜／底部面板， */
+/* 而是左側直排功能鍵；點功能鍵才在鍵旁展開彈出卡片（.town-panel）。 */
+#town{position:fixed;left:8px;top:96px;bottom:12px;z-index:5;display:flex;gap:8px;align-items:flex-start;pointer-events:none;box-sizing:border-box}
 #town[hidden]{display:none}
-#town .town-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 4px}
+#town>*{pointer-events:auto}
+#town .town-nav{display:flex;flex-direction:column;gap:6px;background:#16211cd9;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:100%;overflow-y:auto;scrollbar-width:thin}
+#town .town-nav button{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:14px;margin:0;white-space:nowrap}
+#town .town-panel{display:flex;flex-direction:column;width:min(430px,86vw);max-height:100%;overflow:visible;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.5);box-sizing:border-box}
+#town .town-panel section{flex:1 1 auto;min-height:0;overflow-y:auto}
+#town.collapsed .town-panel{display:none}
+#town .town-head{position:sticky;top:0;background:var(--panel);display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 4px;z-index:2}
 #town .town-head p{margin:0;font-size:15px;font-weight:650}
 #town .town-close{flex:0 0 auto;min-height:34px;padding:4px 10px;font-size:13px;background:transparent;border:1px solid var(--line);border-radius:8px;margin:0}
-#town .town-nav{position:sticky;top:0;background:var(--panel);display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin;z-index:2}
-#town .town-nav button{flex:0 0 auto;min-height:36px;padding:6px 11px;font-size:14px;margin:0}
 #town button{background:var(--btn);border:1px solid #4a5f52;border-radius:8px;padding:8px 10px;margin:3px;min-height:40px}
 #town button:hover{background:var(--btn-hover);border-color:var(--gold-dim)}
+#town .town-preview{font-size:13px;color:var(--muted)}
+/* 覆蓋式 HUD：左上狀態條、右上小地圖、底部中央互動鍵 */
+#town-status{position:fixed;top:8px;left:8px;z-index:7;background:#16211cd9;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:650;color:var(--ink);pointer-events:none;white-space:nowrap;max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis}
+#town-minimap{position:fixed;top:8px;right:8px;z-index:7;width:170px;background:#16211cd9;border:1px solid var(--line);border-radius:10px;padding:4px;box-sizing:border-box}
+#town-minimap canvas{width:100%;display:block;border-radius:6px}
+#town-interact{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#town-interact p{margin:0;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;background:#16211caa;padding:3px 10px;border-radius:999px}
+#town-interact button{pointer-events:auto;min-height:44px;padding:10px 22px;font-size:15px;font-weight:650;color:#fff;background:#2b5aa8;border:1px solid #7fb0ff;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#town-interact[hidden]{display:none}
 /* 創角表單不在 #town 內：未設定背景時瀏覽器預設淺色按鈕＋淺色文字（--ink）幾乎看不見，故同主城樣式 */
 #creation button{background:var(--btn);border:1px solid #4a5f52;border-radius:8px;padding:8px 10px;margin:3px;min-height:40px}
 #creation button:hover{background:var(--btn-hover);border-color:var(--gold-dim)}
@@ -28,7 +42,7 @@ button:disabled{opacity:.45;cursor:default}
 #town .town-preview{font-size:13px;color:var(--muted)}
 #town .town-map canvas{width:100%;max-width:420px;border-radius:8px;border:1px solid var(--line);display:block}
 #town .town-map p{font-size:13px;color:var(--muted);margin:6px 0}
-#town-toggle{position:fixed;top:10px;right:10px;z-index:8;min-height:40px;padding:8px 14px;border-radius:999px;background:#24382d;border:1px solid var(--gold-dim);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#town-toggle{position:fixed;top:50px;left:8px;z-index:8;min-height:40px;padding:8px 14px;border-radius:999px;background:#24382d;border:1px solid var(--gold-dim);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.4)}
 #town-toggle[hidden]{display:none}
 #save-controls button{background:#24382dcc;border:1px solid #4a5f52;border-radius:8px;min-height:34px;padding:6px 9px;font-size:13px;margin:0}
 /* 戰鬥 HUD：緊湊化，空的技能／道具列不佔位 */
@@ -54,8 +68,10 @@ button:disabled{opacity:.45;cursor:default}
 .battle-status{position:absolute;bottom:66px;right:10px;font-size:12px;background:#14241dbb;padding:3px 8px;border-radius:6px;max-width:46vw;text-align:right}
 @keyframes floatup{to{transform:translateY(-45px);opacity:0}}
 @media (orientation:portrait){
-#town{top:auto;left:0;right:0;bottom:0;width:100%;max-height:62dvh;border-left:none;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.45)}
-#town::before{content:'';display:block;width:44px;height:4px;border-radius:2px;background:#4a5f52;margin:8px auto 2px}
+#town{top:96px;bottom:12px}
+#town .town-panel{width:min(430px,76vw)}
+#town-minimap{width:132px}
+#town-status{font-size:12px;max-width:calc(100vw - 156px)}
 .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 .radar canvas{width:84px;height:63px}
 .vitals{width:min(40%,180px)}

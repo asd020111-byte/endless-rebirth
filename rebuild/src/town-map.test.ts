@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {blockedAt,npcs,townBlocked} from './town-map';
+import {blockedAt,blockedAtWorld,mapToWorld,nearestNpc,npcs,townBlocked,worldToMap} from './town-map';
 import {validate,type Manifest} from './art';
 import manifestJson from '../public/assets/manifest.json';
 const manifest=manifestJson as unknown as Manifest;
@@ -38,5 +38,29 @@ describe('town map art',()=>{
    'town-ground':'assets/town/ground.png',
    'town-map':'assets/town/map.png',
   });
+ });
+ // R1：世界座標換算（小地圖 320×220 ↔ 世界 800×600）與互動判定。
+ it('map/world conversion round-trips',()=>{
+  for(const n of npcs){
+   const w=mapToWorld(n.x,n.y);
+   expect(w.x).toBeCloseTo(n.x*2.5,6);
+   expect(w.y).toBeCloseTo(n.y*600/220,6);
+   const back=worldToMap(w.x,w.y);
+   expect(back.x).toBeCloseTo(n.x,6);
+   expect(back.y).toBeCloseTo(n.y,6);
+  }
+  expect(mapToWorld(160,110)).toEqual({x:400,y:300});
+ });
+ it('blockedAtWorld matches blockedAt',()=>{
+  expect(blockedAtWorld(400,300)).toBe(false);
+  expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
+  expect(blockedAtWorld(162,215)).toBe(false); // 房子南側門口可站
+  expect(blockedAtWorld(20,300)).toBe(true); // 河
+  expect(blockedAtWorld(100,300)).toBe(false);
+ });
+ it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{
+  expect(nearestNpc(65,90)?.name).toBe('旅館／補給');
+  expect(nearestNpc(160,60)?.name).toBe('商店');
+  expect(nearestNpc(160,110)).toBeNull();
  });
 });

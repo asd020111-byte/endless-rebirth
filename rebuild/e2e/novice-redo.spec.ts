@@ -22,6 +22,8 @@ test('manifest has 32 clips: male+female idle and walk, new novice style',async(
   await createCharacter(page,'小星','男性');
   const m=await page.evaluate(async()=>{const r=await (await fetch('/assets/manifest.json')).json();return {total:r.clips.length,male:r.clips.filter((c:any)=>c.body==='male').length,female:r.clips.filter((c:any)=>c.body==='female').length,walk:r.clips.filter((c:any)=>c.action==='walk').length,idle:r.clips.filter((c:any)=>c.action==='idle').length};});
   expect(m).toEqual({total:32,male:16,female:16,walk:16,idle:16});
+  // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+  await page.getByRole('button',{name:'角色',exact:true}).click();
   const status=page.locator('.town-preview small');
   await expect(status).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'town-male.png'});
@@ -31,6 +33,8 @@ test('manifest has 32 clips: male+female idle and walk, new novice style',async(
 test('female creation preview rotates through 8 directions in new style',async({page})=>{
   const errors=errorsOf(page);
   await createCharacter(page,'小月','女性');
+  // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+  await page.getByRole('button',{name:'角色',exact:true}).click();
   const status=page.locator('.town-preview small');
   await expect(status).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'town-female-s.png'});
@@ -103,6 +107,8 @@ test('old save without eyes loads and shows the new novice in town',async({page}
   await seedProfile(page,{appearance:{hair:3,hairColor:0,face:0,skin:0}});
   const ap=await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.appearance);
   expect(ap.hair).toBe(3);
+  // R1：角色預覽只在角色／衣櫃面板內，先開角色面板再看預覽。
+  await page.getByRole('button',{name:'角色',exact:true}).click();
   await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'town-old-save.png'});
   expect(errors).toEqual([]);

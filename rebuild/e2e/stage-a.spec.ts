@@ -13,7 +13,7 @@ const ITEMS=[
 test('creation flow and multi-character',async({page})=>{const errors=errorsOf(page);await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.screenshot({path:SHOTS+'creation-form.png'});await page.getByPlaceholder('冒險者').fill('小星');await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.name)).toBe('小星');
  await page.getByRole('button',{name:'角色',exact:true}).click();await expect(page.getByText('小星 Lv.1（1/3）')).toBeVisible();
  await page.getByRole('button',{name:'新增角色'}).click();await page.getByPlaceholder('冒險者').fill('阿光');await page.getByRole('button',{name:'建立角色'}).click();
- await page.getByRole('button',{name:'角色',exact:true}).click();await expect(page.getByText('阿光 Lv.1')).toBeVisible();await expect(page.getByText('（2/3）')).toBeVisible();
+ await page.getByRole('button',{name:'角色',exact:true}).click();await expect(page.getByRole('heading',{name:'角色｜阿光 Lv.1'})).toBeVisible();await expect(page.getByText('（2/3）')).toBeVisible();
  await page.screenshot({path:SHOTS+'creation.png'});expect(errors).toEqual([]);});
 test('backpack: 11 slots, compare, lock, two-step confirm',async({page})=>{const errors=errorsOf(page);await createCharacter(page,'阿光');await seed(page,ITEMS);
  await page.getByRole('button',{name:'背包',exact:true}).click();await expect(page.getByText('背包 4/60')).toBeVisible();

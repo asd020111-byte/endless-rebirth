@@ -1,4 +1,3 @@
-import {townMap} from './town-map';
 import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
@@ -23,6 +22,9 @@ import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CAT
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
 let backpackCategory:Category='all';
 let backpackSort:SortKey='quality';
+// R1：面板狀態記憶。townUI 每次重繪（例如選稱號、買東西後）不再跳回預設頁，
+// 而是自動回到上次開啟的功能鍵；收起後才清除。
+let activeNav:string|null=null;
 export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance};
 // 角色創建表單（新玩家首次進入與主城新增角色共用）。onSubmit 失敗時顯示錯誤，不關閉表單。
 // progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
@@ -46,16 +48,20 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void){
  root.replaceChildren();if(p.run)return;
- const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
+ const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(parent===nav)activeNav=label;try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
+ // R1：#town 改為左側直排功能鍵＋彈出卡片。平時只顯示功能鍵（#town.collapsed），
+ // 點功能鍵才展開卡片；主城世界不再被黑色側邊面板切掉。
+ const nav=document.createElement('div');nav.className='town-nav';root.append(nav);
+ const panelWrap=document.createElement('div');panelWrap.className='town-panel';root.append(panelWrap);
  const head=document.createElement('div');head.className='town-head';
  const status=document.createElement('p');const ach=achievements(p);status.textContent='主城｜永久金幣 '+p.gold+(ach.activeTitle?'｜稱號「'+ach.activeTitle+'」':'');head.append(status);
- if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>onClose();head.append(close);}
- root.append(head);
- const nav=document.createElement('div');nav.className='town-nav';root.append(nav);
- const preview=document.createElement('div');preview.className='town-preview';const renderPreview=(pp:Profile)=>{preview.replaceChildren();preview.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+appearance(pp).map(a=>a.slot+': '+a.asset).join(' / ');drawPreview(preview,pp);};renderPreview(p);root.append(preview);
- const mapWrap=document.createElement('div');mapWrap.className='town-map';townMap(mapWrap,name=>Array.from(nav.querySelectorAll('button')).find(b=>b.textContent===name)?.click());root.append(mapWrap);
- const panel=document.createElement('section');root.append(panel);
- const show=(name:string)=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
+ if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>{activeNav=null;onClose();};head.append(close);}
+ panelWrap.append(head);
+ const panel=document.createElement('section');panelWrap.append(panel);
+ // 角色預覽只留在角色／衣櫃面板內，不再常駐主城（舊版 .town-preview 已刪除）。
+ const renderPreview=(container:HTMLElement,pp:Profile)=>{container.querySelector('.town-preview')?.remove();const pv=document.createElement('div');pv.className='town-preview';pv.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+appearance(pp).map(a=>a.slot+': '+a.asset).join(' / ');drawPreview(pv,pp);container.append(pv);};
+ const show=(name:string)=>{root.classList.remove('collapsed');panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
+ root.classList.add('collapsed');
  button(nav,'副本',()=>{show('副本選擇');for(const d of dungeons)for(const diff of difficultyIds){const locked=!difficultyUnlocked(p,d.id,diff);button(panel,d.name+' '+difficulties[diff].name+' Lv.'+d.level+(locked?' 🔒需通關前一階':''),()=>start(d.id,diff));}});
  button(nav,'背包',()=>{show('背包');const items=p.inventory?.items??[];const cap=document.createElement('p');cap.textContent='背包 '+items.length+'/'+BACKPACK_CAPACITY+(items.length>=BACKPACK_CAPACITY?'（已滿，無法再獲得裝備）':'')+'｜材料 '+(p.inventory?.materials??0);panel.append(cap);
  const tabs=document.createElement('div');for(const [key,label] of Object.entries(CATEGORIES) as [Category,string][]){const b=document.createElement('button');b.textContent=(backpackCategory===key?'✓ ':'')+label;b.onclick=()=>{backpackCategory=key;townUI(root,p,apply,start);};tabs.append(b);}panel.append(tabs);
@@ -69,11 +75,11 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const arm=(mode:'sell'|'salvage')=>{if(armed?.id===item.id&&armed.mode===mode){armed=null;apply(remove(p,item.id,mode));}else{armed={id:item.id,mode};row.querySelectorAll('button').forEach(b=>{if(b.textContent?.startsWith(mode==='sell'?'出售':'分解'))b.textContent='確認'+(mode==='sell'?'出售':'分解')+'？';});}};
   button(row,'出售',()=>arm('sell'));button(row,'分解',()=>arm('salvage'));}
  for(const s of slots)if(p.inventory?.equipped[s])button(panel,'卸下 '+s,()=>apply(unequip(p,s)));});
- button(nav,'角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);
+ button(nav,'角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);renderPreview(panel,p);
   let armedDel:string|null=null;
   for(const r of p.roster??[]){const row=document.createElement('div');row.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+'｜'+appearanceText(r.profile.appearance??defaultAppearance(),r.profile.body??'male');panel.append(row);button(row,'切換',()=>apply(switchCharacter(p,r.id)));const del=document.createElement('button');del.textContent=armedDel===r.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===r.id){try{apply(deleteCharacter(p,r.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=r.id;del.textContent='確認刪除？';}};row.append(del);}
   button(panel,'新增角色',()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);const form=document.createElement('div');panel.append(form);creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}},p);});});
- button(nav,'衣櫃',()=>{show('衣櫃｜已收藏 '+(wardrobe(p).outfits.length)+'/12');const w=wardrobe(p);const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='造型名稱';panel.append(nameInput);button(panel,'儲存目前外觀',()=>apply(saveOutfit(p,nameInput.value)));
+ button(nav,'衣櫃',()=>{show('衣櫃｜已收藏 '+(wardrobe(p).outfits.length)+'/12');renderPreview(panel,p);const w=wardrobe(p);const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='造型名稱';panel.append(nameInput);button(panel,'儲存目前外觀',()=>apply(saveOutfit(p,nameInput.value)));
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
@@ -81,7 +87,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   for(const [i,label] of hairstylesFor(p.body??'male').entries()){const row=document.createElement('div');const reason=hairstyleLockReason(p,p.body??'male',i);row.textContent=label+(reason?' 🔒未解鎖：'+reason:' ✓ 已擁有');panel.append(row);}
   let armedDel:string|null=null;
   for(const o of w.outfits){const row=document.createElement('div');row.textContent=outfitLabel(o)+(w.active===o.id?' ✓ 穿戴中':'');panel.append(row);
-   button(row,'試穿',()=>{renderPreview(tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
+   button(row,'試穿',()=>{renderPreview(panel,tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
    button(row,'穿上',()=>apply(wearOutfit(p,o.id)));
    const del=document.createElement('button');del.textContent=armedDel===o.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===o.id){try{apply(removeOutfit(p,o.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=o.id;del.textContent='確認刪除？';}};row.append(del);}});
  button(nav,'鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);if(item.legacyData){row.append(document.createTextNode(' '+legacyAffixes(item).map(a=>a.key+' +'+a.val).join(' / ')));for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+a.key+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
@@ -116,4 +122,6 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   for(const h of a.history){const row=document.createElement('div');row.textContent=h.date+'｜'+(dungeons.find(d=>d.id===h.dungeon)?.name??h.dungeon)+' '+h.difficulty+'｜DPS '+h.dps+'｜擊殺 '+h.kills+'｜'+h.time+' 秒｜'+({clear:'通關',exit:'退出',dead:'陣亡'} as const)[h.outcome];panel.append(row);}
  });
  button(nav,'素質',()=>{show('角色素質');const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const info=document.createElement('p');info.textContent='剩餘素質點 '+(p.character.level-1-spent)+'｜'+derivedText(p);panel.append(info);for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
+ // 面板狀態記憶：重繪後回到上次開啟的功能鍵，不跳回預設頁。
+ if(activeNav){const target=Array.from(nav.querySelectorAll('button')).find(b=>b.textContent===activeNav);if(target)target.click();}
 }
