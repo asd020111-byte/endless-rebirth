@@ -4,7 +4,7 @@ export const TOWN_MELODY=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,5
 export const BATTLE_MELODY=[440,440,523.25,440,659.25,587.33,523.25,440,392,392,493.88,392,587.33,523.25,493.88,440];
 export function clampVolume(v:number){return Math.max(0,Math.min(1,Number.isFinite(v)?v:0));}
 interface AudioSettings{sfx:number;music:number;muted:boolean}
-function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.8),music:clampVolume(v.music??.35),muted:!!v.muted};}catch{}return{sfx:.8,music:.35,muted:false};}
+function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted};}catch{}return{sfx:.55,music:.22,muted:false};}
 export class AudioEngine{
  settings=loadSettings();
  private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;
@@ -19,17 +19,19 @@ export class AudioEngine{
    if(this.ctx.state==='suspended')void this.ctx.resume();
   }catch{}
  }
- private applyVolumes(){if(this.sfxGain)this.sfxGain.gain.value=this.settings.muted?0:this.settings.sfx*.5;
-  if(this.musicGain)this.musicGain.gain.value=this.settings.muted?0:this.settings.music*.22;}
+ private applyVolumes(){if(this.sfxGain)this.sfxGain.gain.value=this.settings.muted?0:this.settings.sfx*.34;
+  if(this.musicGain)this.musicGain.gain.value=this.settings.muted?0:this.settings.music*.5;}
  save(){try{localStorage.setItem('er-audio',JSON.stringify(this.settings));}catch{}this.applyVolumes();}
  setMuted(m:boolean){this.settings.muted=m;this.save();}
  private tone(freq:number,dur:number,type:OscillatorType,vol:number,when=0,slideTo?:number){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
   const t=this.ctx.currentTime+when;const o=this.ctx.createOscillator();const g=this.ctx.createGain();
-  o.type=type;o.frequency.setValueAtTime(freq,t);
+  o.type=type==='square'||type==='sawtooth'?'triangle':type;o.frequency.setValueAtTime(freq,t);
   if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(g);g.connect(this.sfxGain);o.start(t);o.stop(t+dur+.02);
+  const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;f.Q.value=.4;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.7,t+.012);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(f);f.connect(g);g.connect(this.sfxGain);o.start(t);o.stop(t+dur+.02);
  }
  private noise(dur:number,vol:number,filterFreq:number,when=0){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
@@ -37,7 +39,7 @@ export class AudioEngine{
   const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
   const src=this.ctx.createBufferSource();src.buffer=buf;
-  const f=this.ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=filterFreq;
+  const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.min(filterFreq,1600);f.Q.value=.5;
   const g=this.ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   src.connect(f);f.connect(g);g.connect(this.sfxGain);src.start(t);
  }
@@ -64,21 +66,50 @@ export class AudioEngine{
  startMusic(mode:'town'|'battle'){
   if(this.mode===mode&&this.musicTimer)return;this.mode=mode;this.step=0;
   if(this.musicTimer)clearInterval(this.musicTimer);
+  // 柔和 RPG 音樂：溫暖和弦墊底（雙振盪器微失諧＋低通＋延遲混響感）、
+  // 稀疏五聲音階撥弦旋律、柔和根音。無方波/鋸齒波的復古電子感。
+  const chords=mode==='town'
+   ?[[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]]
+   :[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]];
+  const melody=mode==='town'?TOWN_MELODY:BATTLE_MELODY;
+  const pad=(freq:number,t:number,dur:number,vol:number)=>{
+   if(!this.ctx||!this.musicGain)return;
+   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=950;f.Q.value=.3;
+   const g=this.ctx.createGain();
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);
+   g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
+   f.connect(g);g.connect(this.musicGain);
+   // 簡易空間感：回授延遲
+   const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
+   const fb=this.ctx.createGain();fb.gain.value=.28;
+   const wet=this.ctx.createGain();wet.gain.value=.35;
+   g.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(this.musicGain);
+   for(const det of[-4,4]){const o=this.ctx.createOscillator();o.type='triangle';
+    o.frequency.value=freq;o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.05);}
+  };
+  const pluck=(freq:number,t:number,vol:number)=>{
+   if(!this.ctx||!this.musicGain)return;
+   const o=this.ctx.createOscillator();o.type='sine';o.frequency.value=freq;
+   const o2=this.ctx.createOscillator();o2.type='triangle';o2.frequency.value=freq*2;
+   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;
+   const g=this.ctx.createGain();const g2=this.ctx.createGain();g2.gain.value=.18;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);
+   g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+   o.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(this.musicGain);
+   o.start(t);o.stop(t+1.15);o2.start(t);o2.stop(t+1.15);
+  };
   const tick=()=>{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
-   const melody=mode==='town'?TOWN_MELODY:BATTLE_MELODY;
+   const t=this.ctx.currentTime+.05;const stepMs=mode==='town'?600:460;
+   if(this.step%8===0){const chord=chords[(this.step/8)%chords.length];
+    for(const f of chord)pad(f,t,stepMs*8/1000+.6,.11);
+    pad(chord[0]/2,t,stepMs*8/1000+.6,.13);}
    const freq=melody[this.step%melody.length];
-   if(freq){const t=this.ctx.currentTime;const o=this.ctx.createOscillator();const g=this.ctx.createGain();
-    o.type=mode==='town'?'sine':'triangle';o.frequency.value=freq;
-    g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.42);
-    o.connect(g);g.connect(this.musicGain);o.start(t);o.stop(t+.45);}
-   if(this.step%4===0){const t=this.ctx.currentTime;const o=this.ctx.createOscillator();const g=this.ctx.createGain();
-    o.type='sine';o.frequency.value=mode==='town'?130.81:110;
-    g.gain.setValueAtTime(.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.8);
-    o.connect(g);g.connect(this.musicGain);o.start(t);o.stop(t+.85);}
+   if(freq&&this.step%2===0)pluck(freq,t,mode==='town'?.16:.13);
+   if(mode==='battle'&&this.step%2===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.1);
    this.step++;
   };
-  this.musicTimer=setInterval(tick,mode==='town'?330:240);tick();
+  this.musicTimer=setInterval(tick,mode==='town'?600:460);tick();
  }
 }
 export const audio=new AudioEngine();

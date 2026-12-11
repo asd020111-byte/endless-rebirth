@@ -36,6 +36,10 @@ export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
 export class MonsterRenderer {
   private sprites: Phaser.GameObjects.Image[] = [];
   private last = new Map<number, {x: number; y: number; dir: Direction}>();
+  private renderPos = new Map<number,{x:number;y:number}>();
+  private ghosts: Phaser.GameObjects.Image[] = [];
+  private ghostState = new Map<number,{t:number}>();
+  private lastPath = new Map<number,string>();
   constructor(
     private scene: Phaser.Scene,
     private art: ArtRenderer,
@@ -53,6 +57,26 @@ export class MonsterRenderer {
     const path = this.art.monsterPath(`${id}/${dir}`);
     if (!path || !this.scene.textures.exists(path)) return false;
     const s = this.sprites[index] ?? (this.sprites[index] = this.scene.add.image(0, 0, path));
+    // 方向換圖交叉淡化殘影，消除跳格感。
+    if (this.lastPath.get(index) && this.lastPath.get(index) !== path) {
+      const gh = this.ghosts[index] ?? (this.ghosts[index] = this.scene.add.image(0, 0, path));
+      gh.setTexture(this.lastPath.get(index)!).setOrigin(0.5, 1)
+        .setScale(s.scaleX, s.scaleY).setPosition(s.x, s.y).setRotation(s.rotation)
+        .setDepth(s.depth - 0.001).setAlpha(0.45).setVisible(true);
+      this.ghostState.set(index, {t: 0});
+    }
+    this.lastPath.set(index, path);
+    const gs = this.ghostState.get(index);
+    if (gs && this.ghosts[index]?.visible) {
+      gs.t = Math.min(1, gs.t + 1 / 8);
+      this.ghosts[index].setAlpha(0.45 * (1 - gs.t) * (1 - gs.t));
+      if (gs.t >= 1) this.ghosts[index].setVisible(false);
+    }
+    // 渲染位置平滑趨近實體位置，移動連貫不抖動。
+    const rp = this.renderPos.get(index) ?? {x: e.x, y: e.y};
+    const k = Math.hypot(e.x - rp.x, e.y - rp.y) > 60 ? 1 : 0.55;
+    rp.x += (e.x - rp.x) * k; rp.y += (e.y - rp.y) * k;
+    this.renderPos.set(index, rp);
     // 滑順：起伏相位依移動、擠壓拉伸、速度傾斜，受擊前撲感由 flash 縮放補。
     const speed = Math.hypot(dx, dy);
     const phase = time * (speed > 0.1 ? 9 : 4) + e.x * 0.1 + index;
@@ -63,8 +87,8 @@ export class MonsterRenderer {
       .setOrigin(0.5, 1)
       .setScale(monsterScale(e) * breathe, monsterScale(e) * breathe * squash)
       .setRotation(Math.max(-0.08, Math.min(0.08, dx * 0.01)))
-      .setPosition(e.x, e.y + 9 + bob)
-      .setDepth(e.y * 0.01)
+      .setPosition(rp.x, rp.y + 9 + bob)
+      .setDepth(rp.y * 0.01)
       .setVisible(true);
     if (flash) s.setTintFill(0xffffff);
     else s.clearTint();
@@ -74,6 +98,7 @@ export class MonsterRenderer {
   /** 每幀結尾呼叫：隱藏本幀未用到的 sprite，並丟棄已消失敵人的方向紀錄。 */
   endFrame(count: number): void {
     for (let i = count; i < this.sprites.length; i++) this.sprites[i].setVisible(false);
+    for (let i = count; i < this.ghosts.length; i++) this.ghosts[i]?.setVisible(false);
     for (const k of [...this.last.keys()]) if (k >= count) this.last.delete(k);
   }
 }

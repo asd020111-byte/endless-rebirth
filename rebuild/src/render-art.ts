@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};
+ private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -63,7 +63,7 @@ export class ArtRenderer{
   this.loadingBodies.add(body);
   void this.queue(this.clipPaths(body,['s'])).then(()=>this.queue(this.clipPaths(body))).then(()=>{this.loadingBodies.delete(body);this.loadedBodies.add(body);});
  }
- hide(){for(const s of this.sprites)s.setVisible(false);this.shadow?.setVisible(false);}
+ hide(){for(const s of this.sprites)s.setVisible(false);for(const s of this.ghosts)s.setVisible(false);this.shadow?.setVisible(false);}
  monsterPath(key:string):string|null{const p=this.manifest?.monsters?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  townPath(key:string):string|null{const p=this.manifest?.effects?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  private dungeonPath(id:string){return this.manifest?.effects?.['dungeon-'+id]??('assets/dungeons/'+id+'.jpg');}
@@ -93,7 +93,7 @@ export class ArtRenderer{
      ??cands.find(c=>c.direction==='s'&&loaded(c))
      ??cands.find(c=>loaded(c))??null;
   }
-  this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const parts={...frameAt(clip,time)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
+  this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='walk'||action==='run'?11:action==='attack'?9:action==='idle'?6:8;const parts={...frameAt(clip,time,fps)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,22,7,0x000000,0.3);
  this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
  // 滑順動畫補間：走路相位依實際位移推進（不滑步）、身體起伏/擠壓、速度傾斜
@@ -107,10 +107,26 @@ export class ArtRenderer{
  const squash=moving?1+Math.sin(this.smooth.phase*2)*.028:1+Math.sin(this.smooth.clock*2.2)*.014;
  let atkX=0,atkScale=1;
  if(action==='attack'){const t=Math.min(1,time/.75);
-  atkX=(t<.25?-t*10:t<.55?(t-.25)*46:13.8-(t-.55)*30)*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);
+  atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);
   atkScale=1+(t<.25?-.04*t*4:t<.55?.05:0);}
+ // 幀間交叉淡化：換幀時上一幀以殘影淡出 130ms，消除圖片切換跳格感。
+ const frameKey=frames.map(f=>f.path).join('|');
+ if(frameKey!==this.lastFrameKey&&this.prevDraw.length){this.ghostT=0;
+  this.prevDraw.forEach((d,i)=>{const gh=this.ghosts[i]??(this.ghosts[i]=this.scene.add.image(0,0,d.path));
+   gh.setTexture(d.path).setOrigin(.5,1).setScale(d.sc,d.sy).setPosition(d.x,d.y)
+    .setRotation(d.rot).setDepth(d.depth-.001).setAlpha(.5).setVisible(true);});
+  for(let i=this.prevDraw.length;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
+ }
+ this.lastFrameKey=frameKey;this.ghostT=Math.min(1,this.ghostT+dt/.13);
+ const ghostAlpha=.5*(1-this.ghostT)*(1-this.ghostT);
+ for(const gh of this.ghosts)if(gh.visible){gh.setAlpha(ghostAlpha);if(ghostAlpha<=.01)gh.setVisible(false);}
+ this.prevDraw=[];
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
   const sc=(f.scale??1)*atkScale;
+  // 頭髮/衣物微動：上層圖層加相位差的輕微擺動，與身體起伏錯開。
+  const sway=i>0?Math.sin(this.smooth.clock*3.1-i*1.3)*(moving?.012:.006):0;
+  const px=x+f.x+atkX,py=y+f.y+bobY;
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
-   .setPosition(x+f.x+atkX,y+f.y+bobY).setRotation(f.angle+this.smooth.tilt).setDepth(y*0.01+ i*.01).setVisible(true);});return true;}
+   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setVisible(true);
+  this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});});return true;}
 }

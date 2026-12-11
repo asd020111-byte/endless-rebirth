@@ -9,15 +9,15 @@ function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s
 // 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
  root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private pauseOverlay=document.createElement('div');private pauseLoading=document.createElement('p');private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
- private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
+ private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private choicesOverlay!:HTMLElement;private choicesTitle!:HTMLElement;private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
   this.root.id='battle-ui';this.root.hidden=true;
-  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="120" height="90" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices"></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
+  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="120" height="90" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices-overlay" hidden><div class="choices-card"><h2 class="choices-title"></h2><div class="choices"></div></div></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
   const q=<T extends HTMLElement>(s:string)=>this.root.querySelector<T>(s)!;
   this.hp=q('[data-hp]');this.xp=q('[data-xp]');this.info=q('[data-info]');this.counts=q('[data-counts]');
   this.skillBar=q('.skill-bar');this.loot=q('[data-loot]');this.map=q('.radar canvas');this.menu=q('.battle-menu');
-  this.options=q('.choices');this.controls=q('.controls');this.notices=q('.notices');this.status=q('.battle-status');
+  this.options=q('.choices');this.choicesOverlay=q('.choices-overlay');this.choicesTitle=q('.choices-title');this.controls=q('.controls');this.notices=q('.notices');this.status=q('.battle-status');
   this.timer=q('.battle-timer');this.dpsBtn=q('.dps-toggle');this.dpsDetail=q('.dps-detail');
   q('.settings').onclick=()=>{this.menu.hidden=!this.menu.hidden;};
   this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
@@ -113,6 +113,10 @@ export class BattleUI{
   const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));
   if(potion){const label='生命藥水 '+supplies(p).potions;if(potion.textContent!==label)potion.textContent=label;const dis=r.phase!=='active'||r.hp>=r.maxHp||!supplies(p).potions||(b.cooldowns?.potion??0)>b.time;if(potion.disabled!==dis)potion.disabled=dis;}
   this.lastGold=r.gold;
+  // 中央浮層：開寶箱/升級選技能顯示在畫面中央，遊戲畫面全螢幕不縮小不切塊。
+  const hasChoices=labels.some(l=>l);
+  if(this.choicesOverlay.hidden===hasChoices)this.choicesOverlay.hidden=!hasChoices;
+  if(hasChoices)this.setText('choicesTitle',this.choicesTitle,labels.includes('重抽')?'🎁 開寶箱・選擇獎勵':'⬆ 升級！選擇技能');
   Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;
    if(button.dataset.label!==label){button.dataset.label=label;
     const sk=skills.find(x=>label.includes(x.name));const lt=(Object.entries(lootNames) as [Loot,string][]).find(([,n])=>label.includes(n));

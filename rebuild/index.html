@@ -1,7 +1,8 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>星界冒險錄 V1.0 Alpha</title><style>
 :root{--gold:#f4d06f;--gold-dim:#c9a24a;--ink:#eef3ee;--muted:#a7b8ab;--panel:#16211c;--line:#33473a;--btn:#2b3d31;--btn-hover:#3a5242;--accent:#72bf86;--radius:10px}
-html,body{touch-action:none;overscroll-behavior:none}body{margin:0;background:radial-gradient(120% 100% at 50% 0%,#1a2436 0%,#10141d 60%);color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
-#game{height:100dvh;width:100%;overflow:hidden}
+html,body{touch-action:none;overscroll-behavior:none}body{margin:0;background:#24382a;color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
+#game{position:fixed;inset:0;height:100dvh;width:100vw;overflow:hidden;background:#24382a}
+#game canvas{display:block;width:100%!important;height:100%!important}
 canvas{touch-action:none}
 button{font:inherit;color:var(--ink);cursor:pointer}
 button:hover{filter:brightness(1.18)}
@@ -199,6 +200,26 @@ button:hover{filter:none}
 #town .town-panel button:hover{background:#d2bd8d}
 #town .town-head p{color:#6b5636}
 .backpack-cell,.doll-slot{background:#efe3c2}
+
+/* 中央浮層卡片：寶箱/升級三選一、說明面板顯示在畫面中央，
+   半透明背景，遊戲畫面保持全螢幕不縮小、不切塊。 */
+.choices-overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,26,23,.45);backdrop-filter:blur(2px);pointer-events:auto;padding:16px;box-sizing:border-box}
+.choices-overlay[hidden]{display:none}
+.choices-card{background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:18px;width:min(94vw,600px);box-sizing:border-box;animation:choice-in .22s ease}
+@keyframes choice-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.choices-title{margin:0 0 14px;text-align:center;font-size:21px;color:#6b5636;text-shadow:none}
+.choices{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#battle-ui .choices button{background:#f7efdb;border:1.5px solid #b3a077;border-radius:12px;color:#4a3f2a;padding:14px 8px;min-height:118px;font-size:14px;box-shadow:0 3px 10px rgba(90,70,30,.18)}
+#battle-ui .choices button:hover{background:#fff6e0;border-color:#8a7a5c}
+.choices button:active{transform:scale(.98)}
+.choice-icon{width:52px;height:52px}
+@media (orientation:portrait){
+ .choices{grid-template-columns:1fr}
+ .choices button{min-height:74px;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 16px}
+ .choice-icon{margin:0;flex:0 0 auto}
+}
+/* 說明面板同樣中央浮層 */
+.skill-info-panel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

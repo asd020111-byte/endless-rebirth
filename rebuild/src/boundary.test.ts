@@ -41,6 +41,11 @@ describe('R2 boundary drops',()=>{
   expect(n.events).toContain('attack');
   expect(n.hits?.length).toBeGreaterThan(0);
   expect(n.hits![0].n).toBeGreaterThan(0);
-  expect(n.battle.enemies[0].x).toBeGreaterThan(450);
+  // 擊退改速度衰減滑動（不瞬移）：受擊當幀只微移，之後數幀持續滑開。
+  expect(n.battle.enemies[0].kbx??0).toBeGreaterThan(0);
+  let cur=n;for(let i=0;i<6;i++)cur=step(cur.profile,cur.battle,.016,{x:0,y:0},false);
+  let base=n;const bb=structuredClone(n.battle);bb.enemies[0].kbx=0;bb.enemies[0].kby=0;
+  base={...n,battle:bb};for(let i=0;i<6;i++)base=step(base.profile,base.battle,.016,{x:0,y:0},false);
+  expect(cur.battle.enemies[0].x).toBeGreaterThan(base.battle.enemies[0].x+2);
  });
 });

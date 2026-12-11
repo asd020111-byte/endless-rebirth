@@ -162,9 +162,7 @@ export function drawGroundView(g: G, x: number, y: number, w: number, h: number,
     if(r<.25){g.fillStyle(0xffffff,.85);g.fillCircle(cx+10+r*40,cy+12+hash2(cy,cx)*20,2);g.fillStyle(0xf2d06b,.9);g.fillCircle(cx+10+r*40,cy+12+hash2(cy,cx)*20,1);}
     if(r>.82){g.fillStyle(0x000000,.18);g.fillEllipse(cx+20,cy+28,18,7);g.fillStyle(t.accent,.5);g.fillCircle(cx+20,cy+22,8);}
   }
-  // HUD 安全區邊框：掉落只會生在框內。
-  // 邊界自然呈現：競技場外柔和暗角，無可見矩形框。
-  g.fillStyle(0x0a140c,.20);g.fillRect(0,0,800,124);g.fillRect(0,500,800,100);g.fillRect(0,124,56,376);g.fillRect(744,124,56,376);
+  // 邊界不可見：不畫矩形暗角（會形成明顯色差框），碰撞邊界保持隱形。
 }
 
 export type ChibiOpts = {
