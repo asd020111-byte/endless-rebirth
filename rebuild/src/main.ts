@@ -264,8 +264,28 @@ class Arena extends Phaser.Scene {
   });
   canvas('prop-shadow',110,28,c=>{
    const gr=c.createRadialGradient(55,14,4,55,14,54);
-   gr.addColorStop(0,'rgba(20,32,18,.42)');gr.addColorStop(.7,'rgba(20,32,18,.22)');gr.addColorStop(1,'rgba(20,32,18,0)');
+   gr.addColorStop(0,'rgba(18,30,16,.58)');gr.addColorStop(.55,'rgba(18,30,16,.38)');gr.addColorStop(1,'rgba(18,30,16,0)');
    c.fillStyle=gr;c.beginPath();c.ellipse(55,14,54,13,0,0,7);c.fill();
+  });
+  // 接觸陰影：緊貼物件腳底的深色橢圓，讓物件「壓」在地面上而非浮貼。
+  canvas('prop-contact',110,24,c=>{
+   const gr=c.createRadialGradient(55,12,2,55,12,54);
+   gr.addColorStop(0,'rgba(14,24,12,.72)');gr.addColorStop(.6,'rgba(14,24,12,.45)');gr.addColorStop(1,'rgba(14,24,12,0)');
+   c.fillStyle=gr;c.beginPath();c.ellipse(55,12,54,11,0,0,7);c.fill();
+  });
+  // 草叢遮腳：物件底部前方一排草葉＋小石，遮住生硬切口、與地面色調融合。
+  canvas('prop-grass',180,40,c=>{
+   const r=rng(246813);
+   const cols=['#2f5a2c','#3a6b32','#477a3a','#557f42','#688f4c'];
+   for(let i=0;i<130;i++){
+    const x=6+r()*168,h=10+r()*24,lean=(r()-.5)*10;
+    c.strokeStyle=cols[Math.floor(r()*cols.length)];c.lineWidth=2+r()*1.6;c.lineCap='round';
+    c.beginPath();c.moveTo(x,40);c.quadraticCurveTo(x+lean*.4,40-h*.6,x+lean,40-h);c.stroke();
+   }
+   for(let i=0;i<10;i++){c.fillStyle='rgba(150,142,120,.8)';
+    c.beginPath();c.ellipse(10+r()*160,36+r()*3,3+r()*4,2+r()*1.6,0,0,7);c.fill();}
+   for(let i=0;i<7;i++){c.fillStyle=['#e8d9a0','#f2ead2','#e5b7c8'][i%3];
+    c.beginPath();c.arc(12+r()*156,18+r()*16,2.2,0,7);c.fill();}
   });
  }
  private buildProps(kind:'dungeon'|'town'){
@@ -283,15 +303,39 @@ class Arena extends Phaser.Scene {
    ['lamp',356,196,108],['lamp',452,196,108],['fence',250,470,50],['fence',560,470,50],
   ];
   const fallback:Record<string,string>={tree:'prop-tree',pine:'prop-tree',bush:'prop-bush',rock:'prop-rock',stump:'prop-rock',fence:'prop-bush',lamp:'prop-pillar',pillar:'prop-pillar'};
+  // 落地參數：sink=腳底埋入地面像素、shadow/contact/grass=相對物件寬度。
+  // 錨點一律腳底（origin .5,1），深度以腳底 y 排序；陰影在物件後、草叢在物件前遮腳。
+  const ground:Record<string,{sink:number,shadow:number,contact:number,grass:number,scale:number}>={
+   tree:{sink:7,shadow:1.08,contact:.44,grass:.58,scale:.94},
+   pine:{sink:6,shadow:.98,contact:.38,grass:.52,scale:.94},
+   bush:{sink:5,shadow:.98,contact:.82,grass:.92,scale:1},
+   rock:{sink:6,shadow:1.02,contact:.86,grass:.8,scale:1},
+   stump:{sink:5,shadow:.98,contact:.8,grass:.86,scale:1},
+   fence:{sink:4,shadow:.98,contact:.9,grass:.72,scale:1},
+   lamp:{sink:4,shadow:.82,contact:.46,grass:.42,scale:.94},
+   pillar:{sink:5,shadow:.94,contact:.72,grass:.62,scale:.94},
+  };
   const out:Phaser.GameObjects.Image[]=[];
-  for(const [name,x,y,h] of list){
+  for(const [name,x,y,h0] of list){
    const gpt='prop-gpt-'+name;
    const tex=this.textures.exists(gpt)?gpt:fallback[name];
    const src=this.textures.get(tex).getSourceImage() as HTMLImageElement;
-   const w=h*(src.width/src.height);
-   const sh=this.add.image(x+6,y+3,'prop-shadow').setOrigin(.5,.5).setDisplaySize(Math.min(w,150),24).setDepth(y*0.01-0.02);
-   const img=this.add.image(x,y,tex).setOrigin(.5,1).setDisplaySize(w,h).setDepth(y*0.01);
-   out.push(sh,img);
+   const g=ground[name]??{sink:5,shadow:1,contact:.7,grass:.7,scale:1};
+   const h=h0*g.scale,w=h*(src.width/src.height);
+   const sh=this.add.image(x+10,y+2,'prop-shadow').setOrigin(.5,.5)
+    .setDisplaySize(w*g.shadow,Math.max(20,w*.17)).setDepth(y*0.01-0.02);
+   const ct=this.add.image(x,y-1,'prop-contact').setOrigin(.5,.5)
+    .setDisplaySize(w*g.contact,Math.max(12,w*.11)).setDepth(y*0.01-0.01);
+   const img=this.add.image(x,y+g.sink,tex).setOrigin(.5,1).setDisplaySize(w,h)
+    .setTint(0xeee6d4).setDepth(y*0.01);
+   out.push(sh,ct,img);
+   // 主城路燈立在石板廣場，不長草；其餘物件底部以草叢遮腳融合地面。
+   if(!(kind==='town'&&name==='lamp')){
+    const gr=this.add.image(x,y+5,'prop-grass').setOrigin(.5,1)
+     .setDisplaySize(w*g.grass,Math.max(11,w*g.grass*.14))
+     .setAlpha(kind==='town'?.5:.72).setFlipX((x+y)%2===0).setDepth(y*0.01+0.002);
+    out.push(gr);
+   }
   }
   return out;
  }
