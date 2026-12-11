@@ -4,13 +4,92 @@ import type {Profile} from './domain';import type {Battle} from './combat';impor
 import {BALANCE} from './balance';
 import {bigBossTime,chestCostFor} from './timed';
 function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+// R2 戰鬥 HUD：左上狀態（名字／Lv／HP／EXP）＋可收合 DPS、右上小地圖＋大計時、
+// 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
- root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skill!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
- constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){this.root.id='battle-ui';this.root.hidden=true;this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="120" height="90" aria-label="小地圖"></canvas><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices"></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="loadout"><div data-skill></div><div data-loot></div></div>';const q=<T extends HTMLElement>(s:string)=>this.root.querySelector<T>(s)!;this.hp=q('[data-hp]');this.xp=q('[data-xp]');this.info=q('[data-info]');this.counts=q('[data-counts]');this.skill=q('[data-skill]');this.loot=q('[data-loot]');this.map=q('.radar canvas');this.menu=q('.battle-menu');this.options=q('.choices');this.controls=q('.controls');this.notices=q('.notices');this.status=q('.battle-status');q('.settings').onclick=()=>{this.menu.hidden=!this.menu.hidden;};for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動切換','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}// 結算面板：內容區可捲動，「結束回城」按鈕固定在面板底部、永遠可見可點
-  // （舊版結算入口藏在齒輪選單，又被報告面板擋住，玩家卡在結算畫面）。
+ root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
+ private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
+ private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
+ constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
+  this.root.id='battle-ui';this.root.hidden=true;
+  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="120" height="90" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices"></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
+  const q=<T extends HTMLElement>(s:string)=>this.root.querySelector<T>(s)!;
+  this.hp=q('[data-hp]');this.xp=q('[data-xp]');this.info=q('[data-info]');this.counts=q('[data-counts]');
+  this.skillBar=q('.skill-bar');this.loot=q('[data-loot]');this.map=q('.radar canvas');this.menu=q('.battle-menu');
+  this.options=q('.choices');this.controls=q('.controls');this.notices=q('.notices');this.status=q('.battle-status');
+  this.timer=q('.battle-timer');this.dpsBtn=q('.dps-toggle');this.dpsDetail=q('.dps-detail');
+  q('.settings').onclick=()=>{this.menu.hidden=!this.menu.hidden;};
+  this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
+  for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動切換','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
+  for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
+  // 結算面板：內容區可捲動，「結束回城」按鈕固定在面板底部、永遠可見可點。
   this.report.className='settlement-report';this.reportBody.className='settlement-body';
   this.settleBtn.className='settlement-return';this.settleBtn.textContent='結束回城';
   this.settleBtn.onclick=()=>{if(this.settleBtn.disabled)return;this.settleBtn.disabled=true;setTimeout(()=>{this.settleBtn.disabled=false;},1500);actions['結算']?.();};
-  this.report.append(this.reportBody,this.settleBtn);this.report.hidden=true;this.root.append(this.report);document.body.append(this.root);}
- update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean){const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;return;}this.report.hidden=r.phase!=='finished';if(r.phase==='finished'&&this.reported!==r.id){this.menu.hidden=true;renderSettlement(this.reportBody,b,p);this.reported=r.id;}if(this.runId!==r.id){this.runId=r.id;this.lastGold=r.gold;}this.info.textContent='HP '+r.hp+'/'+r.maxHp+' ｜副本 Lv.'+r.progress.level;this.hp.max=r.maxHp;this.hp.value=r.hp;this.xp.max=r.progress.level*10;this.xp.value=r.progress.xp;const bossIn=b.bigBossSpawned?'大BOSS已出現':'大BOSS '+mmss(bigBossTime(r.affix??null)-b.time);const elfInfo=b.elf?.state==='active'?' ｜小精靈 '+Math.ceil(b.elf.countdown)+'秒':b.elf?.state==='escaped'?' ｜小精靈逃走了！「還要再練練！」':'';const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis+(b.kingdom.bigSpawned?' 大BOSS已出現':''):'';this.counts.textContent=difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+' ｜'+bossIn+' ｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo;const ownedSkills=skills.filter(s=>r.skills?.[s.id]);this.skill.textContent='技能：'+ownedSkills.map(s=>s.name+' '+r.skills?.[s.id]).join(' · ');this.skill.style.display=ownedSkills.length?'':'none';const ownedLoot=Object.entries(b.loot?.owned??{});this.loot.textContent='道具：'+ownedLoot.map(([k,n])=>lootNames[k as keyof typeof lootNames]+' ×'+n).join(' · ');this.loot.style.display=ownedLoot.length?'':'none';this.status.textContent=r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:'');if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));if(potion){potion.textContent='生命藥水 '+supplies(p).potions;potion.disabled=r.phase!=='active'||r.hp>=r.maxHp||!supplies(p).potions||(b.cooldowns?.potion??0)>b.time;}this.lastGold=r.gold;Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;button.hidden=!labels[i];button.textContent=labels[i]??'';});const c=this.map.getContext('2d');if(c){c.clearRect(0,0,120,90);const dot=(x:number,y:number,color:string,size:number)=>{c.fillStyle=color;c.fillRect(x/800*120,y/600*90,size,size);};for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?4:e.elite?3:2);for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',5);if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',6);dot(b.player.x,b.player.y,'#a4e3ff',4);}}
+  this.report.append(this.reportBody,this.settleBtn);this.report.hidden=true;this.root.append(this.report);document.body.append(this.root);
+ }
+ private renderSkills(p:Profile,b:Battle){
+  const r=p.run!;const owned=skills.filter(s=>r.skills?.[s.id]);
+  const sig=owned.map(s=>s.id+':'+r.skills![s.id]).join(',');
+  if(sig!==this.lastSkillSig){
+   this.lastSkillSig=sig;this.skillChips.clear();this.skillBar.replaceChildren();
+   for(const s of owned){
+    const chip=document.createElement('div');chip.className='skill-chip'+(s.kind==='passive'?' passive':'');
+    chip.innerHTML='<span class="skill-icon"></span><span class="skill-name"></span><span class="skill-lv"></span><span class="skill-cd"></span><span class="skill-cd-text"></span>';
+    chip.querySelector('.skill-icon')!.textContent=s.name.slice(0,1);
+    chip.querySelector('.skill-name')!.textContent=s.name;
+    chip.querySelector('.skill-lv')!.textContent='Lv.'+r.skills![s.id];
+    this.skillBar.append(chip);
+    this.skillChips.set(s.id,{root:chip,cd:chip.querySelector('.skill-cd')!,cdText:chip.querySelector('.skill-cd-text')!});
+   }
+   this.skillBar.style.display=owned.length?'':'none';
+  }
+  for(const s of owned){
+   const chip=this.skillChips.get(s.id);if(!chip)continue;
+   const remain=s.kind==='active'?Math.max(0,b.cooldowns?.[s.id]??0):0;
+   const frac=s.cd>0?Math.min(1,remain/s.cd):0;
+   chip.cd.style.height=(frac*100).toFixed(0)+'%';
+   const t=remain>0.05?remain.toFixed(1):'';
+   if(chip.cdText.textContent!==t)chip.cdText.textContent=t;
+  }
+ }
+ update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean){
+  const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;return;}
+  this.report.hidden=r.phase!=='finished';
+  if(r.phase==='finished'&&this.reported!==r.id){this.menu.hidden=true;renderSettlement(this.reportBody,b,p);this.reported=r.id;}
+  if(this.runId!==r.id){this.runId=r.id;this.lastGold=r.gold;this.lastSkillSig='';}
+  this.setText('info',this.info,(p.name??'冒險者')+' Lv.'+p.character.level+'｜HP '+Math.ceil(r.hp)+'/'+r.maxHp+'｜副本 Lv.'+r.progress.level);
+  if(this.hp.max!==r.maxHp)this.hp.max=r.maxHp;
+  if(Math.abs(this.hp.value-r.hp)>.5)this.hp.value=r.hp;
+  const xpMax=r.progress.level*5; // 副本 LV 門檻 level×5（顯示用，與 domain 一致）
+  if(this.xp.max!==xpMax)this.xp.max=xpMax;
+  if(this.xp.value!==r.progress.xp)this.xp.value=r.progress.xp;
+  // 大計時：已進行時間；大 BOSS 倒數放 counts。
+  this.setText('timer',this.timer,'⏱ '+mmss(b.time));
+  const bossIn=b.bigBossSpawned?'大BOSS已出現':'大BOSS '+mmss(bigBossTime(r.affix??null)-b.time);
+  const elfInfo=b.elf?.state==='active'?' ｜小精靈 '+Math.ceil(b.elf.countdown)+'秒':b.elf?.state==='escaped'?' ｜小精靈逃走了！「還要再練練！」':'';
+  const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis+(b.kingdom.bigSpawned?' 大BOSS已出現':''):'';
+  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+' ｜'+bossIn+' ｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
+  // DPS 統計（現有 report 口徑，不新增統計）：預設收合，只顯示一行。
+  const total=Object.values(b.report??{}).reduce((n,v)=>n+(v??0),0);
+  const dps=total/Math.max(1,b.time);
+  this.setText('dps',this.dpsBtn,'DPS '+dps.toFixed(1)+'｜總傷害 '+Math.round(total)+(this.dpsDetail.hidden?' ▸':' ▾'));
+  if(!this.dpsDetail.hidden){
+   const names:Record<string,string>={player:'角色',ally:'隊友',allyPet:'隊友寵物',pet:'寵物',resonance:'共鳴',status:'持續傷害'};
+   this.setText('dpsDetail',this.dpsDetail,Object.entries(b.report??{}).map(([k,v])=>(names[k]??k)+' '+Math.round(v??0)+' ('+(total?((v??0)/total*100).toFixed(0):0)+'%)').join('｜')||'尚無傷害');
+  }
+  this.renderSkills(p,b);
+  const ownedLoot=Object.entries(b.loot?.owned??{});
+  this.setText('loot',this.loot,ownedLoot.length?'道具：'+ownedLoot.map(([k,n])=>lootNames[k as keyof typeof lootNames]+' ×'+n).join(' · '):'');
+  this.loot.style.display=ownedLoot.length?'':'none';
+  this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
+  if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}
+  const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));
+  if(potion){const label='生命藥水 '+supplies(p).potions;if(potion.textContent!==label)potion.textContent=label;const dis=r.phase!=='active'||r.hp>=r.maxHp||!supplies(p).potions||(b.cooldowns?.potion??0)>b.time;if(potion.disabled!==dis)potion.disabled=dis;}
+  this.lastGold=r.gold;
+  Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;if(button.textContent!==label)button.textContent=label;});
+  // 小地圖節流：120ms 重畫一次（原每幀重畫是卡頓來源之一）。
+  const now=performance.now();if(now-this.lastRadar<120)return;this.lastRadar=now;
+  const c=this.map.getContext('2d');if(c){c.fillStyle='#14241d';c.fillRect(0,0,120,90);const dot=(x:number,y:number,color:string,size:number)=>{c.fillStyle=color;c.fillRect(Math.max(0,Math.min(118,x/800*120)),Math.max(0,Math.min(88,y/600*90)),size,size);};for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?4:e.elite?3:2);for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',5);if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',6);dot(b.player.x,b.player.y,'#a4e3ff',4);}
+ }
 }

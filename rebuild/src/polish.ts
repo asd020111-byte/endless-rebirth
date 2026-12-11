@@ -132,10 +132,32 @@ export function drawGround(g: G, w = 800, h = 600): void {
  * drawDecor / groundDecorations) stay tested for a future GPU-friendly pass.
  * On real GPU hardware both would be trivial, but we ship what we measured.
  */
-export function drawGroundView(g: G, x: number, y: number, w: number, h: number): void {
-  void x; void y; void w; void h;
-  g.lineStyle(3, 0x0f1f16, 0.9);
-  g.strokeRect(4, 4, 792, 592);
+// R2：每副本主題色（手繪地面圖載入前／缺圖時的程序 fallback，
+// 不再是深綠平色；正式地面為 public/assets/dungeons/<id>.png）。
+export const DUNGEON_THEMES: Record<string,{base:number;patch:number;path:number;accent:number}> = {
+  forest:{base:0x3d6b3a,patch:0x4d7f45,path:0x9a7d55,accent:0x6aa878},
+  mist:{base:0x44584c,patch:0x556b58,path:0x8a8f7a,accent:0x9db8a4},
+  ruins:{base:0x6b6250,patch:0x7d7260,path:0xa99a7d,accent:0x7a9a5f},
+  ember:{base:0x3a3230,patch:0x4a3a34,path:0x6b5548,accent:0xe07b39},
+  abyss:{base:0x2c2a4a,patch:0x3a3660,path:0x55508a,accent:0x9d7bff},
+};
+export function dungeonTheme(id?:string){return DUNGEON_THEMES[id??'forest']??DUNGEON_THEMES.forest;}
+export function drawGroundView(g: G, x: number, y: number, w: number, h: number, dungeonId?: string): void {
+  const t=dungeonTheme(dungeonId);
+  g.fillStyle(t.base,1);g.fillRect(0,0,800,600);
+  // 視野內色塊與裝飾（決定性 hash，數量受限避免每幀過重）。
+  const cell=80;
+  const x0=Math.max(0,Math.floor(x/cell)*cell),y0=Math.max(0,Math.floor(y/cell)*cell);
+  for(let cx=x0;cx<Math.min(800,x+w+cell);cx+=cell)for(let cy=y0;cy<Math.min(600,y+h+cell);cy+=cell){
+    const r=hash2(cx,cy);
+    g.fillStyle(r<.5?t.patch:t.path,r<.5?.55:.28);
+    g.fillEllipse(cx+cell/2+(r-.5)*30,cy+cell/2+(hash2(cy,cx)-.5)*30,cell*(.7+r*.5),cell*.45);
+    if(r<.4){g.fillStyle(t.accent,.8);for(let i=0;i<3;i++)g.fillCircle(cx+12+hash2(cx+i,cy)*56,cy+14+hash2(cx,cy+i)*52,2.5);}
+  }
+  // 邊界：內縮亮框＋暗角，讓玩家看得出可走範圍（掉落不會生在框外）。
+  g.fillStyle(0x000000,.28);g.fillRect(0,0,800,22);g.fillRect(0,578,800,22);g.fillRect(0,0,22,600);g.fillRect(778,0,22,600);
+  g.lineStyle(3,t.accent,.75);g.strokeRect(24,24,752,552);
+  g.lineStyle(2,0xffffff,.18);g.strokeRect(28,28,744,544);
 }
 
 export type ChibiOpts = {
@@ -504,7 +526,7 @@ export function drawDrop(g: G, x: number, y: number, time: number): void {
 }
 
 export type Fx = {
-  kind: 'slash' | 'ring' | 'poof' | 'burst' | 'sparkle';
+  kind: 'slash' | 'ring' | 'poof' | 'burst' | 'sparkle' | 'impact';
   x: number;
   y: number;
   t: number;
@@ -522,15 +544,29 @@ export function updateFx(fx: Fx[], dt: number): Fx[] {
 export function drawFx(g: G, f: Fx): void {
   const k = 1 - f.t / f.ttl;
   if (f.kind === 'slash') {
+    // R2 打擊感：揮砍弧光隨進度掃過（方向正確），外白內金、帶殘影。
     const a = f.angle ?? 0;
-    g.lineStyle(3, 0xffffff, 0.9 * k);
-    g.beginPath();
-    g.arc(f.x, f.y, 26, a - 0.9, a + 0.9);
-    g.strokePath();
-    g.lineStyle(2, f.color ?? 0xffe08a, 0.8 * k);
-    g.beginPath();
-    g.arc(f.x, f.y, 18, a - 0.7, a + 0.7);
-    g.strokePath();
+    const prog = 1 - k;
+    const sweep = a - 1.15 + prog * 2.3;
+    for (let i = 0; i < 3; i++) {
+      const aa = sweep - i * 0.22;
+      g.lineStyle(7 - i * 2, i === 0 ? 0xffffff : (f.color ?? 0xffe08a), (0.95 - i * 0.28) * k);
+      g.beginPath();
+      g.arc(f.x, f.y, 34 - i * 4, aa - 0.55, aa + 0.15);
+      g.strokePath();
+    }
+    g.fillStyle(0xffffff, 0.85 * k);
+    g.fillCircle(f.x + Math.cos(sweep) * 34, f.y + Math.sin(sweep) * 34, 3.5);
+  } else if (f.kind === 'impact') {
+    const c = f.color ?? 0xffe08a;
+    g.lineStyle(3, c, 0.95 * k);
+    g.strokeCircle(f.x, f.y, 5 + (f.t / f.ttl) * 16);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const r0 = 6 + (f.t / f.ttl) * 14;
+      g.lineStyle(2.5, 0xffffff, 0.9 * k);
+      g.lineBetween(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a) * (r0 + 7), f.y + Math.sin(a) * (r0 + 7));
+    }
   } else if (f.kind === 'ring') {
     g.lineStyle(2.5, f.color ?? 0x7fe3ff, 0.8 * k);
     g.strokeCircle(f.x, f.y, 8 + (f.t / f.ttl) * 30);

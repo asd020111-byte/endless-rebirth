@@ -4710,6 +4710,11 @@
   },
   "effects": {
     "town-ground": "assets/town/ground.png",
-    "town-map": "assets/town/map.png"
+    "town-map": "assets/town/map.png",
+    "dungeon-forest": "assets/dungeons/forest.png",
+    "dungeon-mist": "assets/dungeons/mist.png",
+    "dungeon-ruins": "assets/dungeons/ruins.png",
+    "dungeon-ember": "assets/dungeons/ember.png",
+    "dungeon-abyss": "assets/dungeons/abyss.png"
   }
 }

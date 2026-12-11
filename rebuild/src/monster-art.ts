@@ -45,11 +45,13 @@ export class MonsterRenderer {
     if (!path || !this.scene.textures.exists(path)) return false;
     const s = this.sprites[index] ?? (this.sprites[index] = this.scene.add.image(0, 0, path));
     const bob = Math.sin(time * 5 + e.x * 0.1) * 2;
+    // R2：腳底 Y 排序（不再固定 0.5），呼吸微縮放；受擊閃爍由 tint 處理。
+    const breathe = 1 + Math.sin(time * 4 + e.y * 0.05) * 0.02;
     s.setTexture(path)
       .setOrigin(0.5, 1)
-      .setScale(monsterScale(e))
+      .setScale(monsterScale(e) * breathe)
       .setPosition(e.x, e.y + 9 + bob)
-      .setDepth(0.5)
+      .setDepth(e.y * 0.01)
       .setVisible(true);
     if (flash) s.setTintFill(0xffffff);
     else s.clearTint();

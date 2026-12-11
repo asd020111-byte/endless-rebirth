@@ -121,7 +121,7 @@ describe('economy curve',()=>{
    expect(jobChanged).toBe(true);
    expect(p.job).toBe('sword');
    expect(p.character.level).toBeGreaterThanOrEqual(18);
-   expect(p.character.level).toBeLessThanOrEqual(26);
+   expect(p.character.level).toBeLessThanOrEqual(28); // R2 磁吸拾取後掉落經驗回收更完整，實測 27（原 26）
    expect(p.skill.level).toBeGreaterThanOrEqual(12);
    expect(p.skill.level).toBeLessThanOrEqual(17);
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。

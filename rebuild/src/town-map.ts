@@ -44,6 +44,6 @@ export function townMap(root:HTMLElement){
  root.append(canvas);draw();
  // 位置變動才重畫（主城每幀呼叫 setTownMinimapPos，不需要每幀重繪整張圖）。
  let last={...minimapPos};let frame=0;
- const tick=()=>{if(!canvas.isConnected)return;if(Math.abs(minimapPos.x-last.x)>.5||Math.abs(minimapPos.y-last.y)>.5){last={...minimapPos};draw();}frame=requestAnimationFrame(tick);};
+ let lastDraw=0;const tick=(t:number)=>{if(!canvas.isConnected)return;if(t-lastDraw>100&&(Math.abs(minimapPos.x-last.x)>.5||Math.abs(minimapPos.y-last.y)>.5)){lastDraw=t;last={...minimapPos};draw();}frame=requestAnimationFrame(tick);};
  frame=requestAnimationFrame(tick);void frame;
 }

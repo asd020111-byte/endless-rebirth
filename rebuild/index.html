@@ -10,7 +10,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}
 /* R1 主城：全螢幕單一畫布＋覆蓋式 HUD。#town 不再是右側抽屜／底部面板， */
 /* 而是左側直排功能鍵；點功能鍵才在鍵旁展開彈出卡片（.town-panel）。 */
-#town{position:fixed;left:8px;top:96px;bottom:12px;z-index:5;display:flex;gap:8px;align-items:flex-start;pointer-events:none;box-sizing:border-box}
+#town{position:fixed;left:8px;top:96px;bottom:142px;z-index:5;display:flex;gap:8px;align-items:flex-start;pointer-events:none;box-sizing:border-box}
 #town[hidden]{display:none}
 #town>*{pointer-events:auto}
 #town .town-nav{display:flex;flex-direction:column;gap:6px;background:#16211cd9;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:100%;overflow-y:auto;scrollbar-width:thin}
@@ -49,23 +49,23 @@ button:disabled{opacity:.45;cursor:default}
 #battle-ui{position:fixed;inset:0;z-index:6;pointer-events:none;font-size:clamp(12px,2.2vw,15px);color:#fff;text-shadow:0 1px 3px #000}
 #battle-ui[hidden],#battle-ui [hidden],#save-controls[hidden]{display:none!important}
 #battle-ui button{pointer-events:auto;color:#fff;background:#24382de8;border:1px solid #4a5f52;border-radius:10px;min-height:40px;padding:7px 10px;font:inherit}
-.vitals{position:absolute;top:10px;left:10px;width:min(30%,210px)}
+.vitals{position:absolute;top:10px;left:10px;width:min(38%,230px);background:#14241dcc;border:1px solid var(--line);border-radius:10px;padding:7px 9px;box-sizing:border-box}
 .vitals [data-info]{font-size:13px;font-weight:650}
 .vitals progress{display:block;width:100%;height:8px;accent-color:#72bf86;border-radius:4px}
 .vitals progress[data-xp]{accent-color:#78b9ef}
-.settings{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:40px;height:40px;min-height:40px;padding:0;font-size:17px}
-.radar{position:absolute;right:10px;top:10px;text-align:right}
+.settings{position:absolute;top:8px;right:118px;width:40px;height:40px;min-height:40px;padding:0;font-size:17px}
+.radar{position:absolute;right:10px;top:10px;text-align:right;width:136px}
 .radar canvas{width:96px;height:72px;background:#14241dcc;border-radius:8px;border:1px solid var(--line)}
-.radar [data-counts]{font-size:12px;background:#14241dbb;padding:3px 7px;border-radius:6px;margin-top:3px}
-.controls{position:absolute;left:8px;top:34%;display:grid;gap:6px}
+.radar [data-counts]{font-size:11px;line-height:1.45;background:#14241dbb;padding:3px 7px;border-radius:6px;margin-top:3px;text-align:left;overflow-wrap:anywhere}
+.controls{position:absolute;left:8px;top:176px;display:grid;gap:6px}
 .controls button{min-height:36px;padding:6px 10px;font-size:13px}
 .battle-menu{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:grid;gap:6px;background:#17251eee;padding:10px;border-radius:10px;border:1px solid var(--line)}
-.loadout{position:absolute;bottom:8px;left:8px;right:8px;display:grid;gap:4px}
+.loadout{position:absolute;bottom:76px;right:8px;max-width:46vw;display:grid;gap:4px}
 .loadout div{white-space:nowrap;overflow-x:auto;background:#17251eaa;padding:4px 8px;font-size:13px;pointer-events:auto;border-radius:6px}
 .choices{position:absolute;bottom:92px;left:12%;right:12%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .notices{position:absolute;left:35%;bottom:30%;color:#ffdb75;font-weight:600}
 .notices div{animation:floatup 2.5s forwards}
-.battle-status{position:absolute;bottom:66px;right:10px;font-size:12px;background:#14241dbb;padding:3px 8px;border-radius:6px;max-width:46vw;text-align:right}
+.battle-status{position:absolute;bottom:118px;right:10px;font-size:12px;background:#14241dbb;padding:3px 8px;border-radius:6px;max-width:46vw;text-align:right}
 /* 結算面板：內容可捲動，結束回城按鈕固定底部、永遠可見（手機直向不溢出） */
 .settlement-report{position:absolute;top:max(56px,8dvh);left:50%;transform:translateX(-50%);width:min(92vw,430px);max-height:calc(100dvh - 130px);display:flex;flex-direction:column;background:#182721f2;color:#fff;border:1px solid #4a5f52;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.55);pointer-events:auto;z-index:8;box-sizing:border-box}
 .settlement-body{overflow-y:auto;padding:14px 16px 8px;min-height:0}
@@ -75,6 +75,39 @@ button:disabled{opacity:.45;cursor:default}
 .settlement-equipment{color:#b7f0c2}
 #battle-ui .settlement-return{flex:0 0 auto;margin:10px 14px 14px;min-height:54px;font-size:19px;font-weight:750;background:#2e6b3e;border:2px solid #ffe08a;border-radius:12px}
 #battle-ui .settlement-return:disabled{opacity:.55}
+
+/* R2 戰鬥 HUD：大計時、DPS 收合、底部技能列、虛擬搖桿 */
+.battle-timer{font-size:19px;font-weight:800;background:#14241dee;border:1px solid var(--gold-dim);border-radius:999px;padding:2px 10px;margin-top:4px;text-align:center}
+#battle-ui .dps-toggle{min-height:28px;padding:2px 8px;font-size:12px;margin-top:5px;background:#24382d99}
+.dps-detail{font-size:11px;background:#14241dcc;border-radius:6px;padding:4px 6px;margin-top:4px;line-height:1.5}
+.skill-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100vw - 150px);overflow-x:auto;padding:2px;pointer-events:auto}
+.skill-chip{position:relative;flex:0 0 auto;width:52px;height:58px;background:#17251eee;border:1px solid var(--gold-dim);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.skill-chip.passive{border-color:#4a5f52;opacity:.88}
+.skill-icon{font-size:18px;font-weight:800;color:var(--gold);line-height:1}
+.skill-name{font-size:10px;line-height:1.2;white-space:nowrap}
+.skill-lv{font-size:10px;color:#a4e3ff;line-height:1.2}
+.skill-cd{position:absolute;left:0;right:0;bottom:0;background:#000a;pointer-events:none}
+.skill-cd-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+#virtual-joystick{position:fixed;left:16px;bottom:16px;width:112px;height:112px;border-radius:50%;background:#14241d66;border:2px solid #ffffff44;z-index:7;touch-action:none;pointer-events:auto}
+#virtual-joystick[hidden]{display:none}
+#virtual-joystick.active{border-color:var(--gold)}
+.vj-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;transform:translate(-50%,-50%);pointer-events:none}
+#virtual-joystick.active .vj-knob{background:#f4d06f66}
+@media (orientation:portrait){
+ .settings{right:104px}
+ .skill-bar{max-width:calc(100vw - 142px);left:auto;right:6px;transform:none}
+ .skill-chip{width:46px;height:52px}
+ .battle-status{bottom:118px;max-width:52vw}
+ .choices{bottom:150px}
+ .radar{width:118px}
+ .vitals{width:min(48%,190px)}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .controls{top:132px;gap:4px}
+ .controls button{min-height:30px;padding:4px 8px;font-size:12px}
+ #virtual-joystick{width:92px;height:92px;left:10px;bottom:10px}
+ .vitals{width:min(34%,220px)}
+}
 @keyframes floatup{to{transform:translateY(-45px);opacity:0}}
 @media (orientation:portrait){
 #town{top:96px;bottom:12px}
