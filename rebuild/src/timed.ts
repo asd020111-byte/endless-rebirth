@@ -70,6 +70,8 @@ export function grantElfKingdomRewards(p: Profile, region: number, rng: () => nu
   let q: Profile = {...p, gold: p.gold + BALANCE.elf.goldBonus};
   const s = supplies(q);
   q = {...q, supplies: {...s, materials: {...s.materials, '精靈粉末': (s.materials['精靈粉末'] ?? 0) + BALANCE.elf.powder}}};
+  // 結算畫面追蹤：精靈金幣／粉末是實際帶出的永久獎勵（舊局無追蹤欄位時不補記，避免低報冒充完整）。
+  if (q.run?.carryMaterials) q = {...q, run: {...q.run, carryGold: (q.run.carryGold ?? 0) + BALANCE.elf.goldBonus, carryMaterials: {...q.run.carryMaterials, '精靈粉末': (q.run.carryMaterials['精靈粉末'] ?? 0) + BALANCE.elf.powder}}};
   try {
     q = grant(q, regionalReward((q.run?.id ?? 'elf') + '-elf-reward', region, Math.floor(rng() * 4), 2));
   } catch { /* 背包滿時裝備略過 */ }
@@ -77,6 +79,7 @@ export function grantElfKingdomRewards(p: Profile, region: number, rng: () => nu
   if (!w.outfits.some(o => o.id === ELF_COLLECTION_OUTFIT_ID) && w.outfits.length < MAX_OUTFITS) {
     const ap = q.appearance ?? {hair: 0, hairColor: 0, face: 0, skin: 0};
     q = {...q, wardrobe: {...w, outfits: [...w.outfits, {id: ELF_COLLECTION_OUTFIT_ID, name: ELF_COLLECTION_OUTFIT_NAME, body: q.body ?? 'male', appearance: {...ap, hairColor: 3}}]}};
+    if (q.run?.carryMaterials) q = {...q, run: {...q.run, carryOutfit: ELF_COLLECTION_OUTFIT_NAME}};
   }
   return trackElfKingdom(q);
 }

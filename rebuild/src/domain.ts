@@ -14,7 +14,10 @@ export type Progress={level:number;xp:number};
 export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:number};
 // 階段 B：通關與擊殺統計（可選欄位；舊存檔缺欄位視為未通關）。
 export type RunRecords={clears?:Record<string,number>;eliteKills?:number;bossKills?:number};
-export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number};
+// 結算修復：carry* 追蹤本局實際帶出到永久背包／帳戶的東西（素材、精靈金幣、新收藏外觀）。
+// 皆為可選欄位：修復前開始的舊局沒有 carryMaterials，結算畫面會如實標示素材未追蹤，
+// 不把整個背包冒充本局掉落。裝備則以物品 id 的 run 前綴判定（掉落當下即入背包）。
+export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;carryMaterials?:Record<string,number>;carryGold?:number;carryOutfit?:string};
 export type Appearance={hair:number;hairColor:number;face:number;skin:number;eyes?:number};
 export type RosterEntry={id:string;profile:Profile};
 export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};
@@ -28,7 +31,7 @@ export const gain=gainPermanent;
 export const defaultAppearance=():Appearance=>({hair:0,hairColor:0,face:0,skin:0});
 export function profile(old?:SaveV1):Profile{return {id:'char-1',name:'冒險者',appearance:defaultAppearance(),body:'male',inventory:emptyInventory(),job:'novice',character:old?.character??{level:1,xp:0},skill:old?.skill??{level:1,xp:0},gold:old?.gold??0,legacy:old?.legacy??null,stats:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},settled:[],run:null};}
 export function maxHp(p:Profile){return 100+effective(p).vit*5;}
-export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=maxHp(p)+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0}};}
+export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=maxHp(p)+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0,carryMaterials:{},carryGold:0}};}
 function active(p:Profile):Run{if(!p.run||p.run.phase!=='active')throw Error('Run not active');return p.run;}
 export function pause(p:Profile):Profile{return {...p,run:{...active(p),phase:'paused'}};}
 export function resume(p:Profile):Profile{if(p.run?.phase!=='paused')throw Error('Not paused');return {...p,run:{...p.run,phase:'active'}};}
