@@ -627,7 +627,7 @@ class Arena extends Phaser.Scene {
   }
   if(r)clampBattleDrops(b);
   // 載入提示：必要素材（地面＋正式角色）未就緒時顯示進度，就緒自動隱藏並標記 ready。
-  const groundReady=!r||!!this.dungeonGround?.visible;
+  const groundReady=!r||this.world3d.ready||!!this.dungeonGround?.visible; // 3D 地面啟用時 2D 地面隱藏，不能以 visible 判定（載入提示卡100%）
   const assetsReady=this.characterArt.essentialReady&&this.characterArt.characterReady(p.body??'male')&&groundReady;
   if(this.loadingEl){const pct=Math.round(this.characterArt.progress*100);this.setDomText('assetLoading',this.loadingEl,assetsReady?'素材已就緒':'素材載入中… '+pct+'%');const ready=String(assetsReady);if(this.loadingEl.dataset.ready!==ready)this.loadingEl.dataset.ready=ready;if(this.loadingEl.hidden!==assetsReady)this.loadingEl.hidden=assetsReady;}
   // 相機平滑跟隨（lerp），避免每幀硬切造成卡頓感；主城放大 1.15 倍滿版。

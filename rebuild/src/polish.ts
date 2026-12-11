@@ -577,11 +577,16 @@ export function drawFx(g: G, f: Fx): void {
     g.lineStyle(2.5, f.color ?? 0x7fe3ff, 0.8 * k);
     g.strokeCircle(f.x, f.y, 8 + (f.t / f.ttl) * 30);
   } else if (f.kind === 'poof') {
+    // 死亡消散：煙塵擴散＋魂火上升淡出。
+    const prog = f.t / f.ttl;
     g.fillStyle(0xcfd6de, 0.55 * k);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.5;
-      g.fillCircle(f.x + Math.cos(a) * (f.t / f.ttl) * 12, f.y + Math.sin(a) * (f.t / f.ttl) * 10, 4 * k + 1);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.5;
+      g.fillCircle(f.x + Math.cos(a) * prog * 15, f.y - 6 + Math.sin(a) * prog * 9, 5 * k + 1);
     }
+    g.fillStyle(0xbfe8ff, 0.8 * k);
+    for (let i = 0; i < 3; i++)
+      g.fillCircle(f.x + (i - 1) * 7 + Math.sin(prog * 6 + i) * 3, f.y - 8 - prog * 26, 2.6 * k + .6);
   } else if (f.kind === 'burst') {
     const c = f.color ?? 0xf4d06f;
     g.lineStyle(2.5, c, 0.9 * k);
@@ -595,12 +600,18 @@ export function drawFx(g: G, f: Fx): void {
   } else if (f.kind === 'warn') {
     // BOSS 地面預警：紅圈收縮，圈滿即出招，玩家看得懂要躲。
     const prog = f.t / f.ttl;
-    g.fillStyle(0xff4444, 0.14 + 0.12 * prog);
+    g.fillStyle(0xff4444, 0.14 + 0.2 * prog);
     g.fillCircle(f.x, f.y, 90);
-    g.lineStyle(3, 0xff5544, 0.9);
+    g.lineStyle(3.5, 0xff5544, 0.65 + 0.35 * Math.sin(prog * 18));
     g.strokeCircle(f.x, f.y, 90);
-    g.lineStyle(2, 0xffcc66, 0.9);
+    g.lineStyle(2.5, 0xffcc66, 0.95);
     g.strokeCircle(f.x, f.y, 90 * prog);
+    for (let i = 0; i < 12; i++) { // 邊緣刻度向內收，讀得出出招時機
+      const a = (i / 12) * Math.PI * 2 + prog * 1.5;
+      g.lineStyle(3, 0xff7766, 0.9);
+      g.lineBetween(f.x + Math.cos(a) * 90, f.y + Math.sin(a) * 90,
+        f.x + Math.cos(a) * (90 - 6 - prog * 10), f.y + Math.sin(a) * (90 - 6 - prog * 10));
+    }
   } else if (f.kind === 'skill') {
     // 20 技能專屬特效（程式粒子，GPT 特效圖之後替換）：形狀/顏色逐技能不同。
     const prog = f.t / f.ttl;

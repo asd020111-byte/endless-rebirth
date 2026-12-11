@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""髮型圖層切圖：綠幕去背、去耳皮膚色、逐方向量測對齊光頭（寬46-58/頂y86，192x288畫布）。用法見 slice_hair()。"""
+"""髮型圖層切圖：綠幕去背、去耳皮膚色、逐方向量測對齊光頭（寬38-48/頂y84，髮際線在眉上眼睛露出，192x288畫布）。用法見 slice_hair()。"""
 import numpy as np, os, sys
 from PIL import Image
 from scipy import ndimage
 def slice_hair(src,out,contact_path):
  dirs=['s','se','e','ne','n','nw','w','sw']
- target={'s':58,'se':54,'e':46,'ne':52,'n':58,'nw':52,'w':46,'sw':54}
- top_y=86
+ target={'s':44,'se':42,'e':37,'ne':42,'n':47,'nw':42,'w':37,'sw':42}
+ tops={'s':77,'se':79,'e':79,'ne':82,'n':83,'nw':82,'w':79,'sw':79}
  im=Image.open(src).convert('RGB'); arr=np.array(im).astype(int)
  r,g,b=arr[:,:,0],arr[:,:,1],arr[:,:,2]
  dom=g-np.maximum(r,b)
@@ -31,7 +31,7 @@ def slice_hair(src,out,contact_path):
   sc=target[d]/fig.width
   fig=fig.resize((target[d],round(fig.height*sc)),Image.LANCZOS)
   canvas=Image.new('RGBA',(192,288),(0,0,0,0))
-  canvas.alpha_composite(fig,(96-fig.width//2,top_y))
+  canvas.alpha_composite(fig,(96-fig.width//2,tops[d]))
   canvas.save(f'{out}/{d}.png',optimize=True)
   bald=Image.open(f'public/assets/characters/bald/male/{d}.png').convert('RGBA')
   comp=Image.new('RGBA',(192,288),(0,255,0,255)); comp.alpha_composite(bald); comp.alpha_composite(canvas)
@@ -39,5 +39,5 @@ def slice_hair(src,out,contact_path):
   print(out,d,fig.size)
  contact.save(contact_path)
 base='/home/hatch/workspace/goals/2-5d/hidden_files/'
-slice_hair(base+'art-from-gpt-2026-12-11/hair-male-01-8dir-gpt.png','public/assets/characters/hair/male-01',base+'visual-qa-fix-2026-12-12/hair-male-01-overlay.png')
-slice_hair(base+'art-from-gpt-2026-12-11/hair-male-02-8dir-gpt.png','public/assets/characters/hair/male-02',base+'visual-qa-fix-2026-12-12/hair-male-02-overlay.png')
+slice_hair(base+'art-from-gpt-2026-12-11/hair-male-02-8dir-gpt.png','public/assets/characters/hair/male-01',base+'overnight-2026-12-12/hair-male-01-overlay.png')
+slice_hair(base+'art-from-gpt-2026-12-11/hair-male-02-spiky-8dir-gpt.png','public/assets/characters/hair/male-02',base+'overnight-2026-12-12/hair-male-02-overlay.png')

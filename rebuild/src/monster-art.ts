@@ -35,7 +35,7 @@ export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
 
 export class MonsterRenderer {
   private sprites: Phaser.GameObjects.Image[] = [];
-  private last = new Map<number, {x: number; y: number; dir: Direction}>();
+  private last = new Map<number, {x: number; y: number; dir: Direction; pend?: Direction; pendN?: number}>();
   private renderPos = new Map<number,{x:number;y:number}>();
   private ghosts: Phaser.GameObjects.Image[] = [];
   private ghostState = new Map<number,{t:number}>();
@@ -54,8 +54,15 @@ export class MonsterRenderer {
     const prev = this.last.get(index);
     const dx = prev ? e.x - prev.x : 0;
     const dy = prev ? e.y - prev.y : 0;
-    const dir = prev ? direction(dx, dy, prev.dir) : 's';
-    this.last.set(index, {x: e.x, y: e.y, dir});
+    // 方向遲滯：新方向需連續 3 幀成立才換圖，避免斜向邊界逐幀跳格。
+    let dir: Direction = prev?.dir ?? 's';
+    if (prev && Math.hypot(dx, dy) > 0.05) {
+      const want = direction(dx, dy, prev.dir);
+      if (want === prev.dir) { prev.pend = undefined; prev.pendN = 0; }
+      else if (want === prev.pend) { prev.pendN = (prev.pendN ?? 0) + 1; if (prev.pendN >= 3) { dir = want; prev.pend = undefined; prev.pendN = 0; } }
+      else { prev.pend = want; prev.pendN = 1; }
+    }
+    this.last.set(index, {x: e.x, y: e.y, dir, pend: prev?.pend, pendN: prev?.pendN});
     const path = this.art.monsterPath(`${id}/${dir}`);
     if (!path || !this.scene.textures.exists(path)) return false;
     const s = this.sprites[index] ?? (this.sprites[index] = this.scene.add.image(0, 0, path));

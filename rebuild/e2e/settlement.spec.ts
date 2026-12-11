@@ -57,7 +57,7 @@ test('desktop settlement: carry-out drops listed, return button settles once',as
   await expect(panel).toContainText('永久金幣 +10');
   await expect(panel).toContainText('副本內（不帶出）');
   await expect(panel).toContainText('傷害靈藥 ×3');
-  await expect(panel).not.toContainText('卡片');
+  await expect(panel).toContainText('本局無怪物卡片掉落');
   await checkPanel(page,1280,800);
   await page.screenshot({path:SHOTS+'desktop-settlement.png'});
   await page.getByRole('button',{name:'結束回城',exact:true}).click();

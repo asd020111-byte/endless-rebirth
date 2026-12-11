@@ -13,7 +13,7 @@ const wx=(x:number)=>(x-400)*S, wz=(y:number)=>(y-300)*S;
 export class World3D{
  ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
  private town:Any;private dungeon:Any;private crowdSprites:Any[]=[];private dungeonId='';
- private groundMats:Record<string,Any>={};private lastRender=0;private targetPos={x:0,z:0};
+ private groundMats:Record<string,Any>={};private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
  constructor(){void this.init();}
  private async init(){
   try{
@@ -59,35 +59,59 @@ export class World3D{
   const g=new T.Group();g.add(sh,sp);return g;
  }
  private roofTexture(){
+  if(this.roofTexCache)return this.roofTexCache;
   const T=this.THREE,c=document.createElement('canvas');c.width=c.height=256;
-  const x=c.getContext('2d')!;x.fillStyle='#54687e';x.fillRect(0,0,256,256);
-  for(let row=0;row<8;row++){for(let col=0;col<8;col++){
-   const px=col*32+((row%2)*16-16),py=row*32;
-   x.fillStyle=['#5d748c','#4e637a','#657d96','#576f86'][(row*8+col)%4];
-   x.beginPath();x.roundRect(px+1,py+1,30,34,7);x.fill();
-   x.fillStyle='rgba(255,255,255,.14)';x.fillRect(px+3,py+3,26,4);
-   x.fillStyle='rgba(0,0,0,.28)';x.fillRect(px+1,py+29,30,4);}}
-  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(11,5);
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+  const x=c.getContext('2d')!;x.fillStyle='#42566b';x.fillRect(0,0,256,256);
+  for(let row=0;row<5;row++){for(let col=0;col<5;col++){
+   const px=col*52+((row%2)*26-26),py=row*52;
+   x.fillStyle=['#6d87a3','#526a84','#7a92ad','#5d7692','#496078'][(row*5+col)%5];
+   x.beginPath();x.roundRect(px+1,py+1,50,56,10);x.fill();x.strokeStyle='rgba(20,30,42,.55)';x.lineWidth=3;x.stroke();
+   x.fillStyle='rgba(255,255,255,.28)';x.fillRect(px+5,py+5,42,7);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(px+5,py+16,42,5);
+   x.fillStyle='rgba(0,0,0,.42)';x.fillRect(px+1,py+47,50,8);}}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4.5,2.2);
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;this.roofTexCache=t;return t;
+ }
+ private leafTexture(pine=false){
+  const key=pine?'pine':'leaf';if(this.leafTexCache[key])return this.leafTexCache[key];
+  const T=this.THREE,c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d')!;let seed=pine?777:20261212;
+  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const greens=['#2c5a2e','#386b36','#478745','#5a9a4e','#2f6131','#6fae5a'];
+  if(pine){
+   for(let tier=0;tier<4;tier++){
+    const top=18+tier*52,half=34+tier*24;
+    for(let i=0;i<90;i++){
+     const px=128+(rnd()*2-1)*half,py=top+rnd()*58;
+     x.fillStyle=greens[(rnd()*greens.length)|0];
+     x.beginPath();x.ellipse(px,py,7+rnd()*13,4+rnd()*7,(rnd()-.5)*1.2,0,7);x.fill();}}
+  }else{
+   for(let i=0;i<340;i++){
+    const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*104;
+    const px=128+Math.cos(a)*d,py=126+Math.sin(a)*d*.86;
+    x.fillStyle=greens[(rnd()*greens.length)|0];
+    x.beginPath();x.ellipse(px,py,8+rnd()*17,5+rnd()*10,rnd()*3,0,7);x.fill();}
+   x.fillStyle='rgba(255,244,190,.20)';
+   for(let i=0;i<50;i++){const px=70+rnd()*90,py=45+rnd()*80;
+    x.beginPath();x.ellipse(px,py,6+rnd()*10,3+rnd()*5,-.6,0,7);x.fill();}
+  }
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;this.leafTexCache[key]=t;return t;
+ }
+ private leafPlanes(w:number,h:number,pine=false){
+  const T=this.THREE,g=new T.Group();
+  const mat=new T.MeshStandardMaterial({map:this.leafTexture(pine),transparent:true,alphaTest:.28,side:T.DoubleSide,roughness:1});
+  for(const ry of [0,Math.PI/3,2*Math.PI/3]){
+   const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);
+   m.rotation.y=ry;m.castShadow=true;g.add(m);}
+  return g;
  }
  private tree3d(x:number,z:number,sc=1,pine=false){
   const T=this.THREE,g=new T.Group();
   const trunk=new T.Mesh(new T.CylinderGeometry(.34*sc,.52*sc,3.2*sc,7),
    new T.MeshStandardMaterial({color:0x5b3d24,roughness:1}));
   trunk.position.y=1.6*sc;trunk.castShadow=true;g.add(trunk);
-  const greens=[0x2f6131,0x3a7439,0x478745,0x356b3a];
-  if(pine){
-   for(let i=0;i<3;i++){
-    const cone=new T.Mesh(new T.ConeGeometry((2.5-i*.55)*sc,3.1*sc,9),
-     new T.MeshStandardMaterial({color:greens[i%4],flatShading:true,roughness:1}));
-    cone.position.y=(3.4+i*1.55)*sc;cone.castShadow=true;g.add(cone);}
-  }else{
-   for(let i=0;i<3;i++){
-    const crown=new T.Mesh(new T.IcosahedronGeometry((2.15-i*.42)*sc,1),
-     new T.MeshStandardMaterial({color:greens[(i+((x*7+z*13)|0))%4<0?0:(i+((x*7+z*13)|0))%4],flatShading:true,roughness:1}));
-    crown.position.set((i-1)*.85*sc,(4.5+i*1.05)*sc,(i%2?.5:-.4)*sc);
-    crown.castShadow=true;g.add(crown);}
-  }
+  // 手繪葉簇交叉面（多層葉片貼圖），不用幾何球/錐體的棒棒糖感。
+  const crown=this.leafPlanes(pine?4.6*sc:5.4*sc,pine?6.4*sc:5.2*sc,pine);
+  crown.position.y=(pine?5.2:5.0)*sc;g.add(crown);
   const sh=new T.Mesh(new T.CircleGeometry(1.7*sc,18),
    new T.MeshBasicMaterial({color:0x14200f,transparent:true,opacity:.32,depthWrite:false}));
   sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
@@ -103,9 +127,8 @@ export class World3D{
   for(let i=0;i<44;i++){
    const t=i/44*Math.PI*2,x=Math.cos(t)*50,z=Math.sin(t)*38;
    if(Math.abs(Math.sin(t))<.16||Math.abs(Math.cos(t))<.16)continue;
-   const bush=new T.Mesh(new T.IcosahedronGeometry(1.15+((i*13)%30)/60,1),
-    new T.MeshStandardMaterial({color:[0x3a7439,0x478745,0x2f6131][i%3],flatShading:true,roughness:1}));
-   bush.position.set(x,.62,z);bush.scale.y=.72;bush.castShadow=true;g.add(bush);
+   const bush=this.leafPlanes(2.6+((i*13)%30)/40,1.7);
+   bush.position.set(x,.78,z);bush.rotation.y=i*.7;g.add(bush);
   }
   const buildings:[string,number,number][]=[['inn',150,190],['smith',650,190],['guild',150,500],['dungeon',650,500],['shop',400,118]];
   for(const [id,x,y] of buildings){
@@ -131,12 +154,19 @@ export class World3D{
     slab.position.set(0,SCALE.eave+rise/2,sgn*halfD/2);slab.rotation.x=sgn*ang;
     slab.castShadow=slab.receiveShadow=true;grp.add(slab);
    }
-   const ridge=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.76,.42,.72),new T.MeshStandardMaterial({color:0x3f5266,roughness:.9,emissive:0x141e28,emissiveIntensity:.35}));
+   const ridge=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.76,.42,.72),new T.MeshStandardMaterial({map:this.roofTexture(),color:0xb8c8d8,roughness:.9,emissive:0x141e28,emissiveIntensity:.3}));
    ridge.position.set(0,SCALE.roofPeak+.1,0);ridge.castShadow=true;grp.add(ridge);
    const tri=new T.Shape();tri.moveTo(-SCALE.buildingD/2,0);tri.lineTo(SCALE.buildingD/2,0);tri.lineTo(0,rise);tri.closePath();
    for(const sgn of [1,-1]){
     const gable=new T.Mesh(new T.ShapeGeometry(tri),new T.MeshStandardMaterial({color:0xe6d3ae,roughness:.95,side:T.DoubleSide,emissive:0x4a3a22,emissiveIntensity:.28}));
     gable.position.set(sgn*SCALE.buildingW/2,SCALE.eave,0);gable.rotation.y=Math.PI/2;grp.add(gable);
+   }
+   for(const sgn of [1,-1]){ // 山牆木樑（手繪立面一致的木框層次）
+    const beamMat=new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.95,emissive:0x2a1c10,emissiveIntensity:.3});
+    const post=new T.Mesh(new T.BoxGeometry(.3,rise,.3),beamMat);
+    post.position.set(sgn*(SCALE.buildingW/2+.08),SCALE.eave+rise/2,0);grp.add(post);
+    const cross=new T.Mesh(new T.BoxGeometry(.3,.3,SCALE.buildingD*.62),beamMat);
+    cross.position.set(sgn*(SCALE.buildingW/2+.08),SCALE.eave+rise*.38,0);grp.add(cross);
    }
    for(const sgn of [1,-1]){
     const fascia=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.8,.34,.3),
@@ -151,12 +181,27 @@ export class World3D{
    g.add(grp);
   }
   // 噴泉（立體）
-  const pool=new T.Mesh(new T.CylinderGeometry(2.7,3,1,28),new T.MeshStandardMaterial({color:0x9a8f78,roughness:.9}));
+  const stone=new T.MeshStandardMaterial({color:0xa79d86,roughness:.95,emissive:0x3a3428,emissiveIntensity:.22});
+  const stoneDark=new T.MeshStandardMaterial({color:0x8a7f68,roughness:.95,emissive:0x2e2a20,emissiveIntensity:.22});
+  const pool=new T.Mesh(new T.CylinderGeometry(2.7,3.05,1,28),stoneDark);
   pool.position.set(0,.5,wz(310));pool.castShadow=pool.receiveShadow=true;g.add(pool);
-  const water=new T.Mesh(new T.CylinderGeometry(2.3,2.3,.3,28),new T.MeshStandardMaterial({color:0x5db8e8,transparent:true,opacity:.85,roughness:.25}));
-  water.position.set(0,1,wz(310));g.add(water);
-  const pillar=new T.Mesh(new T.CylinderGeometry(.5,.7,4.4,10),new T.MeshStandardMaterial({color:0xa79d86}));
-  pillar.position.set(0,3,wz(310));pillar.castShadow=true;g.add(pillar);
+  const rim=new T.Mesh(new T.TorusGeometry(2.72,.2,10,32),stone);
+  rim.rotation.x=Math.PI/2;rim.position.set(0,1.02,wz(310));rim.castShadow=true;g.add(rim);
+  const water=new T.Mesh(new T.CylinderGeometry(2.45,2.45,.22,28),
+   new T.MeshStandardMaterial({color:0x63c2e8,transparent:true,opacity:.88,roughness:.12,metalness:.1,emissive:0x1a4a66,emissiveIntensity:.35}));
+  water.position.set(0,.96,wz(310));g.add(water);
+  const pillar=new T.Mesh(new T.CylinderGeometry(.42,.68,2.2,12),stone);
+  pillar.position.set(0,2,wz(310));pillar.castShadow=true;g.add(pillar);
+  const tier=new T.Mesh(new T.CylinderGeometry(1.25,.55,.5,20),stoneDark);
+  tier.position.set(0,3.15,wz(310));tier.castShadow=true;g.add(tier);
+  const tierWater=new T.Mesh(new T.CylinderGeometry(1.08,1.08,.16,20),
+   new T.MeshStandardMaterial({color:0x7fd0f0,transparent:true,opacity:.9,roughness:.12,emissive:0x1a4a66,emissiveIntensity:.4}));
+  tierWater.position.set(0,3.42,wz(310));g.add(tierWater);
+  const spout=new T.Mesh(new T.CylinderGeometry(.16,.3,.9,10),stone);
+  spout.position.set(0,3.85,wz(310));spout.castShadow=true;g.add(spout);
+  const orb=new T.Mesh(new T.SphereGeometry(.34,14,12),
+   new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
+  orb.position.set(0,4.5,wz(310));g.add(orb);
   // NPC 落地（腳底錨點校準＋接觸陰影）
   g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*2.3,wz(214)*2.3+5,3.0,4.45,.79));
   g.add(this.sprite('assets/npcs/merchant/s/00.png',0,wz(142)*2.3+5,3.0,4.45,.79));
@@ -193,7 +238,6 @@ export class World3D{
   // 翠語森林立體物件：樹幹圓柱＋樹冠球體（真 3D 體積）＋GPT 物件 billboard 混排
   let seed=20261212;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
   const trunkMat=new T.MeshStandardMaterial({color:0x5b3d24,roughness:1});
-  const leafMats=[0x2f6131,0x3a7439,0x478745].map(c=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness:1}));
   const rockMat=new T.MeshStandardMaterial({color:0x8d8a7c,flatShading:true,roughness:1});
   for(let i=0;i<46;i++){
    const a=rnd()*Math.PI*2,d=25+rnd()*24,x=Math.cos(a)*d,z=Math.sin(a)*d*.78;
@@ -204,8 +248,8 @@ export class World3D{
     const h=3.4+rnd()*2.2;
     const trunk=new T.Mesh(new T.CylinderGeometry(.32,.48,h,7),trunkMat);
     trunk.position.set(x,h/2,z);trunk.castShadow=true;g.add(trunk);
-    const crown=new T.Mesh(new T.IcosahedronGeometry(2+rnd()*1.4,1),leafMats[i%3]);
-    crown.position.set(x,h+1.7,z);crown.castShadow=true;g.add(crown);
+    const crown=this.leafPlanes(4.6+rnd()*2,4.4+rnd()*1.6,i%4===0);
+    crown.position.set(x,h+2.1,z);crown.rotation.y=rnd()*3;g.add(crown);
    }
   }
   for(const [n,x,y,h] of [['tree',90,80,8],['pine',710,90,8],['tree',80,520,8],['pine',720,515,8],['stump',250,140,3.4],['pillar',560,150,6],['bush',180,430,3.6],['rock',630,440,3.8]] as [string,number,number,number][])
