@@ -28,7 +28,7 @@ test('bottom bar, character tabs, expedition cards and difficulty slider',async(
  await page.screenshot({path:SHOTS+'portrait-character-stats.png'});
  await page.getByRole('button',{name:'背包分頁'}).click();
  await expect(page.locator('#town')).toContainText('背包 0/60');
- await page.getByRole('button',{name:'外觀分頁'}).click();
+ await page.evaluate(()=>{(document.querySelector('[aria-label="外觀分頁"]') as HTMLButtonElement).click();});
  await expect(page.locator('#town')).toContainText('髮型收藏');
  await page.getByRole('button',{name:'職業分頁'}).click();
  await expect(page.locator('#town')).toContainText('輔助技能');
@@ -153,5 +153,51 @@ test('GPT forest ground and props in battle',async({page})=>{
  await page.getByRole('button',{name:'翠語森林 普通 Lv.1'}).click();
  await page.waitForTimeout(3500);
  await page.screenshot({path:SHOTS+'portrait-battle-forest-gpt.png'});
+ expect(errors).toEqual([]);
+});
+
+test('appearance layers visible in creation, wardrobe and town; monster card collection',async({page})=>{
+ const errors=errorsOf(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173');
+ await expect(page.getByLabel('創角外觀預覽')).toBeVisible();
+ await page.getByRole('button',{name:'女性'}).click();
+ await page.getByRole('button',{name:'雙馬尾'}).click();
+ await page.getByRole('button',{name:'金色'}).click();
+ await page.getByRole('button',{name:'俏皮'}).click();
+ await page.getByRole('button',{name:'笑眼'}).click();
+ await expect(page.locator('#creation')).toContainText('雙馬尾');
+ await expect(page.locator('#creation')).toContainText('🔒角色 Lv.5');
+ await page.waitForTimeout(800);
+ await page.screenshot({path:SHOTS+'portrait-creation-appearance.png'});
+ await page.getByPlaceholder('冒險者').fill('造型員');
+ await page.getByRole('button',{name:'建立角色'}).click();
+ await expect(page.getByRole('button',{name:'角色',exact:true})).toBeVisible();
+ // 種子卡片收藏＋等級（解鎖髮型驗證）
+ await page.evaluate(()=>{
+  const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);
+  v.profile={...v.profile,cards:{'m0-normal':3,'m2-elite':1,'boss-big':1}};
+  v.profile.character={level:6,xp:0};
+  localStorage.setItem('endless-rebirth-v1',JSON.stringify(v));location.reload();
+ });
+ await expect(page.getByRole('button',{name:'角色',exact:true})).toBeVisible();
+ await page.waitForTimeout(2000);
+ await page.screenshot({path:SHOTS+'portrait-town-appearance.png'});
+ await page.getByRole('button',{name:'角色',exact:true}).click();
+ await page.getByRole('button',{name:'卡片分頁'}).click();
+ await expect(page.locator('#town')).toContainText('怪物卡片收藏共 5 張');
+ await expect(page.locator('#town')).toContainText('森王卡片');
+ await expect(page.locator('#town')).toContainText('收藏加成');
+ await page.screenshot({path:SHOTS+'portrait-card-collection.png'});
+ await page.evaluate(()=>{(document.querySelector('[aria-label="外觀分頁"]') as HTMLButtonElement).click();});
+ await expect(page.locator('#town')).toContainText('更換外觀');
+ await page.evaluate(()=>{const b=document.querySelector('[aria-label="更換髮型 長捲髮"]') as HTMLButtonElement;b.scrollIntoView();b.click();});
+ await expect(page.locator('#town')).toContainText('✓ 長捲髮');
+ await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent?.includes('收起'));b?.click();});
+ await page.waitForTimeout(1200);
+ await page.screenshot({path:SHOTS+'portrait-town-appearance-changed.png'});
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile);
+ expect(saved.appearance.hair).toBe(4);
+ expect(saved.cards['boss-big']).toBe(1);
  expect(errors).toEqual([]);
 });

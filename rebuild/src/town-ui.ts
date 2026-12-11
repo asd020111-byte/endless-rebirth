@@ -26,6 +26,8 @@ import {jobPriority} from './strategy';
 import {audio} from './audio';
 import {displaySettings,saveDisplaySettings} from './display-settings';
 import {rarityOf,SLOT_ICONS,SLOT_NAMES} from './rarity';
+import {drawAppearanceOverlay} from './appearance-overlay';
+import {cardName,cardSource,cardEffectText,cardTierOf,cardTierNames,cardTierQuality,cardBonus,totalCards,statNames} from './cards';
 import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CATEGORY_NAMES,CATEGORY_IDS,progressText,dailyGoalsFor} from './achievements';
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
 let backpackCategory:Category='all';
@@ -48,7 +50,22 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  const err=document.createElement('p');root.append(err);
  const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='冒險者';nameLabel.append(nameInput);root.append(nameLabel);
  const state:CreationOpts={name:'',body:'male',appearance:defaultAppearance()};
- const summary=document.createElement('p');const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body);};refresh();root.append(summary);
+ const summary=document.createElement('p');root.append(summary);
+ const pv=document.createElement('canvas');pv.width=180;pv.height=220;pv.setAttribute('aria-label','創角外觀預覽');
+ pv.style.cssText='width:150px;height:183px;display:block;margin:6px auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:12px';
+ root.append(pv);
+ let pvRev=0;
+ const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body);
+  const rev=++pvRev;const c=pv.getContext('2d');if(!c)return;
+  const body=state.body,app={...state.appearance};
+  const layers=['body','outfitTop','outfitBottom'];
+  Promise.all(layers.map(l=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+'assets/characters/gpt/'+body+'/s/idle/'+l+'/00.png';})))
+   .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,180,220);
+    for(const i of imgs)if(i)c.drawImage(i,90-192*.75/2,208-288*.75,192*.75,288*.75);
+    // 頭部中心：內容 bbox 約 x66-125,y93-227（192x288），縮放 .62
+    drawAppearanceOverlay(c,body,app,90,208-(288-112)*.75,40);});
+ };
+ refresh();
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};
  const prog:Profile=progress??({character:{level:1,xp:0}} as Profile);
  const hairWrap=document.createElement('div');root.append(hairWrap);
@@ -240,6 +257,20 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
+  const appHead=document.createElement('h4');appHead.textContent='更換外觀（即時顯示於主城角色）';panel.append(appHead);
+  const cur=p.appearance??defaultAppearance();
+  const appRow=(title:string,labels:readonly string[],value:number,pick:(i:number)=>void,lockReason?:(i:number)=>string|null)=>{
+   const row=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';row.append(t);
+   labels.forEach((label,i)=>{const reason=lockReason?.(i);const b=document.createElement('button');
+    b.textContent=(i===value?'✓ ':'')+label+(reason?' 🔒'+reason:'');b.disabled=!!reason;
+    b.setAttribute('aria-label','更換'+title+' '+label);
+    b.onclick=()=>pick(i);row.append(b);});
+   panel.append(row);};
+  appRow('髮型',hairstylesFor(p.body??'male'),cur.hair,i=>apply({...p,appearance:{...cur,hair:i}}),i=>hairstyleLockReason(p,p.body??'male',i));
+  appRow('髮色',HAIR_COLOR_NAMES,cur.hairColor,i=>apply({...p,appearance:{...cur,hairColor:i}}));
+  appRow('臉型',FACES,cur.face,i=>apply({...p,appearance:{...cur,face:i}}));
+  appRow('眼睛',EYES,cur.eyes??0,i=>apply({...p,appearance:{...cur,eyes:i}}));
+  appRow('膚色',SKINS,cur.skin,i=>apply({...p,appearance:{...cur,skin:i}}));
   const hsHead=document.createElement('h4');hsHead.textContent='髮型收藏（遊戲內解鎖，非內購）';panel.append(hsHead);
   for(const [i,label] of hairstylesFor(p.body??'male').entries()){const row=document.createElement('div');const reason=hairstyleLockReason(p,p.body??'male',i);row.textContent=label+(reason?' 🔒未解鎖：'+reason:' ✓ 已擁有');panel.append(row);}
   let armedDel:string|null=null;
@@ -442,8 +473,27 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    +'｜開寶箱 '+ach.chests+'｜目前金幣 '+p.gold+'G';
   panel.append(stats);
  });
+
+ section('卡片收藏',()=>{show('卡片收藏');
+  const bonus=cardBonus(p);
+  const bonusText=Object.entries(bonus).filter(([,v])=>v).map(([k,v])=>statNames[k]+' +'+v).join('、')||'尚無';
+  const head=document.createElement('p');
+  head.textContent='怪物卡片收藏共 '+totalCards(p)+' 張｜收藏加成：'+bonusText+'（已計入素質）';
+  panel.append(head);
+  const entries=Object.entries(p.cards??{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){const e=document.createElement('p');e.textContent='尚無卡片。副本擊殺怪物有機會掉落卡片，拾取後結算帶出收藏；精英／小王／大王機率與稀有度較高。';panel.append(e);}
+  for(const [id,n] of entries){
+   const rar=rarityOf(cardTierQuality[cardTierOf(id)]);
+   const row=document.createElement('div');row.className='card-row';
+   row.innerHTML='<span class="card-icon">🃏</span><span class="card-main"><b></b><small></small></span><span class="card-count"></span>';
+   const b=row.querySelector('b')!;b.textContent=cardName(id)+'（'+cardTierNames[cardTierOf(id)]+'・'+rar.name+'）';b.style.color=rar.color;
+   row.querySelector('small')!.textContent='來源：'+cardSource(id)+'｜'+cardEffectText(id);
+   row.querySelector('.card-count')!.textContent='×'+n;
+   panel.append(row);
+  }
+ });
  // 角色面板分頁：裝備／背包／素質／職業／外觀，頂部名牌＋經驗條＋金幣。
- const charTabs:[string,string][]=[['裝備','角色'],['背包','背包'],['素質','素質'],['職業','職業'],['外觀','衣櫃']];
+ const charTabs:[string,string][]=[['裝備','角色'],['背包','背包'],['卡片','卡片收藏'],['素質','素質'],['職業','職業'],['外觀','衣櫃']];
  const openCharacter=(tab:string)=>{
   activeNav='角色';activeTab=tab;
   show('角色');

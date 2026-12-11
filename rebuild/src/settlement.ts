@@ -5,6 +5,7 @@ import type {Profile} from './domain';
 import {BACKPACK_CAPACITY,type Item} from './equipment';
 import {regionalRewardPreview} from './forge';
 import {lootNames,type Loot} from './loot';
+import {cardName,cardTierNames,cardTierOf,cardEffectText} from './cards';
 
 // 結算畫面（2026-12-11 使用者回報卡在結算、要求顯示掉落＋結束回城按鍵）。
 // 「帶出到背包」只列實際進永久背包／衣櫃的東西：
@@ -16,7 +17,7 @@ import {lootNames,type Loot} from './loot';
 // 背包滿時明說發不出去，不假裝已入袋。
 // 副本金幣、寶箱道具（loot.owned）、副本技能／等級都是副本內暫時狀態，
 // 分開標示、不混入帶出清單；永久金幣／經驗是結算換算，也分開標示。
-// 怪物卡片系統目前不存在，本檔不產生任何卡片掉落。
+// 怪物卡片：本局拾取進 run.carryCards，結算列出實際取得，結束回城 settle() 存入收藏。
 
 export const qualityNames:Record<Item['quality'],string>={normal:'普通',fine:'精良',rare:'稀有',epic:'史詩',legendary:'傳奇'};
 export const slotNames:Record<Item['slot'],string>={weapon:'武器',offhand:'副手',helmet:'頭盔',armor:'胸甲',gloves:'手套',boots:'鞋子',cape:'披風',belt:'腰帶',necklace:'項鍊',ring:'戒指',ring1:'戒指',ring2:'戒指'};
@@ -28,6 +29,7 @@ export type Settlement={
  pendingClearReward:{name:string;slot:string;quality:string;backpackFull:boolean}|null;
  materials:[string,number][]|null; // null＝修復前開始的舊局，未追蹤（不冒充無掉落）
  outfit:string|null;
+ cards:{id:string;name:string;tier:string;count:number;effect:string}[];
  carryGold:number|null; // 精靈金幣等本局已入帳永久金幣；null＝舊局未追蹤
  clearGold:number; // 結算時換算的永久金幣（通關才有）
  characterXp:number;skillXp:number;
@@ -63,6 +65,8 @@ export function settlement(p:Profile,b:Battle):Settlement|null{
   pendingClearReward,
   materials:r.carryMaterials?Object.entries(r.carryMaterials).filter(([,n])=>n>0).sort((a,c)=>a[0].localeCompare(c[0])):null,
   outfit:r.carryOutfit??null,
+  cards:Object.entries(r.carryCards??{}).filter(([,n])=>n>0).sort((a,c)=>a[0].localeCompare(c[0]))
+   .map(([id,count])=>({id,name:cardName(id),tier:cardTierNames[cardTierOf(id)],count,effect:cardEffectText(id)})),
   carryGold:r.carryMaterials?(r.carryGold??0):null,
   clearGold,
   characterXp:r.characterXp,

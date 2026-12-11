@@ -35,6 +35,7 @@ export interface Balance {
   difficulties: Record<Difficulty, DifficultyDef>;
   affix: { swiftSpeedMul: number; richGoldMul: number; timedGoldMul: number; timedBigBossSec: number; timedMiniAtSec: number[]; normalNoAffixChance: number };
   elite: { chance: number; hpMul: number; goldMul: number };
+  cards: { normalChance: number; eliteChance: number; miniChance: number; bigChance: number; bonusPerCard: number; bonusCapPerType: number };
 }
 
 export const BALANCE_VERSION = 2;
@@ -62,4 +63,6 @@ export const BALANCE: Balance = {
   },
   affix: { swiftSpeedMul: 1.5, richGoldMul: 2, timedGoldMul: 2, timedBigBossSec: 720, timedMiniAtSec: [150, 300, 450, 600], normalNoAffixChance: 0.5 },
   elite: { chance: 0.05, hpMul: 3, goldMul: 2 },
+  // 怪物卡片：普通怪 2%、精英 15%、小王 50%、大王必掉；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
+  cards: { normalChance: 0.02, eliteChance: 0.15, miniChance: 0.5, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
 };

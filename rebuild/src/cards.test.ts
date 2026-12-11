@@ -1,0 +1,57 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {profile,enter,finish,settle} from './domain';
+import {step,freshBattle} from './combat';
+import {cardIdFor,cardDropChance,cardBonus,cardName} from './cards';
+import {effective} from './equipment';
+import {settlement} from './settlement';
+import {check,load} from './persistence';
+import {BALANCE} from './balance';
+
+afterEach(()=>vi.restoreAllMocks());
+
+describe('monster cards',()=>{
+ it('drop chance by tier from balance',()=>{
+  expect(cardDropChance({})).toBe(BALANCE.cards.normalChance);
+  expect(cardDropChance({elite:true})).toBeGreaterThan(cardDropChance({}));
+  expect(cardDropChance({boss:true})).toBeGreaterThan(cardDropChance({elite:true}));
+  expect(cardDropChance({boss:true,bigBoss:true})).toBe(1);
+  expect(cardIdFor({type:2})).toBe('m2-normal');
+  expect(cardIdFor({type:2,elite:true})).toBe('m2-elite');
+  expect(cardName('m2-normal')).toContain('骷髏');
+ });
+ it('kill drops card, pickup enters run list, settlement lists it, settle stores collection',()=>{
+  vi.spyOn(Math,'random').mockReturnValue(0); // 必掉卡
+  let p=enter(profile(),'run-cards');
+  const b=freshBattle();b.spawn=10;
+  b.enemies.push({x:b.player.x+30,y:b.player.y,hp:0,maxHp:20,type:0,cd:0});
+  let n=step(p,b,1/60,{x:0,y:0},false);
+  // 卡片掉在地上或已被磁吸拾取
+  for(let i=0;i<30&&(n.battle.cardDrops?.length??0)>0;i++)n=step(n.profile,n.battle,1/60,{x:0,y:0},true);
+  p=n.profile;
+  expect(p.run?.carryCards?.['m0-normal']).toBe(1);
+  p=finish(p,'exit');
+  const s=settlement(p,n.battle);
+  expect(s?.cards).toHaveLength(1);
+  expect(s?.cards[0].name).toContain('史萊姆');
+  expect(s?.cards[0].count).toBe(1);
+  const after=settle(p);
+  expect(after.cards?.['m0-normal']).toBe(1);
+  expect(after.run).toBeNull();
+ });
+ it('collection bonus really applies to effective stats and stacks with cap',()=>{
+  const base=effective(profile());
+  const p={...profile(),cards:{'m0-normal':3,'boss-big':1}};
+  const eff=effective(p);
+  expect(eff.str).toBe(base.str+3+5); // m0→str 每張+1，森王卡 str+5
+  const capped={...profile(),cards:{'m0-normal':99}};
+  expect(cardBonus(capped).str).toBe(BALANCE.cards.bonusCapPerType);
+ });
+ it('old save without cards loads; invalid cards rejected',()=>{
+  const m=new Map<string,string>();
+  const store={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};
+  const v=load(store);
+  expect(v.profile.cards).toBeUndefined();
+  expect(()=>check({...v,profile:{...v.profile,cards:{'m0-normal':2}}})).not.toThrow();
+  expect(()=>check({...v,profile:{...v.profile,cards:{'m0-normal':-1}}})).toThrow();
+ });
+});

@@ -41,7 +41,7 @@ export function eligibleSkills(p:Profile){return skills.filter(s=>(s.job==='all'
 // 三選一：依已選技能加權抽取（等級越低權重越高，職業專屬加權 1.5 倍），
 // 減少同一批技能重複疊層；rng 可注入以便測試。
 export function choices(p:Profile,rng:()=>number=Math.random){const pool=[...eligibleSkills(p)],out:SkillDef[]=[];while(pool.length&&out.length<3){const weights=pool.map(s=>(1/(1+(p.run?.skills?.[s.id]??0)))*(s.job===p.job?1.5:1)),total=weights.reduce((a,b)=>a+b,0);let roll=rng()*total,i=0;while(roll>weights[i]){roll-=weights[i];i++;}out.push(pool.splice(i,1)[0]);}return out;}
-export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1;}
+export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1&&eligibleSkills(p).length>0;}
 export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const run={...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};if(id==='vitality'){run.maxHp+=15;run.hp+=15;}return {...p,run};}
 export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*(p.run?.skills?.power??0))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
 // 階段 A：AGI 接入攻速（每點 +2%，與 haste 同池折算）。

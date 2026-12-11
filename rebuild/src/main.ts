@@ -24,6 +24,9 @@ import {monsterTypes} from './content';
 import {monsterTier} from './monster-art';
 import {townUI} from './town-ui';
 import {autoSellRunItems,recordSettleStats} from './assist';
+import {cardName,cardTierOf,cardTierQuality} from './cards';
+import {drawAppearanceOverlay} from './appearance-overlay';
+import {defaultAppearance} from './domain';
 import {displaySettings} from './display-settings';
 import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,nearestNpc,npcs,TOWN_WORLD} from './town-map';
 import {checkAchievements,diffUnlocked} from './achievements';
@@ -37,7 +40,7 @@ import {bigBossTime} from './timed';
 import {direction,type Direction,type Action} from './art';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
- private cachedChoices:ReturnType<typeof choices>=[];private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private joystick?:VirtualJoystick;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'blacksmith',x:637,y:232},{id:'merchant',x:400,y:152}];private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
+ private cachedChoices:ReturnType<typeof choices>=[];private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private joystick?:VirtualJoystick;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'blacksmith',x:637,y:232},{id:'merchant',x:400,y:152}];private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private appearanceImg?:Phaser.GameObjects.Image;private appearanceKey='';private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
@@ -322,6 +325,20 @@ class Arena extends Phaser.Scene {
    n.img.setVisible(v);n.shadow?.setVisible(v);n.label?.setVisible(v);
   }
  }
+ // 髮型/臉型/眼睛圖層：依外觀產生貼圖疊在角色頭部，主城與副本一致。
+ private updateAppearanceOverlay(x:number,y:number,p:Profile){
+  const body=p.body??'male',a=p.appearance??defaultAppearance();
+  const key='appearance-'+body+'-'+[a.hair,a.hairColor,a.face,a.skin,a.eyes??0].join('-');
+  if(key!==this.appearanceKey){
+   this.appearanceKey=key;
+   if(!this.textures.exists(key)){
+    const tex=this.textures.createCanvas(key,120,130);
+    if(tex){drawAppearanceOverlay(tex.getContext(),body,a,60,44,40);tex.refresh();}
+   }
+  }
+  if(!this.appearanceImg)this.appearanceImg=this.add.image(0,0,key).setOrigin(.5,.5);
+  this.appearanceImg.setTexture(key).setOrigin(.5,44/130).setPosition(x,y-45).setScale(.62).setDepth(y*0.01+.09).setVisible(true);
+ }
  private drawBattle(b:Battle,p:Profile,r:NonNullable<Profile['run']>,events:Set<string>,delta:number,oldPos:{x:number;y:number},hits:HitFx[]=[]){
   const g=this.art;const now=b.time;const disp=displaySettings();
   const pushFx=(f:Fx)=>{if(disp.fxLevel==='off')return;if(disp.fxLevel==='low'&&!['slash','warn'].includes(f.kind))return;this.fx.push(f);};
@@ -378,6 +395,7 @@ class Arena extends Phaser.Scene {
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
   if(!this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined))drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
+  this.updateAppearanceOverlay(b.player.x,b.player.y,p);
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
   for(const [pr,cu] of m.pairs)if(cu.hp<pr.hp&&!hits.length){this.spawnDamage(cu.x,cu.y-16,pr.hp-cu.hp,false);this.flashSpots.push({x:cu.x,y:cu.y,until:now+.15});}
@@ -421,6 +439,26 @@ class Arena extends Phaser.Scene {
    label.setColor(rar.color).setPosition(x,y-16-rar.tier*7).setVisible(!disp.simpleDrops);
   });
   for(let i=groundDrops.length;i<this.dropLabels.length;i++)this.dropLabels[i].setVisible(false);
+  // 地上怪物卡片：卡片圖形＋稀有度光圈/光柱＋名稱，拾取進本局清單。
+  const cardDrops=b.cardDrops??[];
+  cardDrops.forEach((d,i)=>{
+   const rar=rarityOf(cardTierQuality[cardTierOf(d.id)]);const bob=Math.sin(now*3+i*1.7)*3;
+   g.fillStyle(0x000000,.3);g.fillEllipse(d.x,d.y+4,26,8);
+   g.lineStyle(2,rar.hex,.9);g.strokeEllipse(d.x,d.y+3,32+rar.tier*5,12+rar.tier*2);
+   if(rar.tier>=2){g.fillStyle(rar.hex,.14);g.fillTriangle(d.x-9,d.y,d.x+9,d.y,d.x,d.y-70);}
+   g.fillStyle(0xf7efdb,1);g.fillRoundedRect(d.x-9,d.y-26+bob,18,25,3);
+   g.lineStyle(2,rar.hex,1);g.strokeRoundedRect(d.x-9,d.y-26+bob,18,25,3);
+   g.fillStyle(rar.hex,1);g.fillCircle(d.x,d.y-16+bob,5);
+   let label=this.cardLabels[i];
+   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5);this.cardLabels[i]=label;}
+   const text='🃏 '+cardName(d.id);
+   if(label.text!==text)label.setText(text);
+   label.setColor(rar.color).setPosition(d.x,d.y-30+bob).setVisible(!disp.simpleDrops);
+  });
+  for(let i=cardDrops.length;i<this.cardLabels.length;i++)this.cardLabels[i].setVisible(false);
+  const carryCards=Object.values(r.carryCards??{}).reduce((a,n)=>a+n,0);
+  if(carryCards>this.prevCarryCards){this.showNotice('取得怪物卡片（本局 '+carryCards+' 張，結算帶出）');audio.play('chest');}
+  this.prevCarryCards=carryCards;
   const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
   for(const k of this.prevDropKeys)if(!curDropKeys.has(k)){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
   this.prevDropKeys=curDropKeys;
@@ -522,7 +560,8 @@ class Arena extends Phaser.Scene {
    const townMoving=vl>0.05;
    if(townMoving)this.walkPhase+=frameDelta/1000*9;
    this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p));
-   this.updateNpcSprites(performance.now());audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);
+   this.updateAppearanceOverlay(this.townPos.x,this.townPos.y,p);
+   this.updateNpcSprites(performance.now());audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible)f.setVisible(true);
    const m=worldToMap(this.townPos.x,this.townPos.y);setTownMinimapPos(m.x,m.y);this.updateTownInteract(m);
