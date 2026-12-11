@@ -41,12 +41,32 @@ const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,4.4,10),new THREE.M
 pillar.position.y=3;pillar.castShadow=true;scene.add(pillar);
 // 角色 2.5D sprite（直立）＋腳底陰影
 function person(path,x,z,s=3.4){
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.load(path),transparent:true}));
- sp.scale.set(s*.67,s,1);sp.position.set(x,s/2-.55,z);scene.add(sp);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.load(path),transparent:true,depthWrite:false}));
+ // NPC 圖 192x288、腳底 bbox bottom 228：中心高 = (228-144)/288*s，腳底貼地不浮空
+ sp.scale.set(s*.67,s,1);sp.position.set(x,s*.2917,z);scene.add(sp);
  const sh=new THREE.Mesh(new THREE.CircleGeometry(.75,20),new THREE.MeshBasicMaterial({color:0x1a2414,transparent:true,opacity:.4}));
  sh.rotation.x=-Math.PI/2;sh.position.set(x,.03,z);scene.add(sh);return{sp,sh,x,z};
 }
-const player=person('assets/npcs/merchant/s/00.png',0,9,3.8);
+// 玩家：與主遊戲相同的正式角色圖層（body/outfitTop/outfitBottom 同幀同步），
+ // 八方向 walk/idle，腳底錨點校準（角色高 1.85、中心高 1.14，腳底貼地）。
+const player={x:0,z:9,layers:[],tex:{},dir:'s',dist:0,frame:-1,action:''};
+for(const act of['idle','walk'])for(const d of['s','sw','w','nw','n','ne','e','se']){
+ player.tex[act+d]=[0,1,2].map(li=>{const n=act==='walk'?8:4;return Array.from({length:n},(_,i)=>
+  tex.load(`assets/characters/gpt/male/${d}/${act}/${['body','outfitTop','outfitBottom'][li]}/0${i}.png`));});}
+for(let li=0;li<3;li++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
+ sp.renderOrder=li+1;sp.position.set(0,1.14,9);scene.add(sp);player.layers.push(sp);}
+const playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.75,20),new THREE.MeshBasicMaterial({color:0x1a2414,transparent:true,opacity:.4}));
+playerShadow.rotation.x=-Math.PI/2;playerShadow.position.set(0,.03,9);scene.add(playerShadow);
+function drawPlayer(moving,dt,speed){
+ const act=moving?'walk':'idle';
+ if(moving)player.dist+=speed*dt;
+ const frame=moving?Math.floor(player.dist/1.1)%8:Math.floor(performance.now()/220)%4;
+ if(act===player.action&&frame===player.frame&&player.dir===player.lastDir)return;
+ player.action=act;player.frame=frame;player.lastDir=player.dir;
+ const h=act==='walk'?3.90:3.92,w=act==='walk'?3.26:2.61;
+ player.layers.forEach((sp,li)=>{sp.material.map=player.tex[act+player.dir][li][frame];
+  sp.material.needsUpdate=true;sp.scale.set(w,h,1);sp.position.set(player.x,1.14,player.z);});
+}
 person('assets/npcs/blacksmith/s/00.png',24,-9.5);
 person('assets/npcs/merchant/s/00.png',0,-19.5);
 // 50 假人效能測試
@@ -83,9 +103,13 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/
  const sp=11*dt,s=Math.sin(yaw),c=Math.cos(yaw);
  player.x=Math.max(-40,Math.min(40,player.x+(move.x*c-move.y*s)*sp));
  player.z=Math.max(-30,Math.min(30,player.z+(-move.x*s-move.y*c)*sp));
- const bob=Math.hypot(move.x,move.y)>.1?Math.abs(Math.sin(now/130))*.22:0;
- player.sp.position.set(player.x,1.35+bob,player.z);player.sh.position.set(player.x,.03,player.z);
- for(const d of crowd){d.sp.position.y=1.05+Math.abs(Math.sin(now/300+d.ph))*.12;}
+ const moving=Math.hypot(move.x,move.y)>.1;
+ if(moving){const dirs=['s','sw','w','nw','n','ne','e','se'];
+  player.dir=dirs[(Math.round(Math.atan2(-move.x,move.y)/(Math.PI/4))+8)%8];}
+ drawPlayer(moving,dt,moving?11:0);
+ for(const sp of player.layers)sp.position.set(player.x,1.14,player.z);
+ playerShadow.position.set(player.x,.03,player.z);
+ for(const d of crowd){d.sp.position.y=.93;}
  target.set(player.x,1.6,player.z);
  cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);
  cam.lookAt(target);renderer.render(scene,cam);

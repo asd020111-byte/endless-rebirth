@@ -23,3 +23,15 @@ describe('selectClip fallback',()=>{
  it('never falls back for death',()=>{expect(selectClip(m,'male','s','death',true)).toBeNull();expect(selectClip(m,'male','s','death',false)).toBeNull();});
  it('returns null when neither the action nor any fallback exists',()=>{expect(selectClip({schema:1,clips:[]},'male','s','walk',true)).toBeNull();expect(selectClip(null,'male','s','idle',false)).toBeNull();expect(selectClip(m,'female','s','walk',true)).toBeNull();});
 });
+
+describe('foot anchor calibration',()=>{
+ it('all shipped clips share one foot baseline offset (no idle/walk jump)',async()=>{
+  const m=(await import('../public/assets/manifest.json')).default as unknown as Manifest;
+  const ys=new Set<number>();
+  for(const c of m.clips)for(const f of c.frames)for(const v of Object.values(f))if(v)ys.add(v.y);
+  // idle/attack (192x288, feet bbox bottom 228, scale .52) and walk (192x230,
+  // feet bbox bottom 182, scale .65) both have 31.2px transparent below feet;
+  // y=33 puts feet at character y+~2 (shadow centre) for every action/direction.
+  expect([...ys]).toEqual([33]);
+ });
+});

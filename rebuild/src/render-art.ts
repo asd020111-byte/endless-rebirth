@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
+ private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -67,7 +67,7 @@ export class ArtRenderer{
  private head:{x:number;y:number;headW:number;direction:Direction}|null=null;
  /** 上一幀實際繪製的頭部錨點（外觀圖層對位用，含動作縮放/起伏/擠壓）。 */
  headAnchor(){return this.head;}
- hide(){this.head=null;for(const s of this.sprites)s.setVisible(false);for(const s of this.ghosts)s.setVisible(false);this.shadow?.setVisible(false);}
+ hide(){this.head=null;for(const s of this.sprites)s.setVisible(false);this.shadow?.setVisible(false);}
  monsterPath(key:string):string|null{const p=this.manifest?.monsters?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  townPath(key:string):string|null{const p=this.manifest?.effects?.[key];return p&&this.scene.textures.exists(p)?p:null;}
  private dungeonPath(id:string){return this.manifest?.effects?.['dungeon-'+id]??('assets/dungeons/'+id+'.jpg');}
@@ -84,7 +84,15 @@ export class ArtRenderer{
   const clip=selectClip(this.manifest,body,'s','idle',false);if(!clip)return false;
   return Object.values(frameAt(clip,0)).every(f=>this.scene.textures.exists(f.path));
  }
- draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);const dx=x-this.last.x,dy=y-this.last.y;this.last={x,y};this.facing=fixedFacing??direction(dx,dy,this.facing);const moving=Math.hypot(dx,dy)>.1;const want=override??(moving?'walk':'idle');
+ draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction){this.ensureBody(body);let dx=x-this.last.x,dy=y-this.last.y;
+  // 傳送（主城↔副本/復活）不是走路：位移過大直接重置，避免朝向亂跳與走路幀暴衝。
+  if(Math.hypot(dx,dy)>60){dx=0;dy=0;}
+  this.last={x,y};
+  // 朝向平滑：移動向量指數平滑後才判定八方向，避免斜向邊界逐幀抖動換圖層。
+  const rawDist=Math.hypot(dx,dy);
+  if(rawDist>.4){const k=Math.min(1,rawDist/3);this.faceVec.x+=(dx/rawDist-this.faceVec.x)*k;this.faceVec.y+=(dy/rawDist-this.faceVec.y)*k;}
+  this.facing=fixedFacing??direction(this.faceVec.x,this.faceVec.y,this.facing);
+  const moving=rawDist>.1;const want=override??(moving?'walk':'idle');
   // 穩定顯示（畸形閃爍修復）：選到的 clip 貼圖還沒載好時，改用同性別已載好的
   // 正式 clip（同動作其他方向→南向 idle/walk→任一已載 clip），不要逐幀在正式圖
   // 與程式 chibi 之間交替。只有完全沒有任何正式貼圖時才回傳 false 用 chibi。
@@ -100,43 +108,28 @@ export class ArtRenderer{
   this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='attack'?9:action==='idle'?6:8;
   // 走路幀依實際移動距離推進（每 15px 一幀），與速度同步不滑步/不飄移
   const distNow=Math.hypot(dx,dy);if(action==='walk'||action==='run')this.walkDist+=distNow;
-  const parts=(action==='walk'||action==='run')
-   ?{...clip.frames[Math.floor(this.walkDist/15)%clip.frames.length]}
-   :{...frameAt(clip,time,fps)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
+  // 步距 24px/幀：主城 210px/s 約 8.8fps、副本約 7.3fps，與腳步距離同步不滑步
+  // （舊 15px/幀達 14fps，腿速過快像飄移）。裝備層/骨架姿勢共用同一幀序號，
+  // 不再各自用 time*8 造成身體與衣服/武器錯幀重疊。
+  const frameIdx=(action==='walk'||action==='run')
+   ?Math.floor(this.walkDist/24)%clip.frames.length
+   :Math.floor(Math.max(0,time)*fps)%clip.frames.length;
+  const parts={...clip.frames[frameIdx]};
+  for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}
+  const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[frameIdx%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,32,10,0x1a2416,0.42);
- this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
- // 滑順動畫補間：走路相位依實際位移推進（不滑步）、身體起伏/擠壓、速度傾斜
- // 平滑趨近、待機呼吸、攻擊 anticipation/follow-through 曲線。幀圖之間靠
- // 連續微動銜接，像 GIF 連動而非靜態圖跳格。
- const dist=Math.hypot(dx,dy);this.smooth.clock+=dt;
- if(moving)this.smooth.phase+=dist/26*Math.PI;
- const targetTilt=0; // 不傾斜，避免人物建模崩壞感
- this.smooth.tilt+=(targetTilt-this.smooth.tilt)*Math.min(1,dt*10);
- const bobY=moving?-Math.abs(Math.sin(this.smooth.phase))*1.1:Math.sin(this.smooth.clock*2.2)*.35;
- const squash=1; // 不擠壓變形，角色比例保持完整
- let atkX=0,atkScale=1;
+ this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.0015).setVisible(true);
+ // 不加程式起伏/傾斜/擠壓/殘影：走路幀本身已有重心變化，疊加會造成腳底浮動、
+ // 雙重人影與圖層重疊感。只保留攻擊前衝位移。
+ let atkX=0;
  if(action==='attack'){const t=Math.min(1,time/.75);
-  atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);
-  atkScale=1+(t<.25?-.04*t*4:t<.55?.05:0);}
- // 幀間交叉淡化：換幀時上一幀以殘影淡出 130ms，消除圖片切換跳格感。
- const frameKey=frames.map(f=>f.path).join('|');
- if(frameKey!==this.lastFrameKey&&this.prevDraw.length){this.ghostT=0;
-  this.prevDraw.forEach((d,i)=>{const gh=this.ghosts[i]??(this.ghosts[i]=this.scene.add.image(0,0,d.path));
-   gh.setTexture(d.path).setOrigin(.5,1).setScale(d.sc,d.sy).setPosition(d.x,d.y)
-    .setRotation(d.rot).setDepth(d.depth-.001).setAlpha(.5).setVisible(true);});
-  for(let i=this.prevDraw.length;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
- }
- this.lastFrameKey=frameKey;this.ghostT=Math.min(1,this.ghostT+dt/.13);
- const ghostAlpha=0; // 不用殘影交叉淡化，避免雙重人影崩壞
- for(const gh of this.ghosts)if(gh.visible){gh.setAlpha(ghostAlpha);if(ghostAlpha<=.01)gh.setVisible(false);}
- this.prevDraw=[];
+  atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);}
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
-  const sc=(f.scale??1)*atkScale*1.3; // 角色實際只佔畫布約半高，放大至與 NPC/怪物一致的可讀比例
-  // 頭髮/衣物微動：上層圖層加相位差的輕微擺動，與身體起伏錯開。
-  const sway=0;
-  const px=x+f.x+atkX,py=y+f.y+bobY;
-  s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
-   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway+this.upright).setDepth(y*0.01+ i*.01).setAlpha(1).setTint(0xffffff).setVisible(true);
-  this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});
-  if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,squash,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
+  const sc=(f.scale??1)*1.3; // 角色實際只佔畫布約半高，放大至與 NPC/怪物一致的可讀比例
+  const px=x+f.x+atkX,py=y+f.y;
+  // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
+  // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
+  s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc).setFlipX(false)
+   .setPosition(px,py).setRotation(f.angle+this.upright).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint(0xffffff).setVisible(true);
+  if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,1,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
 }

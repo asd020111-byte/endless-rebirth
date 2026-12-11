@@ -10,21 +10,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -33,21 +33,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -56,21 +56,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -79,21 +79,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -109,21 +109,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -132,21 +132,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -155,21 +155,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -178,21 +178,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -208,21 +208,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -231,21 +231,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -254,21 +254,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -277,21 +277,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -307,21 +307,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -330,21 +330,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -353,21 +353,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -376,21 +376,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -406,21 +406,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -429,21 +429,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -452,21 +452,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -475,21 +475,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -505,21 +505,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -528,21 +528,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -551,21 +551,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -574,21 +574,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -604,21 +604,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -627,21 +627,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -650,21 +650,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -673,21 +673,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -703,21 +703,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -726,21 +726,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -749,21 +749,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -772,21 +772,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -802,21 +802,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -825,21 +825,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -848,21 +848,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -871,21 +871,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -901,21 +901,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -924,21 +924,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -947,21 +947,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -970,21 +970,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1000,21 +1000,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1023,21 +1023,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1046,21 +1046,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1069,21 +1069,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1099,21 +1099,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1122,21 +1122,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1145,21 +1145,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1168,21 +1168,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1198,21 +1198,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1221,21 +1221,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1244,21 +1244,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1267,21 +1267,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1297,21 +1297,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1320,21 +1320,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1343,21 +1343,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1366,21 +1366,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1396,21 +1396,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1419,21 +1419,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1442,21 +1442,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1465,21 +1465,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1495,21 +1495,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/idle/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/idle/outfitTop/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/idle/outfitBottom/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1518,21 +1518,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/idle/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/idle/outfitTop/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/idle/outfitBottom/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1541,21 +1541,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/idle/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/idle/outfitTop/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/idle/outfitBottom/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1564,21 +1564,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/idle/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/idle/outfitTop/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/idle/outfitBottom/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 30
           }
@@ -1594,21 +1594,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1617,21 +1617,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1640,21 +1640,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1663,21 +1663,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1686,21 +1686,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1709,21 +1709,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1732,21 +1732,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1755,21 +1755,21 @@
           "body": {
             "path": "assets/characters/gpt/female/s/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/s/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/s/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1785,21 +1785,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1808,21 +1808,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1831,21 +1831,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1854,21 +1854,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1877,21 +1877,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1900,21 +1900,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1923,21 +1923,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1946,21 +1946,21 @@
           "body": {
             "path": "assets/characters/gpt/female/sw/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/sw/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/sw/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1976,21 +1976,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -1999,21 +1999,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2022,21 +2022,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2045,21 +2045,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2068,21 +2068,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2091,21 +2091,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2114,21 +2114,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2137,21 +2137,21 @@
           "body": {
             "path": "assets/characters/gpt/female/w/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/w/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/w/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2167,21 +2167,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2190,21 +2190,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2213,21 +2213,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2236,21 +2236,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2259,21 +2259,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2282,21 +2282,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2305,21 +2305,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2328,21 +2328,21 @@
           "body": {
             "path": "assets/characters/gpt/female/nw/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/nw/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/nw/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2358,21 +2358,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2381,21 +2381,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2404,21 +2404,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2427,21 +2427,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2450,21 +2450,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2473,21 +2473,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2496,21 +2496,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2519,21 +2519,21 @@
           "body": {
             "path": "assets/characters/gpt/female/n/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/n/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/n/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2549,21 +2549,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2572,21 +2572,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2595,21 +2595,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2618,21 +2618,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2641,21 +2641,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2664,21 +2664,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2687,21 +2687,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2710,21 +2710,21 @@
           "body": {
             "path": "assets/characters/gpt/female/ne/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/ne/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/ne/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2740,21 +2740,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2763,21 +2763,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2786,21 +2786,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2809,21 +2809,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2832,21 +2832,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2855,21 +2855,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2878,21 +2878,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2901,21 +2901,21 @@
           "body": {
             "path": "assets/characters/gpt/female/e/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/e/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/e/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2931,21 +2931,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2954,21 +2954,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -2977,21 +2977,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3000,21 +3000,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3023,21 +3023,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3046,21 +3046,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3069,21 +3069,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3092,21 +3092,21 @@
           "body": {
             "path": "assets/characters/gpt/female/se/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/female/se/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/female/se/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3122,21 +3122,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3145,21 +3145,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3168,21 +3168,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3191,21 +3191,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3214,21 +3214,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3237,21 +3237,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3260,21 +3260,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3283,21 +3283,21 @@
           "body": {
             "path": "assets/characters/gpt/male/s/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/s/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/s/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3313,21 +3313,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3336,21 +3336,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3359,21 +3359,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3382,21 +3382,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3405,21 +3405,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3428,21 +3428,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3451,21 +3451,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3474,21 +3474,21 @@
           "body": {
             "path": "assets/characters/gpt/male/sw/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/sw/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/sw/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3504,21 +3504,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3527,21 +3527,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3550,21 +3550,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3573,21 +3573,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3596,21 +3596,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3619,21 +3619,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3642,21 +3642,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3665,21 +3665,21 @@
           "body": {
             "path": "assets/characters/gpt/male/w/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/w/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/w/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3695,21 +3695,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3718,21 +3718,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3741,21 +3741,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3764,21 +3764,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3787,21 +3787,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3810,21 +3810,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3833,21 +3833,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3856,21 +3856,21 @@
           "body": {
             "path": "assets/characters/gpt/male/nw/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/nw/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/nw/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3886,21 +3886,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3909,21 +3909,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3932,21 +3932,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3955,21 +3955,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -3978,21 +3978,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4001,21 +4001,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4024,21 +4024,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4047,21 +4047,21 @@
           "body": {
             "path": "assets/characters/gpt/male/n/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/n/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/n/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4077,21 +4077,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4100,21 +4100,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4123,21 +4123,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4146,21 +4146,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4169,21 +4169,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4192,21 +4192,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4215,21 +4215,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4238,21 +4238,21 @@
           "body": {
             "path": "assets/characters/gpt/male/ne/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/ne/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/ne/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4268,21 +4268,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4291,21 +4291,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4314,21 +4314,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4337,21 +4337,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4360,21 +4360,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4383,21 +4383,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4406,21 +4406,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4429,21 +4429,21 @@
           "body": {
             "path": "assets/characters/gpt/male/e/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/e/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/e/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4459,21 +4459,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/00.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4482,21 +4482,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/01.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4505,21 +4505,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/02.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4528,21 +4528,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/03.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4551,21 +4551,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/04.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4574,21 +4574,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/05.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4597,21 +4597,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/06.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4620,21 +4620,21 @@
           "body": {
             "path": "assets/characters/gpt/male/se/walk/body/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 0
           },
           "outfitTop": {
             "path": "assets/characters/gpt/male/se/walk/outfitTop/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 29
           },
           "outfitBottom": {
             "path": "assets/characters/gpt/male/se/walk/outfitBottom/07.png",
             "x": 0,
-            "y": 53,
+            "y": 33,
             "scale": 0.5,
             "depth": 30
           }
@@ -4650,7 +4650,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4659,7 +4659,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4668,7 +4668,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4677,7 +4677,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4686,7 +4686,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/04.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4695,7 +4695,7 @@
           "body": {
             "path": "assets/characters/gpt/male/s/attack/body/05.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4711,7 +4711,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4720,7 +4720,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4729,7 +4729,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4738,7 +4738,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4747,7 +4747,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/04.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4756,7 +4756,7 @@
           "body": {
             "path": "assets/characters/gpt/male/e/attack/body/05.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4772,7 +4772,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4781,7 +4781,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4790,7 +4790,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4799,7 +4799,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4808,7 +4808,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/04.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4817,7 +4817,7 @@
           "body": {
             "path": "assets/characters/gpt/male/w/attack/body/05.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4833,7 +4833,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/00.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4842,7 +4842,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/01.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4851,7 +4851,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/02.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4860,7 +4860,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/03.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4869,7 +4869,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/04.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
@@ -4878,7 +4878,7 @@
           "body": {
             "path": "assets/characters/gpt/female/s/attack/body/05.png",
             "x": 0,
-            "y": 24,
+            "y": 33,
             "scale": 0.4,
             "depth": 0
           }
