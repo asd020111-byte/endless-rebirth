@@ -2,11 +2,11 @@
 export type DisplaySettings={
  fxLevel:'high'|'low'|'off';fxOpacity:number;resolution:number;windowScale:number;
  damageNumbers:boolean;shake:boolean;simpleDrops:boolean;hideWarn:boolean;
- lang:'zh'|'en';fontSize:'s'|'m'|'l';
+ lang:'zh'|'en';fontSize:'s'|'m'|'l';fpsCap:60|90|120;
 };
 const KEY='er-display';
 const defaults:DisplaySettings={fxLevel:'high',fxOpacity:.9,resolution:1,windowScale:1,
- damageNumbers:true,shake:true,simpleDrops:false,hideWarn:false,lang:'zh',fontSize:'m'};
+ damageNumbers:true,shake:true,simpleDrops:false,hideWarn:false,lang:'zh',fontSize:'m',fpsCap:60};
 export function displaySettings():DisplaySettings{
  try{const v=JSON.parse(localStorage.getItem(KEY)??'null');
   if(v)return {...defaults,...v};}catch{}

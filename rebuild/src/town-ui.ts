@@ -670,6 +670,16 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     b.onclick=()=>{saveDisplaySettings({fontSize:key});applyFontSize();openSettings();};fontRow.append(b);
    }
    panel.append(fontRow);
+   const fpsRow=document.createElement('div');fpsRow.className='assist-row';
+   const fpsName=document.createElement('span');fpsName.className='assist-name';fpsName.textContent='幀數上限';fpsRow.append(fpsName);
+   for(const v of [60,90,120] as const){
+    const b=document.createElement('button');b.type='button';b.textContent=(d.fpsCap===v?'✓ ':'')+v+' FPS';
+    b.onclick=()=>{saveDisplaySettings({fpsCap:v});openSettings();};fpsRow.append(b);
+   }
+   panel.append(fpsRow);
+   const fpsNote=document.createElement('p');fpsNote.className='fps-live';
+   const tickFps=()=>{if(!fpsNote.isConnected)return;fpsNote.textContent='目前實際 FPS：'+((window as any).__erFps??'—')+'（90/120 需裝置螢幕支援對應更新率，高幀數會略降解析度保流暢）';setTimeout(tickFps,500);};
+   panel.append(fpsNote);tickFps();
   }else if(settingsTab==='遊戲'){
    const d=displaySettings();
    checkRow('傷害數字',d.damageNumbers,v=>saveDisplaySettings({damageNumbers:v}));

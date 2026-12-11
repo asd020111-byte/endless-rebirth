@@ -46,7 +46,7 @@ class Arena extends Phaser.Scene {
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
  private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;
  private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
- private world3d=new World3D();private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
+ private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
  private showNotice(text:string){const cam=this.cameras.main;const t=this.add.text(cam.width/2,70,text,{fontSize:'18px',color:'#ffe08a',backgroundColor:'#1a2436',padding:{x:10,y:6}}).setOrigin(0.5,0).setDepth(7).setScrollFactor(0);const scale=Math.min(1,(cam.width-16)/t.width);if(scale<1)t.setScale(scale);this.notices.push(t);this.tweens.add({targets:t,alpha:0,duration:2500,onComplete:()=>{t.destroy();this.notices=this.notices.filter(v=>v!==t);}});}
  // 階段 C：成就／每日目標新解鎖時彈跳提示（金幣已自動發放）。
@@ -139,13 +139,13 @@ class Arena extends Phaser.Scene {
    if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<400){
     const r=this.state.profile.run;const q=this.pendingTap;
     if(r){this.battleTarget=clampToArena({x:q.x,y:q.y});this.fx.push({kind:'ring',x:this.battleTarget.x,y:this.battleTarget.y,t:0,ttl:.35,color:0xffffff});}
-    else{const tx=Math.max(-792,Math.min(1592,q.x)),ty=Math.max(-592,Math.min(1192,q.y));if(!blockedAtWorld(tx,ty)){this.townTarget={x:tx,y:ty};this.fx.push({kind:'ring',x:tx,y:ty,t:0,ttl:.35,color:0xffffff});}}
+    else{const tx=Math.max(24,Math.min(776,q.x)),ty=Math.max(24,Math.min(576,q.y));if(!blockedAtWorld(tx,ty)){this.townTarget={x:tx,y:ty};this.fx.push({kind:'ring',x:tx,y:ty,t:0,ttl:.35,color:0xffffff});}}
    }
    this.pendingTap=null;this.gesture=null;this.holdVec={x:0,y:0};this.origin=null;this.joy={x:0,y:0};this.hideFloatingJoystick();};
  this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',release);
   // 相機：手機雙指捏合縮放＋雙指旋轉；電腦滾輪縮放＋右鍵拖曳旋轉。UI 為 DOM 不跟著轉。
   const canvas=this.game.canvas;canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  canvas.addEventListener('wheel',e=>{e.preventDefault();this.userZoom=Math.max(.32,Math.min(3.6,this.userZoom*(e.deltaY<0?1.12:.89)));},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();this.userZoom=Math.max(.45,Math.min(2.6,this.userZoom*(e.deltaY<0?1.12:.89)));},{passive:false});
   const touches=new Map<number,{x:number;y:number}>();let pinch:{d:number;a:number;z:number;r:number}|null=null;let rightDrag:{x:number;r:number}|null=null;
   canvas.addEventListener('pointerdown',e=>{
    if(e.button===2){rightDrag={x:e.clientX,r:this.userRot};this.gesture=null;this.holdVec={x:0,y:0};this.hideFloatingJoystick();}
@@ -159,7 +159,7 @@ class Arena extends Phaser.Scene {
    if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&touches.size===2){const [a,b]=[...touches.values()];
      const d=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x);
-     this.userZoom=Math.max(.32,Math.min(3.6,pinch.z*d/Math.max(1,pinch.d)));
+     this.userZoom=Math.max(.45,Math.min(2.6,pinch.z*d/Math.max(1,pinch.d)));
      this.userRot=pinch.r+(ang-pinch.a);}}
   });
   const endTouch=(e:PointerEvent)=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(e.button===2)rightDrag=null;};
@@ -180,7 +180,7 @@ class Arena extends Phaser.Scene {
  private hideFloatingJoystick(){if(this.floatJoy)this.floatJoy.style.display='none';}
  private save(){try{const next={...this.state,profile:{...this.state.profile,lastSeen:Math.max(this.state.profile.lastSeen??0,Date.now())}};persist(localStorage,next);this.state.profile.lastSeen=next.profile.lastSeen;}catch{this.blocked=true;this.hud.setText('存檔寫入失敗，已停止戰鬥');}}
  // R1：主城世界移動（方向鍵／點地），沿用 townBlocked 阻擋，逐軸檢查以免卡牆。
- private moveTown(dx:number,dy:number,delta:number){const step=210*delta/1000;const nx=this.townPos.x+dx*step,ny=this.townPos.y+dy*step;const cx=Math.max(-792,Math.min(1592,nx)),cy=Math.max(-592,Math.min(1192,ny));if(!blockedAtWorld(cx,this.townPos.y))this.townPos.x=cx;if(!blockedAtWorld(this.townPos.x,cy))this.townPos.y=cy;}
+ private moveTown(dx:number,dy:number,delta:number){this.townPos.x=Math.max(24,Math.min(776,this.townPos.x));this.townPos.y=Math.max(24,Math.min(576,this.townPos.y));const step=210*delta/1000;const nx=this.townPos.x+dx*step,ny=this.townPos.y+dy*step;const cx=Math.max(24,Math.min(776,nx)),cy=Math.max(24,Math.min(576,ny));if(!blockedAtWorld(cx,this.townPos.y))this.townPos.x=cx;if(!blockedAtWorld(this.townPos.x,cy))this.townPos.y=cy;}
  // R1：前景遮擋層。用同一張主城地面圖，以 Texture.add() 為每個屋頂上半部／
  // 路燈柱建獨立 Frame（不動共用 Frame，避免 setCrop 互相污染），放在對應
  // 位置、深度＝該屋頂南緣；玩家走到房子北側時被屋頂遮住，走到南側（門口
@@ -214,7 +214,7 @@ class Arena extends Phaser.Scene {
   for(let i=0;i<n;i++){
    const a=Math.random()*Math.PI*2,d=.35+Math.random()*.6;
    const x=PLAZA.cx+Math.cos(a)*PLAZA.rx*d,y=PLAZA.cy+Math.sin(a)*PLAZA.ry*d;
-   const img=this.add.image(x,y,this.textures.exists(bodyKey)?bodyKey:'prop-shadow').setOrigin(.5,.82).setScale(.46).setTint([0xffffff,0xf5e6d4,0xd8e6f5,0xf5d8d8][i%4]).setDepth(y*0.01);
+   const img=this.add.image(x,y,this.textures.exists(bodyKey)?bodyKey:'prop-shadow').setOrigin(.5,.82).setScale(.24).setTint([0xffffff,0xf5e6d4,0xd8e6f5,0xf5d8d8][i%4]).setDepth(y*0.01);
    this.crowd.push(img);this.crowdData.push({x,y,tx:x,ty:y,ph:Math.random()*7});
   }
  }
@@ -428,7 +428,7 @@ class Arena extends Phaser.Scene {
    this.ensurePropTextures();
    for(const n of this.npcSprites){
     n.shadow=this.add.image(n.x,n.y+2,'prop-shadow').setOrigin(.5,.5).setDisplaySize(52,15).setAlpha(.9).setDepth(n.y*0.01-0.02);
-    n.img=this.add.image(n.x,n.y+4,`npc-${n.id}-s-0`).setOrigin(.5,228/288).setScale(.58).setDepth(n.y*0.01);
+    n.img=this.add.image(n.x,n.y+4,`npc-${n.id}-s-0`).setOrigin(.5,228/288).setScale(.30).setDepth(n.y*0.01);
     n.label=this.add.text(n.x,n.y-88,n.id==='blacksmith'?'鐵匠':'商人',{fontSize:'13px',color:'#ffe08a',backgroundColor:'#1a2436cc',padding:{x:5,y:2}}).setOrigin(.5,1).setDepth(n.y*0.01+0.001);
    }
   });
@@ -587,6 +587,8 @@ class Arena extends Phaser.Scene {
  update(_t:number,delta:number){
   if(this.blocked||!this.state)return;
   const frameDelta=Math.min(delta,50); // 卡頓時不跳步，移動速度穩定
+  // 即時 FPS 量測（EMA），設定介面顯示；移動/動畫皆 delta-based，不同幀數速度一致。
+  if(delta>0){const inst=1000/delta;this.fpsEma=this.fpsEma?this.fpsEma*.92+inst*.08:inst;(window as any).__erFps=Math.round(this.fpsEma);}
   const k=this.keys;
   const p0=this.state.profile,r0=p0.run;
   const panelOpen=!r0&&this.townOpen&&!this.town.classList.contains('collapsed');
@@ -642,7 +644,7 @@ class Arena extends Phaser.Scene {
   this.characterArt.setUpright(upright);
   cam.centerOn(this.camPos.x,this.camPos.y);
   {const mode:WorldMode=r?((b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest')) as WorldMode):'town';
-   this.world3d.update({mode,x:targetPos.x,y:targetPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData});}
+   this.world3d.update({mode,x:targetPos.x,y:targetPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap});}
   const setHidden=(el:HTMLElement|undefined,hidden:boolean)=>{if(el&&el.hidden!==hidden)el.hidden=hidden;};
   setHidden(this.town,!!r||!this.townOpen);setHidden(this.townToggle,true);
   setHidden(document.getElementById('save-controls')??undefined,!!r);

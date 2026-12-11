@@ -122,7 +122,7 @@ export class ArtRenderer{
  if(action==='attack'){const t=Math.min(1,time/.75);
   atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);}
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
-  const sc=(f.scale??1)*1.3; // 角色實際只佔畫布約半高，放大至與 NPC/怪物一致的可讀比例
+  const sc=(f.scale??1)*0.66; // 比例標準：角色高=1單位=主城世界36px（內容136px*0.4*0.66），與門1.3/屋簷2.2單位一致
   const px=x+f.x+atkX,py=y+f.y;
   // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
   // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
