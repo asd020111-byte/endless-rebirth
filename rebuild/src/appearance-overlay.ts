@@ -35,9 +35,9 @@ export function drawAppearanceOverlay(c:CanvasRenderingContext2D,body:'male'|'fe
   c.beginPath();c.ellipse(mode==='side'?6:0,2,mode==='side'?10:13,14,0,0,7);c.fill();}
  const cap=(top:number,side:number,fringe:number)=>{
   c.fillStyle=main;c.beginPath();
-  c.moveTo(-16,side);c.quadraticCurveTo(-17,top,0,top-2);c.quadraticCurveTo(17,top,16,side);
-  c.quadraticCurveTo(10,fringe,4,fringe-3);c.quadraticCurveTo(0,fringe+1,-5,fringe-3);
-  c.quadraticCurveTo(-11,fringe,-16,side);c.closePath();c.fill();
+  c.moveTo(-16,side);c.quadraticCurveTo(-18,top-6,0,top-11);c.quadraticCurveTo(18,top-6,16,side);
+  c.quadraticCurveTo(10,fringe+9,4,fringe+5);c.quadraticCurveTo(0,fringe+10,-5,fringe+5);
+  c.quadraticCurveTo(-11,fringe+9,-16,side);c.closePath();c.fill();
   c.fillStyle=light;c.beginPath();c.ellipse(-6,top+3,7,3.4,-.5,0,7);c.fill();
  };
  const longSides=(len:number,wave=false)=>{

@@ -21,29 +21,21 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
    expect(c.frames).toHaveLength(c.action==='idle'?4:c.action==='attack'?6:8);
    for(const f of c.frames){
     // GPT attack 是整身單層（body 含服裝），不假裝三層分層；idle/walk 維持三層。
-    expect(Object.keys(f).sort()).toEqual(c.action==='attack'?['body']:['body','outfitBottom','outfitTop']);
+    expect(Object.keys(f).sort()).toEqual(c.action==='walk'&&!(c.body==='male'&&c.direction==='s')?['body','outfitBottom','outfitTop']:['body']);
     for(const v of Object.values(f))
-     expect(v?.path).toMatch(/^assets\/characters\/gpt\/(male|female)\/[a-z]+\/(idle|walk|attack)\/(body|outfitTop|outfitBottom)\/\d\d\.png$/);
+     expect(v?.path).toMatch(/^assets\/characters\/(gpt\/(male|female)\/[a-z]+\/(idle|walk|attack)\/(body|outfitTop|outfitBottom)\/\d\d|bald(-walk)?\/(male|female)\/[a-z]+(\/\d\d)?)\.png$/);
    }
   }
  });
  it('layers stack body under outfit in depth order',()=>{
   const idle=manifest.clips.find((x)=>x.direction==='s'&&x.action==='idle'&&x.body==='male')!;
-  expect(ordered(frameAt(idle,0)).map(f=>f.path)).toEqual([
-   'assets/characters/gpt/male/s/idle/body/00.png',
-   'assets/characters/gpt/male/s/idle/outfitTop/00.png',
-   'assets/characters/gpt/male/s/idle/outfitBottom/00.png']);
+  // idle 為光頭素體單層（紙娃娃底，髮型圖層疊加），walk 維持三層。
+  expect(ordered(frameAt(idle,0)).map(f=>f.path)).toEqual(['assets/characters/bald/male/s.png']);
   const walk=manifest.clips.find((x)=>x.direction==='s'&&x.action==='walk'&&x.body==='male')!;
-  expect(ordered(frameAt(walk,0)).map(f=>f.path)).toEqual([
-   'assets/characters/gpt/male/s/walk/body/00.png',
-   'assets/characters/gpt/male/s/walk/outfitTop/00.png',
-   'assets/characters/gpt/male/s/walk/outfitBottom/00.png']);
+  expect(ordered(frameAt(walk,0)).map(f=>f.path)).toEqual(['assets/characters/bald-walk/male/s/00.png']);
   expect(frameAt(walk,7)).toBeTruthy();
   const female=manifest.clips.find((x)=>x.direction==='s'&&x.action==='idle'&&x.body==='female')!;
-  expect(ordered(frameAt(female,0)).map(f=>f.path)).toEqual([
-   'assets/characters/gpt/female/s/idle/body/00.png',
-   'assets/characters/gpt/female/s/idle/outfitTop/00.png',
-   'assets/characters/gpt/female/s/idle/outfitBottom/00.png']);
+  expect(ordered(frameAt(female,0)).map(f=>f.path)).toEqual(['assets/characters/bald/female/s.png']);
   expect(frameAt(female,3)).toBeTruthy();
  });
 });

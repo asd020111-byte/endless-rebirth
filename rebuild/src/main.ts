@@ -450,7 +450,29 @@ class Arena extends Phaser.Scene {
  }
  // 髮型/臉型/眼睛圖層：錨點取 ArtRenderer 上一幀實際頭部位置（動作縮放/起伏跟隨），
  // 背面只畫後腦頭髮、側面五官壓向朝向側。正式圖未載好（chibi fallback）時不疊，避免浮臉。
- private updateAppearanceOverlay(_p:Profile,_artOk:boolean){this.appearanceImg?.setVisible(false);}
+ private updateAppearanceOverlay(p:Profile,artOk:boolean){
+  // 光頭素體紙娃娃：髮型圖層疊在素體頭部（idle 光頭、walk/attack 原幀皆疊同髮型介面，
+  // GPT 髮型圖層到貨以同介面替換 drawAppearanceOverlay 內容）。
+  const head=this.characterArt.headAnchor();
+  if(!artOk||!head){this.appearanceImg?.setVisible(false);return;}
+  const body=p.body??'male',app=p.appearance??defaultAppearance();
+  const mode=facingGroup(head.direction);
+  const key=[body,app.hair,app.hairColor,app.face,app.eyes,app.skin,mode].join('|');
+  if(key!==this.appearanceKey){
+   this.appearanceKey=key;
+   let tex=this.textures.get('appearance-overlay') as Phaser.Textures.CanvasTexture;
+   if(!tex||tex.key==='__MISSING')tex=this.textures.createCanvas('appearance-overlay',128,128)!;
+   const c=tex.getContext();c.clearRect(0,0,128,128);
+   drawAppearanceOverlay(c,body,app,64,58,64,mode,true);
+   tex.refresh();
+  }
+  if(!this.appearanceImg)this.appearanceImg=this.add.image(0,0,'appearance-overlay');
+  const w=head.headW*2.15;
+  const flip=head.direction.includes('w')?-1:1;
+  this.appearanceImg.setTexture('appearance-overlay').setOrigin(.5,.45)
+   .setDisplaySize(w*flip,w).setPosition(head.x,head.y-6)
+   .setDepth((head.y+70)*0.01+0.01).setVisible(true);
+ }
  private drawBattle(b:Battle,p:Profile,r:NonNullable<Profile['run']>,events:Set<string>,delta:number,oldPos:{x:number;y:number},hits:HitFx[]=[]){
   const g=this.art;const now=b.time;const disp=displaySettings();
   const pushFx=(f:Fx)=>{if(disp.fxLevel==='off')return;if(disp.fxLevel==='low'&&!['slash','warn'].includes(f.kind))return;this.fx.push(f);};

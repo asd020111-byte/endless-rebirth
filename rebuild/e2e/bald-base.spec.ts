@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test.setTimeout(180000);
+const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/bald-base-2026-12-12/';
+test('bald base paper doll: creation preview, town idle/walk, dungeon',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',x=>errors.push(x.message));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173/');
+ await page.waitForTimeout(2500);
+ await page.screenshot({path:SHOTS+'creation-preview.png'});
+ await page.getByPlaceholder('冒險者').fill('素體員');
+ await page.getByRole('button',{name:'建立角色'}).click();
+ await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
+ await page.waitForTimeout(3000);
+ await page.mouse.move(195,400);await page.mouse.wheel(0,-900);await page.waitForTimeout(700);
+ await page.screenshot({path:SHOTS+'town-idle-bald-hair.png'});
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(600);
+ await page.screenshot({path:SHOTS+'town-walk-e.png'});
+ await page.keyboard.up('ArrowRight');await page.waitForTimeout(400);
+ await page.screenshot({path:SHOTS+'town-idle-e.png'});
+ await page.evaluate(()=>window.dispatchEvent(new Event('er-reset-view')));
+ await page.waitForTimeout(500);
+ await page.getByRole('button',{name:'副本',exact:true}).click();
+ await page.getByRole('button',{name:'翠語森林 普通 Lv.1'}).click();
+ await expect(page.locator('#battle-ui')).toBeVisible();
+ await page.waitForTimeout(4000);
+ await page.screenshot({path:SHOTS+'dungeon-bald-hair.png'});
+ expect(errors).toEqual([]);
+});
