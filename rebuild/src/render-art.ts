@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;
+ private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -96,5 +96,21 @@ export class ArtRenderer{
   this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const parts={...frameAt(clip,time)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,22,7,0x000000,0.3);
  this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
- frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));s.setTexture(f.path).setOrigin(.5,1).setScale(f.scale??1).setPosition(x+f.x,y+f.y).setRotation(f.angle).setDepth(y*0.01+ i*.01).setVisible(true);});return true;}
+ // 滑順動畫補間：走路相位依實際位移推進（不滑步）、身體起伏/擠壓、速度傾斜
+ // 平滑趨近、待機呼吸、攻擊 anticipation/follow-through 曲線。幀圖之間靠
+ // 連續微動銜接，像 GIF 連動而非靜態圖跳格。
+ const dist=Math.hypot(dx,dy);this.smooth.clock+=dt;
+ if(moving)this.smooth.phase+=dist/26*Math.PI;
+ const targetTilt=moving?Math.max(-.07,Math.min(.07,dx*.012)):0;
+ this.smooth.tilt+=(targetTilt-this.smooth.tilt)*Math.min(1,dt*10);
+ const bobY=moving?-Math.abs(Math.sin(this.smooth.phase))*2.2:Math.sin(this.smooth.clock*2.2)*.7;
+ const squash=moving?1+Math.sin(this.smooth.phase*2)*.028:1+Math.sin(this.smooth.clock*2.2)*.014;
+ let atkX=0,atkScale=1;
+ if(action==='attack'){const t=Math.min(1,time/.75);
+  atkX=(t<.25?-t*10:t<.55?(t-.25)*46:13.8-(t-.55)*30)*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);
+  atkScale=1+(t<.25?-.04*t*4:t<.55?.05:0);}
+ frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
+  const sc=(f.scale??1)*atkScale;
+  s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
+   .setPosition(x+f.x+atkX,y+f.y+bobY).setRotation(f.angle+this.smooth.tilt).setDepth(y*0.01+ i*.01).setVisible(true);});return true;}
 }

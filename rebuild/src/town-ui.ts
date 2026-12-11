@@ -18,6 +18,7 @@ import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
 import {difficulties,difficultyIds,difficultyUnlocked,type Difficulty} from './content';
+import {rarityOf,SLOT_ICONS,SLOT_NAMES} from './rarity';
 import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CATEGORY_NAMES,CATEGORY_IDS,progressText,dailyGoalsFor} from './achievements';
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
 let backpackCategory:Category='all';
@@ -48,7 +49,12 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void){
  root.replaceChildren();if(p.run)return;
- const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(parent===nav)activeNav=label;try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
+ const NAV_ICONS:Record<string,string>={'角色':'character','素質':'stats','背包':'backpack','衣櫃':'wardrobe','天賦':'talent','職業覺醒':'awakening','輔助技能':'skills','寵物':'pet','隊伍':'party','成就':'achievement','商店':'shop','公會委託':'codex'};
+ const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');
+  const icon=parent===nav?NAV_ICONS[label]:undefined;
+  if(icon){b.className='nav-btn';b.innerHTML='<img alt="" src="'+(import.meta.env.BASE_URL??'/')+'assets/ui/'+icon+'.png"><span></span>';b.querySelector('span')!.textContent=label;}
+  else b.textContent=label;
+  b.onclick=()=>{if(parent===nav)activeNav=label;try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
  // R1：#town 改為左側直排功能鍵＋彈出卡片。平時只顯示功能鍵（#town.collapsed），
  // 點功能鍵才展開卡片；主城世界不再被黑色側邊面板切掉。
  const nav=document.createElement('div');nav.className='town-nav';root.append(nav);
@@ -68,14 +74,51 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  const sorts=document.createElement('div');for(const [key,label] of [['quality','品質'],['newest','最新'],['upgrade','強化']] as [SortKey,string][]){const b=document.createElement('button');b.textContent=(backpackSort===key?'✓ ':'')+label+'排序';b.onclick=()=>{backpackSort=key;townUI(root,p,apply,start);};sorts.append(b);}panel.append(sorts);
  const compareBox=document.createElement('div');panel.append(compareBox);
  let armed:{id:string;mode:'sell'|'salvage'}|null=null;
- for(const item of sortItems(filterItems(items,{category:backpackCategory}),backpackSort)){const row=document.createElement('div');const eq=equippedSlot(p,item);row.textContent=item.slot+' '+item.quality+' +'+item.upgrade+(eq?'（已穿戴：'+eq+'）':'')+(isLocked(p,item.id)?' 🔒已鎖定':'');panel.append(row);
-  button(row,'比較',()=>{const diffs=compareItem(p,item);compareBox.replaceChildren();compareBox.textContent=diffs.length?('與穿戴中比較：'+diffs.map(d=>d.stat.toUpperCase()+' '+d.from+'→'+d.to+'（'+(d.delta>0?'+':'')+d.delta+'）').join('／')):'與穿戴中相同（無屬性差異）';});
-  button(row,'穿戴',()=>apply(equip(p,item.id)));
-  button(row,isLocked(p,item.id)?'解鎖':'鎖定',()=>apply(isLocked(p,item.id)?unlockItem(p,item.id):lockItem(p,item.id)));
-  const arm=(mode:'sell'|'salvage')=>{if(armed?.id===item.id&&armed.mode===mode){armed=null;apply(remove(p,item.id,mode));}else{armed={id:item.id,mode};row.querySelectorAll('button').forEach(b=>{if(b.textContent?.startsWith(mode==='sell'?'出售':'分解'))b.textContent='確認'+(mode==='sell'?'出售':'分解')+'？';});}};
-  button(row,'出售',()=>arm('sell'));button(row,'分解',()=>arm('salvage'));}
+ const grid=document.createElement('div');grid.className='backpack-grid';panel.append(grid);
+ for(const item of sortItems(filterItems(items,{category:backpackCategory}),backpackSort)){
+  const rar=rarityOf(item.quality);const eq=equippedSlot(p,item);
+  const cell=document.createElement('button');cell.type='button';cell.className='backpack-cell';
+  cell.style.borderColor=rar.color;cell.setAttribute('aria-label',rar.name+' '+(SLOT_NAMES[item.slot]??item.slot));
+  cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
+  cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
+  const nm=cell.querySelector('.cell-name')!;nm.textContent=(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
+  cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
+  cell.onclick=()=>{
+   const diffs=compareItem(p,item);
+   const aff=Object.entries({...item.affixes,...item.enchant}).map(([k,v])=>k.toUpperCase()+' +'+v).join('／');
+   compareBox.replaceChildren();
+   const head=document.createElement('div');head.textContent=rar.name+' '+(SLOT_NAMES[item.slot]??item.slot)+' +'+item.upgrade+(aff?'｜'+aff:'')+(eq?'（已穿戴）':'');
+   head.style.color=rar.color;compareBox.append(head);
+   const cmp=document.createElement('div');cmp.textContent=diffs.length?('與穿戴中比較：'+diffs.map(d=>d.stat.toUpperCase()+' '+d.from+'→'+d.to+'（'+(d.delta>0?'+':'')+d.delta+'）').join('／')):'與穿戴中相同（無屬性差異）';
+   compareBox.append(cmp);
+   button(compareBox,'穿戴',()=>apply(equip(p,item.id)));
+   button(compareBox,isLocked(p,item.id)?'解鎖':'鎖定',()=>apply(isLocked(p,item.id)?unlockItem(p,item.id):lockItem(p,item.id)));
+   const arm=(mode:'sell'|'salvage')=>{if(armed?.id===item.id&&armed.mode===mode){armed=null;apply(remove(p,item.id,mode));}else{armed={id:item.id,mode};compareBox.querySelectorAll('button').forEach(b=>{if(b.textContent===(mode==='sell'?'出售':'分解'))b.textContent='確認'+(mode==='sell'?'出售':'分解')+'？';});}};
+   button(compareBox,'出售',()=>arm('sell'));button(compareBox,'分解',()=>arm('salvage'));
+  };
+  grid.append(cell);}
  for(const s of slots)if(p.inventory?.equipped[s])button(panel,'卸下 '+s,()=>apply(unequip(p,s)));});
  button(nav,'角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);renderPreview(panel,p);
+  {const doll=document.createElement('div');doll.className='paper-doll';
+   const left=document.createElement('div');left.className='doll-col';
+   const right=document.createElement('div');right.className='doll-col';
+   const center=document.createElement('div');center.className='doll-center';
+   const bodyImg=document.createElement('img');bodyImg.alt='角色';bodyImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/gpt/'+(p.body??'male')+'/s/idle/body/00.png';
+   center.append(bodyImg);
+   if((p.body??'male')==='male'&&p.inventory?.equipped.weapon){const gearImg=document.createElement('img');gearImg.alt='劍士裝備圖層';gearImg.className='doll-gear';gearImg.src=(import.meta.env.BASE_URL??'/')+'assets/gear/swordsman/s/idle/00.png';center.append(gearImg);}
+   const worn=document.createElement('div');worn.className='doll-worn';
+   worn.textContent=slots.filter(sl=>p.inventory?.equipped[sl]).map(sl=>SLOT_ICONS[sl]).join(' ')||'尚未穿戴裝備';
+   center.append(worn);
+   slots.forEach((sl,i)=>{const item=p.inventory?.items.find(x=>x.id===p.inventory?.equipped[sl]);
+    const cell=document.createElement('div');cell.className='doll-slot'+(item?' filled':'');
+    if(item)cell.style.borderColor=rarityOf(item.quality).color;
+    cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span>';
+    cell.querySelector('.cell-icon')!.textContent=item?(SLOT_ICONS[sl]??'◆'):'·';
+    const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[sl]+(item&&item.upgrade?' +'+item.upgrade:'');
+    if(item)(nm as HTMLElement).style.color=rarityOf(item.quality).color;
+    (i%2?right:left).append(cell);});
+   doll.append(left,center,right);panel.append(doll);
+   const note=document.createElement('p');note.className='doll-note';note.textContent='劍士入門裝圖層（正面待機）已套用於男角；其他方向/女角/其餘裝備圖層製作中，以圖示與稀有度色標示。';panel.append(note);}
   let armedDel:string|null=null;
   for(const r of p.roster??[]){const row=document.createElement('div');row.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+'｜'+appearanceText(r.profile.appearance??defaultAppearance(),r.profile.body??'male');panel.append(row);button(row,'切換',()=>apply(switchCharacter(p,r.id)));const del=document.createElement('button');del.textContent=armedDel===r.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===r.id){try{apply(deleteCharacter(p,r.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=r.id;del.textContent='確認刪除？';}};row.append(del);}
   button(panel,'新增角色',()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);const form=document.createElement('div');panel.append(form);creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}},p);});});

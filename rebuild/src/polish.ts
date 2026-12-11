@@ -533,7 +533,8 @@ export function drawDrop(g: G, x: number, y: number, time: number): void {
 }
 
 export type Fx = {
-  kind: 'slash' | 'ring' | 'poof' | 'burst' | 'sparkle' | 'impact';
+  kind: 'slash' | 'ring' | 'poof' | 'burst' | 'sparkle' | 'impact' | 'skill' | 'warn';
+  skill?: string;
   x: number;
   y: number;
   t: number;
@@ -592,6 +593,68 @@ export function drawFx(g: G, f: Fx): void {
       const r0 = 10 + (f.t / f.ttl) * 22;
       g.lineStyle(2, c, 0.8 * k);
       g.lineBetween(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a) * (r0 + 8), f.y + Math.sin(a) * (r0 + 8));
+    }
+  } else if (f.kind === 'warn') {
+    // BOSS 地面預警：紅圈收縮，圈滿即出招，玩家看得懂要躲。
+    const prog = f.t / f.ttl;
+    g.fillStyle(0xff4444, 0.14 + 0.12 * prog);
+    g.fillCircle(f.x, f.y, 90);
+    g.lineStyle(3, 0xff5544, 0.9);
+    g.strokeCircle(f.x, f.y, 90);
+    g.lineStyle(2, 0xffcc66, 0.9);
+    g.strokeCircle(f.x, f.y, 90 * prog);
+  } else if (f.kind === 'skill') {
+    // 20 技能專屬特效（程式粒子，GPT 特效圖之後替換）：形狀/顏色逐技能不同。
+    const prog = f.t / f.ttl;
+    const P: Record<string, {c:number;c2:number;shape:string}> = {
+      strike:{c:0xff5544,c2:0xffcc66,shape:'slash'}, cleave:{c:0x7fd08a,c2:0xffffff,shape:'arc'},
+      fireball:{c:0xff7722,c2:0xffcc33,shape:'flame'}, frost:{c:0x7fd4ff,c2:0xffffff,shape:'snow'},
+      multishot:{c:0xd8c9a3,c2:0xffffff,shape:'arrows'}, quake:{c:0xb07a3f,c2:0x6b4a2a,shape:'crack'},
+      spark:{c:0xb07fe8,c2:0xffffff,shape:'bolt'}, backstab:{c:0x5a3a7a,c2:0xb07fe8,shape:'slash'},
+      venom:{c:0x66cc44,c2:0xaaff88,shape:'bubbles'}, burst:{c:0x5aa9e6,c2:0xffffff,shape:'ring'},
+      power:{c:0xf0b84a,c2:0xffffff,shape:'rise'}, haste:{c:0x7fe3ff,c2:0xffffff,shape:'lines'},
+      guard:{c:0xf0d88a,c2:0xffffff,shape:'shield'}, swift:{c:0x8affc9,c2:0xffffff,shape:'lines'},
+      crit:{c:0xff4444,c2:0xffcc66,shape:'star'}, vitality:{c:0xff8ab1,c2:0x7fd08a,shape:'rise'},
+      aim:{c:0xff5544,c2:0xffffff,shape:'target'}, ward:{c:0xfff2a8,c2:0xffffff,shape:'shield'},
+      regen:{c:0x66cc88,c2:0xaaffcc,shape:'rise'}, leech:{c:0xcc3355,c2:0xff8ab1,shape:'bubbles'},
+    };
+    const cfg = P[f.skill ?? 'burst'] ?? P.burst;
+    const R = 18 + prog * 52;
+    if (cfg.shape === 'slash' || cfg.shape === 'arc') {
+      for (let i = 0; i < 3; i++) { g.lineStyle(8 - i * 2, i ? cfg.c : cfg.c2, k * (1 - i * .25));
+        g.beginPath(); g.arc(f.x, f.y, R - i * 7, -2.4 + prog * 2.2, -1.2 + prog * 2.2); g.strokePath(); }
+    } else if (cfg.shape === 'flame' || cfg.shape === 'bubbles') {
+      for (let i = 0; i < 10; i++) { const a = i * 2.4; const rr = prog * (26 + (i % 4) * 9);
+        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k * .85);
+        g.fillCircle(f.x + Math.cos(a) * rr, f.y - prog * 26 + Math.sin(a) * rr * .5, 7 - prog * 4); }
+    } else if (cfg.shape === 'snow' || cfg.shape === 'star') {
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + prog;
+        g.lineStyle(3, cfg.c, k); g.lineBetween(f.x, f.y, f.x + Math.cos(a) * R, f.y + Math.sin(a) * R);
+        g.fillStyle(cfg.c2, k); g.fillCircle(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R, 3); }
+    } else if (cfg.shape === 'arrows' || cfg.shape === 'lines') {
+      for (let i = -2; i <= 2; i++) { g.lineStyle(3, cfg.c, k);
+        g.lineBetween(f.x - 34 + prog * 50, f.y + i * 13, f.x - 8 + prog * 50, f.y + i * 13); }
+    } else if (cfg.shape === 'crack') {
+      g.lineStyle(3, cfg.c2, k);
+      for (let i = 0; i < 7; i++) { const a = i * .9; g.lineBetween(f.x, f.y + 8, f.x + Math.cos(a) * R, f.y + 8 + Math.sin(a) * R * .35); }
+      g.fillStyle(cfg.c, k * .7); g.fillEllipse(f.x, f.y + 8, R * 1.7, R * .5);
+    } else if (cfg.shape === 'bolt') {
+      g.lineStyle(3.5, cfg.c, k); let px = f.x - 26, py = f.y - 34;
+      for (let i = 1; i <= 5; i++) { const nx = f.x - 26 + i * 11, ny = f.y - 34 + i * 13 + (i % 2 ? 9 : -9);
+        g.lineBetween(px, py, nx, ny); px = nx; py = ny; }
+      g.lineStyle(2, cfg.c2, k); g.strokeCircle(f.x, f.y, R * .7);
+    } else if (cfg.shape === 'shield') {
+      g.lineStyle(3.5, cfg.c, k * .9); g.strokeEllipse(f.x, f.y - 8, 52, 72);
+      g.lineStyle(2, cfg.c2, k * .7); g.strokeEllipse(f.x, f.y - 8, 42, 60);
+    } else if (cfg.shape === 'target') {
+      g.lineStyle(2.5, cfg.c, k); g.strokeCircle(f.x, f.y, R * .8); g.strokeCircle(f.x, f.y, R * .45);
+      g.lineBetween(f.x - R, f.y, f.x + R, f.y); g.lineBetween(f.x, f.y - R, f.x, f.y + R);
+    } else if (cfg.shape === 'rise') {
+      for (let i = 0; i < 8; i++) { g.fillStyle(i % 2 ? cfg.c : cfg.c2, k);
+        g.fillCircle(f.x + Math.sin(i * 2.7) * 22, f.y + 14 - prog * 52 - (i % 3) * 8, 3.2); }
+    } else {
+      g.lineStyle(4, cfg.c, k); g.strokeCircle(f.x, f.y, R);
+      g.lineStyle(2, cfg.c2, k); g.strokeCircle(f.x, f.y, R * .65);
     }
   } else {
     const c = f.color ?? 0xfff2a8;

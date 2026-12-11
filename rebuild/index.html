@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 #town-status{position:fixed;top:8px;left:8px;z-index:7;background:#16211cd9;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:650;color:var(--ink);pointer-events:none;white-space:nowrap;max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis}
 #town-minimap{position:fixed;top:8px;right:8px;z-index:7;width:170px;background:#16211cd9;border:1px solid var(--line);border-radius:10px;padding:4px;box-sizing:border-box}
 #town-minimap canvas{width:100%;display:block;border-radius:6px}
-#town-interact{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#town-interact{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 #town-interact p{margin:0;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;background:#16211caa;padding:3px 10px;border-radius:999px}
 #town-interact button{pointer-events:auto;min-height:44px;padding:10px 22px;font-size:15px;font-weight:650;color:#fff;background:#2b5aa8;border:1px solid #7fb0ff;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #town-interact[hidden]{display:none}
@@ -136,6 +136,69 @@ button:disabled{opacity:.45;cursor:default}
 .pause-loading{margin:0;color:var(--gold);font-size:15px}
 #battle-ui .pause-resume{min-width:min(72vw,300px);min-height:60px;font-size:21px;font-weight:800;background:#2e6b3e;border:2px solid #ffe08a;border-radius:14px}
 .pause-hint{margin:0;color:#cfe3d4;font-size:13px}
+
+/* 精緻手繪 RPG + 沉浸式極簡 UI（2026-12-11 使用者方向）：
+   霧面羊皮紙/木質/深青灰、細線邊框、低飽和、無粗金邊無亮面反光。
+   平常只留必要資訊，功能收進單一選單按鍵展開。 */
+:root{--gold:#c8b088;--gold-dim:#8a7a5c;--ink:#ece5d3;--muted:#a9a58f;--panel:#232b28;--line:#4a554c;--btn:#2e3833;--btn-hover:#3a463e;--accent:#7fae8b;--radius:8px}
+#town{transition:opacity .25s ease,transform .25s ease}
+#town[hidden]{display:none}
+#town .town-nav{background:#232b28e6;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.35);backdrop-filter:blur(3px)}
+#town .town-panel{background:linear-gradient(180deg,#2a332e,#232b28);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.4)}
+#town button,#creation button{background:var(--btn);border:1px solid var(--line);border-radius:7px;box-shadow:none}
+#town button:hover{background:var(--btn-hover)}
+#town-toggle{position:fixed;left:10px;top:auto;bottom:86px;z-index:9;min-height:44px;padding:10px 16px;border-radius:999px;background:#232b28e6;border:1px solid var(--line);color:var(--ink);font-size:15px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#town-toggle[hidden]{display:none}
+#town-status{background:#232b28cc;border:1px solid var(--line);font-weight:550;white-space:pre-line;line-height:1.45;border-radius:10px;padding:7px 12px}
+#town-minimap{background:#232b28cc;border:1px solid var(--line)}
+#town-interact button{background:#3d5a4a;border:1px solid #6f8f7a;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#reset-view{background:#232b28cc!important;border:1px solid var(--line)!important;color:var(--ink)!important;box-shadow:none}
+.skill-chip{background:#232b28e0;border:1px solid var(--line);border-radius:9px;box-shadow:none}
+.skill-chip.passive{border-color:#3d4740}
+.skill-name{color:var(--muted)}
+.skill-lv{color:#b9c9b4}
+.loot-chip{background:#232b28e0;border:1px solid var(--line);border-radius:9px}
+.loot-count{color:#d8c9a3}
+.skill-info-panel{background:linear-gradient(180deg,#2c352f,#232b28);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.4)}
+.skill-info-close{background:var(--btn);border:1px solid var(--line)}
+.settlement-report{background:#232b28f2;border:1px solid var(--line)}
+#battle-ui .settlement-return{background:#3d5a4a;border:1px solid #6f8f7a}
+.battle-timer{background:#232b28cc;border:1px solid var(--line);font-weight:650}
+.controls button,.battle-menu button,.choices button{background:#2e3833e6;border:1px solid var(--line);border-radius:8px;box-shadow:none;color:var(--ink)}
+.vitals,.radar{background:transparent}
+#asset-loading{background:#232b28ee;border:1px solid var(--line);color:var(--ink)}
+.pause-overlay{background:#141a17b8}
+#battle-ui .pause-resume{background:#3d5a4a;border:1px solid #6f8f7a}
+button{transition:background .15s ease,opacity .15s ease}
+button:hover{filter:none}
+
+.backpack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px;margin:8px 0}
+.backpack-cell{position:relative;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#232b28;border:1.5px solid var(--line);border-radius:9px;padding:6px 2px}
+.cell-icon{font-size:24px;line-height:1}
+.cell-name{font-size:12px;line-height:1.2}
+.cell-badge{position:absolute;top:3px;right:5px;font-size:11px;color:#d8c9a3}
+.paper-doll{display:flex;gap:10px;justify-content:center;align-items:flex-start;margin:10px 0}
+.doll-col{display:grid;gap:6px}
+.doll-slot{width:74px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px dashed #4a554c;border-radius:9px;background:#232b28;padding:4px 2px}
+.doll-slot.filled{border-style:solid}
+.doll-center{text-align:center;position:relative}
+.doll-gear{position:absolute;left:50%;top:0;transform:translateX(-50%);width:110px;height:165px;object-fit:contain;pointer-events:none}
+.doll-center img{width:110px;height:165px;object-fit:contain}
+.doll-worn{font-size:18px;min-height:24px}
+.doll-note{font-size:12px;color:var(--muted);text-align:center}
+
+/* GPT UI v2 羊皮紙：選單圖示按鍵＋羊皮紙面板底板（v1 粗金邊不用） */
+#town .town-nav{background:#e9dcbcE6;border:1px solid #b3a077}
+#town .town-nav button{background:transparent;border:1px solid transparent;color:#4a3f2a}
+#town .town-nav button:hover{background:#dcc99e88}
+#town .nav-btn{display:flex;align-items:center;gap:9px;text-align:left}
+#town .nav-btn img{width:38px;height:38px;object-fit:contain;border-radius:8px}
+#town .town-panel{background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;color:#4a3f2a}
+#town .town-panel h3,#town .town-panel h4{color:#6b5636}
+#town .town-panel button{background:#dcc99e;border:1px solid #b3a077;color:#4a3f2a}
+#town .town-panel button:hover{background:#d2bd8d}
+#town .town-head p{color:#6b5636}
+.backpack-cell,.doll-slot{background:#efe3c2}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
