@@ -662,7 +662,7 @@ class Arena extends Phaser.Scene {
   this.art.clear();this.monsterOverlay.clear();
   if(!r){
    this.motion.reset();this.dungeonGround?.setVisible(false);
-   const tg=plazaGroundTexture(this);
+   const tg=this.textures.exists('gpt-plaza')?'gpt-plaza':plazaGroundTexture(this);
    if(!this.townGround){this.townGround=this.add.image(400,300,tg).setDisplaySize(800,600).setDepth(0);this.buildTownPlaza();}this.ensureGroundBackdrop(tg);this.setBackdropVisible(true);
    if(this.townGround&&!this.townGround.visible)this.townGround.setVisible(true);
    if(!this.townProps.length)this.townProps=this.buildProps('town');this.setPropsVisible(this.townProps,true);this.setPropsVisible(this.dungeonProps,false);
