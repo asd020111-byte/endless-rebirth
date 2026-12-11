@@ -80,7 +80,7 @@ class Arena extends Phaser.Scene {
  this.town=document.createElement('aside');this.town.id='town';document.body.append(this.town);
  this.townToggle=document.createElement('button');this.townToggle.id='town-toggle';this.townToggle.textContent='☰ 選單';this.townToggle.setAttribute('aria-label','主城選單');this.townToggle.onclick=()=>{this.townOpen=!this.townOpen;};document.body.append(this.townToggle);
  // R1 覆蓋式 HUD：左上狀態條、右上唯讀小地圖、底部中央互動鍵；相機限制在主城世界內。
- this.cameras.main.setBounds(0,0,TOWN_WORLD.w,TOWN_WORLD.h);
+ this.cameras.main.setBounds(-800,-600,2400,1800);
  const banner=document.createElement('div');banner.id='town-banner';banner.textContent='✦ 星界營地 ✦';document.body.append(banner);this.townBannerEl=banner;
  const statusEl=document.createElement('div');statusEl.id='town-status';document.body.append(statusEl);this.townStatusEl=statusEl;
  const mini=document.createElement('div');mini.id='town-minimap';mini.className='town-map';document.body.append(mini);townMap(mini);this.townMinimapEl=mini;
