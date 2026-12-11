@@ -12,6 +12,9 @@ export function hairstylesFor(body:'male'|'female'):readonly string[]{return bod
 export const EYES=['圓眼','杏眼','鳳眼','笑眼'] as const;
 export const HAIR_COLORS=[0x5b3a29,0x1a1a1a,0xc9a24a,0x7a4a8a] as const;
 export const HAIR_COLOR_NAMES=['棕色','黑色','金色','紫色'] as const;
+// 髮型圖層原色為棕色，髮色以 tint 相乘套用（Phaser setTint / canvas multiply）。
+export const HAIR_TINTS=[0xffffff,0x4a423c,0xffe9a8,0xd8b0ff] as const;
+export const HAIR_TINT_CSS=['#ffffff','#4a423c','#ffe9a8','#d8b0ff'] as const;
 export const FACES=['堅毅','溫柔','活潑','冷峻','沉穩','俏皮'] as const;
 export const SKINS=['白皙','自然','小麥','古銅'] as const;
 // 需解鎖的髮型（索引 4、5，男女共用條件，遊戲內獲得、非內購）：

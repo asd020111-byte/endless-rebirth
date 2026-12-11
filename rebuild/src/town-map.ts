@@ -19,9 +19,15 @@ export function mapToWorld(x:number,y:number){return {x:x*TOWN_WORLD.w/320,y:y*T
 export function worldToMap(x:number,y:number){return {x:x*320/TOWN_WORLD.w,y:y*220/TOWN_WORLD.h};}
 export function blockedAtWorld(x:number,y:number):boolean{
  // 世界放大後只擋建築本體與噴泉，廣場外草原/道路皆可走（50 人活動範圍）。
- if(Math.hypot((x-400)/58,(y-310)/38)<=1)return true;
+ // 噴泉水池視覺半徑約 90 世界px，碰撞橢圓須涵蓋水池，角色不得站進水裡。
+ if(Math.hypot((x-400)/94,(y-310)/96)<=1)return true;
  const houses=[[150,190],[650,190],[150,500],[650,500],[400,118]];
- return houses.some(([hx,hy])=>Math.abs(x-hx)<72&&y>hy-118&&y<hy-6);
+ if(houses.some(([hx,hy])=>Math.abs(x-hx)<68&&y>hy-108&&y<hy+10))return true;
+ // 路燈/樹木/灌木/岩石/NPC 碰撞圈（與 world3d 物件位置一致），繞行不穿模。
+ const props:[number,number,number][]=[[300,250,15],[500,250,15],[300,390,15],[500,390,15],
+  [60,90,20],[740,80,20],[70,540,20],[735,545,20],[210,330,16],[590,330,16],[120,410,16],[680,410,16],
+  [650,214,17],[400,142,17]];
+ return props.some(([px,py,r])=>Math.hypot(x-px,y-py)<r);
 }
 /** 地圖座標下 35px 互動距離內的 NPC，沒有則 null（座標與舊版 near() 一致）。 */
 export function nearestNpc(x:number,y:number){return npcs.find(n=>Math.hypot(n.x-x,n.y-y)<=35)??null;}

@@ -5,7 +5,7 @@ import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
-import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
+import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
 import {BALANCE} from './balance';
@@ -64,7 +64,14 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,240,300);
     // 只顯示 GPT 光頭素體正式圖（裁切內容區放大置中）；向量髮型/臉型/眼睛疊加已移除，
     // GPT 髮型圖層到貨前不假裝換上。素體內容 bbox 約 x61-131,y91-227（192x288）。
-    for(const i of imgs)if(i)c.drawImage(i,48,78,96,156,42,14,156,254);});
+    const tint=HAIR_TINT_CSS[state.appearance.hairColor]??'#ffffff';
+    imgs.forEach((i,idx)=>{if(!i)return;
+     if(idx===1&&tint!=='#ffffff'){ // 髮型圖層髮色 tint（multiply 保留髮流明暗）
+      const off=document.createElement('canvas');off.width=96;off.height=156;const oc=off.getContext('2d')!;
+      oc.drawImage(i,48,78,96,156,0,0,96,156);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,96,156);
+      oc.globalCompositeOperation='destination-in';oc.drawImage(i,48,78,96,156,0,0,96,156);
+      c.drawImage(off,42,14,156,254);
+     }else c.drawImage(i,48,78,96,156,42,14,156,254);});});
  };
  refresh();
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};

@@ -59,13 +59,19 @@ describe('town map art',()=>{
  });
  it('blockedAtWorld blocks buildings/fountain only, open world walkable',()=>{
   expect(blockedAtWorld(400,300)).toBe(true); // 噴泉
-  expect(blockedAtWorld(400,390)).toBe(false);
+  expect(blockedAtWorld(400,412)).toBe(false);
   expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
   expect(blockedAtWorld(162,215)).toBe(false); // 房子南側門口可站
   expect(blockedAtWorld(20,300)).toBe(false); // 世界放大，廣場外可走
   expect(blockedAtWorld(-600,-400)).toBe(false);
   expect(blockedAtWorld(1400,1000)).toBe(false);
   expect(blockedAtWorld(100,300)).toBe(false);
+  // 噴泉水池邊緣不可站入（視覺半徑約90px）、路燈/NPC 碰撞圈、出生點可站。
+  expect(blockedAtWorld(400,375)).toBe(true);
+  expect(blockedAtWorld(485,310)).toBe(true);
+  expect(blockedAtWorld(300,250)).toBe(true); // 路燈
+  expect(blockedAtWorld(650,214)).toBe(true); // 鐵匠 NPC
+  expect(blockedAtWorld(400,448)).toBe(false); // 出生點
  });
  it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{
   expect(nearestNpc(65,90)?.name).toBe('旅館／補給');

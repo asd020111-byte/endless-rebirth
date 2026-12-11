@@ -8,7 +8,7 @@ const S=1/28; // 世界座標 -> 3D 單位
 // 統一比例標準（角色身高=1單位=2.1 個 3D 單位；主城世界 36px）：
 // 門1.3、屋簷2.2、屋頂峰3.2、建築面寬5-7/進深4-5、路燈1.8、樹3-4、灌木岩石<=0.6。
 // 玩家/NPC 同高（±5%），所有物件依此表，不得忽大忽小。詳見 ART_STANDARD.md。
-export const SCALE={char:2.1,door:2.73,eave:4.62,roofPeak:6.72,buildingW:13,buildingD:9.5,lamp:3.78,tree:7.4,bush:1.3,rock:1.3};
+export const SCALE={char:2.1,door:2.73,eave:5.6,roofPeak:6.6,buildingW:11,buildingD:6.5,lamp:3.78,tree:7.4,bush:1.3,rock:1.3};
 const wx=(x:number)=>(x-400)*S, wz=(y:number)=>(y-300)*S;
 export class World3D{
  ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
@@ -117,12 +117,39 @@ export class World3D{
   sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   g.position.set(x,0,z);return g;
  }
+ private cobbleTexture(){
+  const T=this.THREE,c=document.createElement('canvas');c.width=c.height=512;
+  const x=c.getContext('2d')!;x.fillStyle='#6f6350';x.fillRect(0,0,512,512);
+  let seed=987654;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const tones=['#c9b48c','#bfa87e','#d3bf98','#b39d72','#c4ae84','#a8946e','#cfb98f'];
+  for(let row=0;row<8;row++)for(let col=-1;col<6;col++){
+   const w=78+rnd()*26,h=54+rnd()*14,px=col*92+(row%2)*46+rnd()*8,py=row*64+rnd()*6;
+   x.fillStyle=tones[(rnd()*tones.length)|0];
+   x.beginPath();x.roundRect(px,py,w,h,16);x.fill();
+   x.strokeStyle='rgba(84,70,50,.65)';x.lineWidth=3;x.stroke();
+   x.fillStyle='rgba(255,246,220,.20)';x.beginPath();x.roundRect(px+6,py+5,w-14,12,6);x.fill();
+   x.fillStyle='rgba(90,110,60,.20)';
+   for(let i=0;i<5;i++){x.beginPath();x.ellipse(px+rnd()*w,py+h-6-rnd()*10,4+rnd()*8,2+rnd()*3,0,0,7);x.fill();}
+  }
+  for(let i=0;i<900;i++){x.fillStyle=rnd()>.5?'rgba(70,58,40,.25)':'rgba(255,248,225,.22)';
+   x.fillRect(rnd()*512,rnd()*512,2,2);}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(7,5.25);
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
+ }
  private buildTown(){
   const T=this.THREE,g=new T.Group();
   const grassTex=this.tex('assets/dungeons/forest.jpg');grassTex.wrapS=grassTex.wrapT=T.RepeatWrapping;grassTex.repeat.set(26,26);
   const grass=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:grassTex,color:0x9db98a,roughness:1}));
   grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;g.add(grass);
-  const plaza=this.ground('assets/town/plaza.jpg',96,72);g.add(plaza);
+  const plazaTex=this.tex('assets/town/plaza.jpg');plazaTex.wrapS=plazaTex.wrapT=T.MirroredRepeatWrapping;plazaTex.repeat.set(1.35,1.35);
+  const plaza=new T.Mesh(new T.PlaneGeometry(96,72),new T.MeshStandardMaterial({map:plazaTex,roughness:1}));
+  plaza.rotation.x=-Math.PI/2;plaza.position.y=.01;plaza.receiveShadow=true;g.add(plaza);
+  const cobble=this.cobbleTexture();cobble.repeat.set(9,6.75);
+  const overlay=new T.Mesh(new T.PlaneGeometry(96,72),new T.MeshStandardMaterial({map:cobble,transparent:true,opacity:.30,roughness:1,depthWrite:false}));
+  overlay.rotation.x=-Math.PI/2;overlay.position.y=.025;overlay.receiveShadow=true;g.add(overlay);
+  // 廣場中央圓環石紋（打破平鋪重複感）＋草地邊緣融合環
+  const ring=new T.Mesh(new T.RingGeometry(7.9,8.35,48),new T.MeshStandardMaterial({color:0x9a8a68,roughness:1,transparent:true,opacity:.55}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(0,.035,wz(310));ring.receiveShadow=true;g.add(ring);
   // 廣場邊緣灌木列（遮石板與草地接縫，留四面出入口）
   for(let i=0;i<44;i++){
    const t=i/44*Math.PI*2,x=Math.cos(t)*50,z=Math.sin(t)*38;
@@ -135,8 +162,9 @@ export class World3D{
    const bx=wx(x)*2.3,bz=wz(y)*2.3;
    // 實心牆身盒體：GPT 立面只裁牆身部分（下半）貼牆，屋頂獨立幾何，
    // 不把含屋頂整張立面貼滿四面（舊版屋頂重疊破圖/細長破片/空殼）。
+   const crop:Record<string,number>={inn:.44,smith:.47,guild:.47,dungeon:.47,shop:.50};
    const face=(side:string)=>{const t=this.tex('assets/town/buildings/'+id+'-'+side+'.png');
-    t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.repeat.set(1,.52);t.offset.set(0,0);
+    t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.repeat.set(1,crop[id]??0.47);t.offset.set(0,0);
     return new T.MeshStandardMaterial({map:t,roughness:.95});};
    const wallTop=new T.MeshStandardMaterial({color:0xe8dcc4,roughness:.95,emissive:0x4a3a22,emissiveIntensity:.25});
    const box=new T.Mesh(new T.BoxGeometry(SCALE.buildingW,SCALE.eave,SCALE.buildingD),
@@ -203,8 +231,8 @@ export class World3D{
    new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
   orb.position.set(0,4.5,wz(310));g.add(orb);
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*2.3,wz(214)*2.3+5,3.0,4.45,.79));
-  g.add(this.sprite('assets/npcs/merchant/s/00.png',0,wz(142)*2.3+5,3.0,4.45,.79));
+  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*2.3,wz(214)*2.3+5,3.13,4.65,.79));
+  g.add(this.sprite('assets/npcs/merchant/s/00.png',0,wz(142)*2.3+5,3.13,4.65,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
   for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x)*1.9,wz(y)*1.9,h*.78,h,.94));
@@ -221,7 +249,7 @@ export class World3D{
   }
   // 50 假人（?crowd=50）：共用兩張貼圖的 sprite，位置由主程式同步
   for(let i=0;i<50;i++){
-   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,3.0,4.45,.79);
+   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,3.13,4.65,.79);
    s.visible=false;g.add(s);this.crowdSprites.push(s);
   }
   return g;
@@ -269,7 +297,10 @@ export class World3D{
   if(!isTown&&this.dungeonId!==f.mode){
    this.dungeonId=f.mode;
    for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;
-   this.scene.background.set(f.mode==='ember'?0x8a5a4a:f.mode==='abyss'?0x3a3a5e:f.mode==='mist'?0x9db8a8:0x9fc8e8);
+   const theme:Record<string,[number,number]>={forest:[0x9fc8e8,0xffffff],mist:[0x9db8a8,0xcfe4da],ruins:[0xb8c4c8,0xf0e2c0],ember:[0x8a5a4a,0xf2b28c],abyss:[0x3a3a5e,0xa79ae0]};
+   const th=theme[f.mode]??theme.forest;
+   this.scene.background.set(th[0]);this.scene.fog.color.set(th[0]);
+   const gm=this.groundMats[f.mode];if(gm)gm.material.color.set(th[1]);
   }
   if(isTown){this.scene.background.set(0x8fb8a4);this.scene.fog.color.set(0x8fb8a4);}
   this.crowdSprites.forEach((s,i)=>{
