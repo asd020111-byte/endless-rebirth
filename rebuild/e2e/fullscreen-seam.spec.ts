@@ -8,7 +8,7 @@ async function seedBattle(page:Page){
  await expect(page.locator('#creation')).toBeVisible();
  await page.getByPlaceholder('冒險者').fill('全螢幕員');
  await page.getByRole('button',{name:'建立角色'}).click();
- await expect(page.locator('#town-toggle')).toBeVisible();
+ await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(1500);
  await page.screenshot({path:SHOTS+'portrait-town-fullscreen.png'});
  await page.evaluate(()=>{

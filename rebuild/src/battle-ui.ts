@@ -121,8 +121,13 @@ export class BattleUI{
    if(button.dataset.label!==label){button.dataset.label=label;
     const sk=skills.find(x=>label.includes(x.name));const lt=(Object.entries(lootNames) as [Loot,string][]).find(([,n])=>label.includes(n));
     const icon=sk?import.meta.env.BASE_URL+'assets/icons/skills/'+sk.id+'.png':lt?import.meta.env.BASE_URL+'assets/icons/items/'+lt[0]+'.png':'';
-    button.innerHTML=(icon?'<img class="choice-icon" alt="" src="'+icon+'">':'')+'<span></span>';
-    button.querySelector('span')!.textContent=label;}});
+    const [title,...rest]=label.split('\n');
+    const kind=sk?'技能':lt?'道具':'操作';
+    button.className=label?'choice-card'+(sk?' is-skill':lt?' is-loot':' is-action'):'';
+    button.innerHTML=(icon?'<img class="choice-icon" alt="" src="'+icon+'">':'')+'<span class="choice-kind"></span><span class="choice-title"></span><span class="choice-desc"></span>';
+    button.querySelector('.choice-kind')!.textContent=kind;
+    button.querySelector('.choice-title')!.textContent=title;
+    button.querySelector('.choice-desc')!.textContent=rest.join('\n');}});
   // 小地圖節流：120ms 重畫一次（原每幀重畫是卡頓來源之一）。
   const now=performance.now();if(now-this.lastRadar<120)return;this.lastRadar=now;
   const c=this.map.getContext('2d');if(c){c.fillStyle='#14241d';c.fillRect(0,0,120,90);const dot=(x:number,y:number,color:string,size:number)=>{c.fillStyle=color;c.fillRect(Math.max(0,Math.min(118,x/800*120)),Math.max(0,Math.min(88,y/600*90)),size,size);};for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?4:e.elite?3:2);for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',5);if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',6);dot(b.player.x,b.player.y,'#a4e3ff',4);}

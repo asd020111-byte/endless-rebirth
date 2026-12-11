@@ -93,7 +93,7 @@ test('unlocked hairstyle becomes selectable after earning it; wardrobe lists loc
   await expect(page.locator('#town')).toContainText('2/3');
   await page.screenshot({path:SHOTS+'create-unlocked.png'});
   // 衣櫃顯示髮型收藏與鎖定狀態（此帳號已全解鎖）
-  await page.getByRole('button',{name:'衣櫃',exact:true}).click();
+  await page.getByRole('button',{name:'外觀分頁'}).click();
   await expect(page.locator('#town')).toContainText('髮型收藏');
   await expect(page.locator('#town')).toContainText('側分短髮 ✓ 已擁有');
   await page.screenshot({path:SHOTS+'wardrobe-locks.png'});

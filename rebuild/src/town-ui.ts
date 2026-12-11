@@ -2,7 +2,7 @@ import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
 import {preview as drawPreview} from './preview';
-import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,improve,allocate,slots,isLocked,lockItem,unlockItem} from './equipment';
+import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,slots,isLocked,lockItem,unlockItem,qualities} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
 import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter} from './characters';
@@ -17,7 +17,14 @@ import {branches,pets,petPaths,petTalents} from './legacy-data';
 import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
-import {difficulties,difficultyIds,difficultyUnlocked,type Difficulty} from './content';
+import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,type Difficulty} from './content';
+import {miniBossTimes,bigBossTime} from './timed';
+import {jobs,skills} from './skills';
+import {assistOf,withAssist} from './assist';
+import {lootNames,items as lootItems} from './loot';
+import {jobPriority} from './strategy';
+import {audio} from './audio';
+import {displaySettings,saveDisplaySettings} from './display-settings';
 import {rarityOf,SLOT_ICONS,SLOT_NAMES} from './rarity';
 import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CATEGORY_NAMES,CATEGORY_IDS,progressText,dailyGoalsFor} from './achievements';
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
@@ -26,6 +33,13 @@ let backpackSort:SortKey='quality';
 // R1：面板狀態記憶。townUI 每次重繪（例如選稱號、買東西後）不再跳回預設頁，
 // 而是自動回到上次開啟的功能鍵；收起後才清除。
 let activeNav:string|null=null;
+let activeTab='裝備';
+let selDungeon='forest';
+let selDiffIdx=0;
+let bulkQualities=new Set<string>(['normal','fine']);
+let bulkProtectUpgraded=true;
+let shopTab='購買';
+let settingsTab='音效';
 export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance};
 // 角色創建表單（新玩家首次進入與主城新增角色共用）。onSubmit 失敗時顯示錯誤，不關閉表單。
 // progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
@@ -49,29 +63,129 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void){
  root.replaceChildren();if(p.run)return;
- const NAV_ICONS:Record<string,string>={'角色':'character','素質':'stats','背包':'backpack','衣櫃':'wardrobe','天賦':'talent','職業覺醒':'awakening','輔助技能':'skills','寵物':'pet','隊伍':'party','成就':'achievement','商店':'shop','公會委託':'codex'};
+ const NAV_ICONS:Record<string,string>={'角色':'character','素質':'stats','背包':'backpack','衣櫃':'wardrobe','天賦':'talent','職業覺醒':'awakening','輔助技能':'skills','寵物':'pet','隊伍':'party','成就':'achievement','商店':'shop','公會委託':'codex','副本':'codex','城鎮':'shop','設定':'stats'};
  const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');
-  const icon=parent===nav?NAV_ICONS[label]:undefined;
+  const icon=(parent===nav||parent.classList?.contains('town-grid'))?NAV_ICONS[label]:undefined;
   if(icon){b.className='nav-btn';b.innerHTML='<img alt="" src="'+(import.meta.env.BASE_URL??'/')+'assets/ui/'+icon+'.png"><span></span>';b.querySelector('span')!.textContent=label;}
   else b.textContent=label;
-  b.onclick=()=>{if(parent===nav)activeNav=label;try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
+  b.onclick=()=>{if(parent===nav&&!['角色','副本','城鎮','設定'].includes(label))activeNav=label;try{fn();}catch(e){status.textContent=String(e);}};parent.append(b);};
  // R1：#town 改為左側直排功能鍵＋彈出卡片。平時只顯示功能鍵（#town.collapsed），
  // 點功能鍵才展開卡片；主城世界不再被黑色側邊面板切掉。
  const nav=document.createElement('div');nav.className='town-nav';root.append(nav);
  const panelWrap=document.createElement('div');panelWrap.className='town-panel';root.append(panelWrap);
  const head=document.createElement('div');head.className='town-head';
  const status=document.createElement('p');const ach=achievements(p);status.textContent='主城｜永久金幣 '+p.gold+(ach.activeTitle?'｜稱號「'+ach.activeTitle+'」':'');head.append(status);
- if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>{activeNav=null;onClose();};head.append(close);}
+ if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>{activeNav=null;root.classList.add('collapsed');};head.append(close);}
  panelWrap.append(head);
  const panel=document.createElement('section');panelWrap.append(panel);
  // 角色預覽只留在角色／衣櫃面板內，不再常駐主城（舊版 .town-preview 已刪除）。
  const renderPreview=(container:HTMLElement,pp:Profile)=>{container.querySelector('.town-preview')?.remove();const pv=document.createElement('div');pv.className='town-preview';pv.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+appearance(pp).map(a=>a.slot+': '+a.asset).join(' / ');drawPreview(pv,pp);container.append(pv);};
- const show=(name:string)=>{root.classList.remove('collapsed');panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
+ let suppressShow=false;
+ const show=(name:string)=>{if(suppressShow)return;root.classList.remove('collapsed');panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
+ const sections=new Map<string,()=>void>();
+ const section=(name:string,fn:()=>void)=>{sections.set(name,fn);};
+ const openSection=(name:string)=>{activeNav=name;const fn=sections.get(name);if(fn)fn();};
+ // 批量清理：品質勾選＋部位篩選（沿用背包分類）＋鎖定/穿戴/強化保護，
+ // 先顯示件數與金額，二次確認才執行。背包與商店販賣頁共用。
+ const renderBulkSell=(container:HTMLElement)=>{
+  const box=document.createElement('div');box.className='bulk-sell';container.append(box);
+  const title=document.createElement('h4');title.textContent='批量清理（滿背包用）';box.append(title);
+  const qRow=document.createElement('div');qRow.className='bulk-qualities';box.append(qRow);
+  for(const q of qualities){
+   const label=document.createElement('label');label.className='bulk-quality';
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=bulkQualities.has(q);
+   cb.setAttribute('aria-label','批量品質 '+rarityOf(q).name);
+   cb.onchange=()=>{cb.checked?bulkQualities.add(q):bulkQualities.delete(q);townUI(root,p,apply,start);};
+   const span=document.createElement('span');span.textContent=rarityOf(q).name;span.style.color=rarityOf(q).color;
+   label.append(cb,span);qRow.append(label);
+  }
+  const prot=document.createElement('label');prot.className='bulk-quality';
+  const pcb=document.createElement('input');pcb.type='checkbox';pcb.checked=bulkProtectUpgraded;
+  pcb.setAttribute('aria-label','保護已強化裝備');
+  pcb.onchange=()=>{bulkProtectUpgraded=pcb.checked;townUI(root,p,apply,start);};
+  const pspan=document.createElement('span');pspan.textContent='保護已強化／精煉裝備';
+  prot.append(pcb,pspan);box.append(prot);
+  const targets=(p.inventory?.items??[]).filter(item=>
+   bulkQualities.has(item.quality)
+   &&(backpackCategory==='all'||categoryOf(item)===backpackCategory)
+   &&!Object.values(p.inventory?.equipped??{}).includes(item.id)
+   &&!isLocked(p,item.id)
+   &&!(bulkProtectUpgraded&&(item.upgrade>0||item.refine>0)));
+  const summary=document.createElement('p');summary.className='bulk-summary';
+  summary.textContent='符合條件 '+targets.length+' 件｜販賣得 '+(targets.length*BALANCE.weapon.sellPrice)+'G 永久金幣｜分解得精煉粉末約 '+targets.length+' 起（鎖定與穿戴中不動）';
+  box.append(summary);
+  let armedMode:'sell'|'salvage'|null=null;
+  const act=(mode:'sell'|'salvage',btn:HTMLButtonElement)=>{
+   if(armedMode!==mode){armedMode=mode;
+    btn.textContent='確認'+(mode==='sell'?'販賣':'分解')+' '+targets.length+' 件？';
+    return;}
+   const r=bulkRemove(p,targets.map(x=>x.id),mode);
+   status.textContent='已'+(mode==='sell'?'販賣':'分解')+' '+r.count+' 件'+(mode==='sell'?'，+'+r.gold+'G':'，精煉粉末 +'+r.powder);
+   apply(r.profile);
+  };
+  const sellBtn=document.createElement('button');sellBtn.type='button';sellBtn.className='bulk-action';
+  sellBtn.textContent='一鍵販賣 '+targets.length+' 件（'+(targets.length*BALANCE.weapon.sellPrice)+'G）';
+  sellBtn.disabled=!targets.length;sellBtn.onclick=()=>act('sell',sellBtn);box.append(sellBtn);
+  const salvBtn=document.createElement('button');salvBtn.type='button';salvBtn.className='bulk-action';
+  salvBtn.textContent='一鍵分解 '+targets.length+' 件';
+  salvBtn.disabled=!targets.length;salvBtn.onclick=()=>act('salvage',salvBtn);box.append(salvBtn);
+ };
+
  root.classList.add('collapsed');
- button(nav,'副本',()=>{show('副本選擇');for(const d of dungeons)for(const diff of difficultyIds){const locked=!difficultyUnlocked(p,d.id,diff);button(panel,d.name+' '+difficulties[diff].name+' Lv.'+d.level+(locked?' 🔒需通關前一階':''),()=>start(d.id,diff));}});
- button(nav,'背包',()=>{show('背包');const items=p.inventory?.items??[];const cap=document.createElement('p');cap.textContent='背包 '+items.length+'/'+BACKPACK_CAPACITY+(items.length>=BACKPACK_CAPACITY?'（已滿，無法再獲得裝備）':'')+'｜材料 '+(p.inventory?.materials??0);panel.append(cap);
+ section('副本',()=>{show('遠征｜選擇副本');
+  const cards=document.createElement('div');cards.className='expedition-cards';panel.append(cards);
+  for(const d of dungeons){
+   const clears=difficultyIds.reduce((n,diff)=>n+(p.records?.clears?.[d.id+':'+diff]??0),0);
+   const levelLocked=p.character.level<d.level;
+   const card=document.createElement('button');card.type='button';
+   card.className='expedition-card'+(selDungeon===d.id?' selected':'')+(levelLocked?' locked':'');
+   card.setAttribute('aria-label',d.name+' Lv.'+d.level);
+   card.innerHTML='<img alt=""><span class="exp-name"></span><span class="exp-meta"></span>';
+   (card.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/dungeons/'+d.id+'.jpg';
+   card.querySelector('.exp-name')!.textContent=d.name;
+   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+(clears?'｜✓ 通關 '+clears+' 次':'')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
+   card.onclick=()=>{selDungeon=d.id;openSection('副本');};
+   cards.append(card);
+  }
+  const d=dungeons.find(x=>x.id===selDungeon)??dungeons[0];
+  const diff=difficultyIds[Math.min(selDiffIdx,difficultyIds.length-1)];
+  const diffDef=difficulties[diff];
+  const detail=document.createElement('div');detail.className='expedition-detail';panel.append(detail);
+  const mins=miniBossTimes(null).map(t=>Math.round(t/60)).join('／');
+  const lines=[
+   d.name+'｜建議 Lv.'+d.level+'｜15 分鐘限時',
+   '怪物：'+d.monsters.map(i=>monsterTypes[i].name).join('、'),
+   '小王 '+mins+' 分鐘｜大王 '+Math.round(bigBossTime(null)/60)+' 分鐘',
+   '掉落：裝備、材料、副本金幣；通關永久金幣 '+Math.round(BALANCE.clear.gold*diffDef.goldMul)+'G（'+diffDef.name+'）',
+   '詞綴：'+(diff==='normal'?'50% 無詞綴，否則隨機一項':'必有隨機一項')+'（'+Object.values(affixes).map(a=>a.name).join('／')+'）',
+  ];
+  for(const line of lines){const row=document.createElement('div');row.textContent=line;detail.append(row);}
+  const diffRow=document.createElement('div');diffRow.className='difficulty-row';detail.append(diffRow);
+  const diffLabel=document.createElement('span');diffLabel.textContent='難度：'+diffDef.name+'（怪物HP ×'+diffDef.hpMul+'｜掉落 ×'+diffDef.dropMul+'｜經驗 ×'+diffDef.xpMul+'｜金幣 ×'+diffDef.goldMul+'）';
+  diffRow.append(diffLabel);
+  const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max=String(difficultyIds.length-1);slider.step='1';slider.value=String(selDiffIdx);
+  slider.setAttribute('aria-label','難度滑桿');slider.className='difficulty-slider';
+  slider.oninput=()=>{selDiffIdx=Number(slider.value);openSection('副本');};
+  diffRow.append(slider);
+  const ticks=document.createElement('div');ticks.className='difficulty-ticks';
+  for(const id of difficultyIds){const t=document.createElement('span');t.textContent=difficulties[id].name+(difficultyUnlocked(p,d.id,id)?'':' 🔒');ticks.append(t);}
+  diffRow.append(ticks);
+  const levelLocked=p.character.level<d.level;
+  const diffLocked=!difficultyUnlocked(p,d.id,diff);
+  if(levelLocked||diffLocked){const note=document.createElement('p');note.className='exp-lock-note';
+   note.textContent=levelLocked?'🔒 角色 Lv.'+p.character.level+'，需 Lv.'+d.level+' 才能出發':'🔒 '+diffDef.name+'需先通關前一階難度';
+   detail.append(note);}
+  const go=document.createElement('button');go.type='button';go.className='expedition-go';
+  go.textContent=d.name+' '+diffDef.name+' Lv.'+d.level;
+  go.disabled=levelLocked||diffLocked;
+  go.onclick=()=>start(d.id,diff);
+  detail.append(go);
+  const goHint=document.createElement('div');goHint.className='exp-go-hint';goHint.textContent='出發';detail.append(goHint);
+ });
+ section('背包',()=>{show('背包');const items=p.inventory?.items??[];const cap=document.createElement('p');cap.textContent='背包 '+items.length+'/'+BACKPACK_CAPACITY+(items.length>=BACKPACK_CAPACITY?'（已滿，無法再獲得裝備）':'')+'｜材料 '+(p.inventory?.materials??0);panel.append(cap);
  const tabs=document.createElement('div');for(const [key,label] of Object.entries(CATEGORIES) as [Category,string][]){const b=document.createElement('button');b.textContent=(backpackCategory===key?'✓ ':'')+label;b.onclick=()=>{backpackCategory=key;townUI(root,p,apply,start);};tabs.append(b);}panel.append(tabs);
  const sorts=document.createElement('div');for(const [key,label] of [['quality','品質'],['newest','最新'],['upgrade','強化']] as [SortKey,string][]){const b=document.createElement('button');b.textContent=(backpackSort===key?'✓ ':'')+label+'排序';b.onclick=()=>{backpackSort=key;townUI(root,p,apply,start);};sorts.append(b);}panel.append(sorts);
+ renderBulkSell(panel);
  const compareBox=document.createElement('div');panel.append(compareBox);
  let armed:{id:string;mode:'sell'|'salvage'}|null=null;
  const grid=document.createElement('div');grid.className='backpack-grid';panel.append(grid);
@@ -82,7 +196,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
   cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
   const nm=cell.querySelector('.cell-name')!;nm.textContent=(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
-  cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
+  cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+BALANCE.weapon.sellPrice+'G '+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
   cell.onclick=()=>{
    const diffs=compareItem(p,item);
    const aff=Object.entries({...item.affixes,...item.enchant}).map(([k,v])=>k.toUpperCase()+' +'+v).join('／');
@@ -98,7 +212,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   };
   grid.append(cell);}
  for(const s of slots)if(p.inventory?.equipped[s])button(panel,'卸下 '+s,()=>apply(unequip(p,s)));});
- button(nav,'角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);renderPreview(panel,p);
+ section('角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);renderPreview(panel,p);
   {const doll=document.createElement('div');doll.className='paper-doll';
    const left=document.createElement('div');left.className='doll-col';
    const right=document.createElement('div');right.className='doll-col';
@@ -122,7 +236,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   let armedDel:string|null=null;
   for(const r of p.roster??[]){const row=document.createElement('div');row.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+'｜'+appearanceText(r.profile.appearance??defaultAppearance(),r.profile.body??'male');panel.append(row);button(row,'切換',()=>apply(switchCharacter(p,r.id)));const del=document.createElement('button');del.textContent=armedDel===r.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===r.id){try{apply(deleteCharacter(p,r.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=r.id;del.textContent='確認刪除？';}};row.append(del);}
   button(panel,'新增角色',()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);const form=document.createElement('div');panel.append(form);creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}},p);});});
- button(nav,'衣櫃',()=>{show('衣櫃｜已收藏 '+(wardrobe(p).outfits.length)+'/12');renderPreview(panel,p);const w=wardrobe(p);const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='造型名稱';panel.append(nameInput);button(panel,'儲存目前外觀',()=>apply(saveOutfit(p,nameInput.value)));
+ section('衣櫃',()=>{show('衣櫃｜已收藏 '+(wardrobe(p).outfits.length)+'/12');renderPreview(panel,p);const w=wardrobe(p);const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='造型名稱';panel.append(nameInput);button(panel,'儲存目前外觀',()=>apply(saveOutfit(p,nameInput.value)));
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
@@ -133,20 +247,95 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    button(row,'試穿',()=>{renderPreview(panel,tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
    button(row,'穿上',()=>apply(wearOutfit(p,o.id)));
    const del=document.createElement('button');del.textContent=armedDel===o.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===o.id){try{apply(removeOutfit(p,o.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=o.id;del.textContent='確認刪除？';}};row.append(del);}});
- button(nav,'鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);if(item.legacyData){row.append(document.createTextNode(' '+legacyAffixes(item).map(a=>a.key+' +'+a.val).join(' / ')));for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+a.key+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
- button(nav,'商店',()=>{show('商店');button(panel,'普通武器 '+BALANCE.weapon.buyPrice+'G',()=>apply(buy(p,crypto.randomUUID())));});
- button(nav,'公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 '+BALANCE.quest.oneTimeReward+'G',()=>apply(claimQuest(p)));});
- button(nav,'機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
- button(nav,'天賦',()=>{const g=growth(p);show('天賦點 '+g.points);for(const [b,branch] of branches.entries()){const section=document.createElement('details');const h=document.createElement('summary');h.textContent=branch[0];section.append(h);panel.append(section);for(const [i,node] of branch[2].entries()){const key=KEYSTONES[branch[0]+i];button(section,node[1]+' '+(g.ranks[branch[0]+i]??0)+'/3'+(key?'｜基石：'+key.effect:''),()=>apply(buyTalent(p,b,i)));}}button(panel,'免費重置',()=>apply(resetTalents(p)));});
- button(nav,'寵物',()=>{const g=growth(p),a=g.book[g.pet];show(pets[g.pet][0]+' Lv.'+(1+Math.floor(a.xp/20)));for(const [i,pet] of pets.entries())button(panel,pet[0]+(g.book[i]?'':' '+BALANCE.pet.contractGold+'G'),()=>apply(selectPet(p,i)));for(const [i,name] of ['原始',...petPaths[g.pet]].entries())button(panel,name,()=>apply(evolvePet(p,i)));for(const [i,name] of petTalents.entries())button(panel,name+' '+(a.talents[i]??0)+'/5',()=>apply(trainPet(p,i)));button(panel,'免費重置寵物天賦',()=>apply(resetPet(p)));for(const [i,name] of ['無','獵魂護符','共鳴晶石','生命鈴鐺'].entries())button(panel,name+(a.gear===i?' ✓':i&&!a.gearBook?.[i]?' '+BALANCE.pet.gearGold+'G+'+BALANCE.pet.gearMaterials+'材料':''),()=>apply(equipPet(p,i)));});
- button(nav,'隊伍',()=>{const q=config(p);show('三人AI隊伍');button(panel,q.on?'停用隊伍':'啟用隊伍',()=>apply(configure(p,{...q,on:!q.on})));button(panel,'戰術 '+['平衡','跟隨','進攻'][q.tactic],()=>apply(configure(p,{...q,tactic:(q.tactic+1)%3})));for(const [i,a] of q.slots.entries()){button(panel,'隊友 '+(i+1)+' '+partyJobs[a.job],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,job:(x.job+1)%6}:x)})));button(panel,'進階 '+(a.adv?awakenings[partyJobs[a.job] as keyof typeof awakenings][a.adv-1][0]:'無'),()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,adv:((x.adv??0)+1)%3}:x)})));button(panel,'寵物 '+pets[a.pet][0],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,pet:(x.pet+1)%8}:x)})));}});
- button(nav,'職業覺醒',()=>{const a=data(p);show('公會經驗 '+(p.guildXP??0)+'/20｜試煉 '+(a.quest===p.job?a.kills:0)+'/50');button(panel,'接取試煉',()=>apply(startTrial(p)));for(const [i,v] of options(p).entries())button(panel,String(v[0])+'｜'+String(v[2]),()=>apply(chooseAwakening(p,i)));});
- button(nav,'輔助技能',()=>{show('輔助技能（最多兩項）');for(const k of Object.keys(supports) as Support[])button(panel,(selected(p).includes(k)?'✓ ':'')+k,()=>apply(toggleSupport(p,k)));});
- button(nav,'旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 '+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
- button(nav,'元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
- button(nav,'狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/'+BALANCE.craft.materials+' +'+BALANCE.craft.gold+'G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
- button(nav,'公會委託',()=>{show('公會階級 '+(guildRank(p)+1));const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
- button(nav,'成就',()=>{const a=achievements(p);const s=progressStats(p);const unlockedCount=Object.keys(a.unlocked).length;show('成就 '+unlockedCount+'/'+ACHIEVEMENTS.length+(a.activeTitle?'｜稱號「'+a.activeTitle+'」':''));
+ section('鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);if(item.legacyData){row.append(document.createTextNode(' '+legacyAffixes(item).map(a=>a.key+' +'+a.val).join(' / ')));for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+a.key+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
+ section('商店',()=>{show('商店｜🪙 永久金幣 '+p.gold);
+  const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
+  for(const t of ['購買','販賣','裝備']){
+   const b=document.createElement('button');b.type='button';
+   b.className='char-tab'+(shopTab===t?' active':'');b.textContent=t;
+   b.setAttribute('aria-label','商店'+t+'分頁');
+   b.onclick=()=>{shopTab=t;openSection('商店');};
+   tabs.append(b);
+  }
+  if(shopTab==='購買'){
+   const goods:{icon:string;name:string;desc:string;price:number;quality:string;fn:()=>void}[]=[
+    {icon:'⚔',name:'普通武器',desc:'隨機普通品質武器，放入背包',price:BALANCE.weapon.buyPrice,quality:'normal',fn:()=>apply(buy(p,crypto.randomUUID()))},
+    {icon:'🧪',name:'生命藥水',desc:'戰鬥中回復生命',price:BALANCE.supplies.potionPrice,quality:'fine',fn:()=>apply(purchase(p,'potions'))},
+    {icon:'🍖',name:'冒險餐',desc:'下次副本 HP +20',price:BALANCE.supplies.rationPrice,quality:'rare',fn:()=>apply(purchase(p,'ration'))},
+   ];
+   for(const g of goods){
+    const row=document.createElement('div');row.className='shop-row';
+    row.innerHTML='<span class="shop-icon"></span><span class="shop-info"><span class="shop-name"></span><span class="shop-desc"></span></span>';
+    row.querySelector('.shop-icon')!.textContent=g.icon;
+    const nm=row.querySelector('.shop-name')!;nm.textContent=g.name;(nm as HTMLElement).style.color=rarityOf(g.quality).color;
+    row.querySelector('.shop-desc')!.textContent=g.desc;
+    const b=document.createElement('button');b.type='button';b.className='shop-buy';
+    b.textContent='購買 '+g.price+'G';b.disabled=p.gold<g.price;
+    b.onclick=()=>{try{g.fn();}catch(e){status.textContent=String(e);}};
+    row.append(b);panel.append(row);
+   }
+   const note=document.createElement('p');note.textContent='裝備主要來自副本掉落與狩獵製作；商店販售基礎補給。';panel.append(note);
+  }else if(shopTab==='販賣'){
+   const catRow=document.createElement('div');panel.append(catRow);
+   for(const [key,label] of Object.entries(CATEGORIES) as [Category,string][]){
+    const b=document.createElement('button');b.textContent=(backpackCategory===key?'✓ ':'')+label;
+    b.onclick=()=>{backpackCategory=key;townUI(root,p,apply,start);};catRow.append(b);
+   }
+   renderBulkSell(panel);
+   const grid=document.createElement('div');grid.className='backpack-grid';panel.append(grid);
+   for(const item of sortItems(filterItems(p.inventory?.items??[],{category:backpackCategory}),'quality')){
+    const rar=rarityOf(item.quality);const eq=equippedSlot(p,item);
+    const cell=document.createElement('button');cell.type='button';cell.className='backpack-cell';
+    cell.style.borderColor=rar.color;
+    cell.setAttribute('aria-label','販賣 '+rar.name+' '+(SLOT_NAMES[item.slot]??item.slot));
+    cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
+    cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
+    const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
+    cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+BALANCE.weapon.sellPrice+'G'+(eq?' 穿':'')+(isLocked(p,item.id)?' 🔒':'');
+    let armed=false;
+    cell.onclick=()=>{
+     if(eq||isLocked(p,item.id)){status.textContent='穿戴中或鎖定裝備不能販賣';return;}
+     if(!armed){armed=true;cell.querySelector('.cell-name')!.textContent='確認販賣？';return;}
+     apply(remove(p,item.id,'sell'));
+    };
+    grid.append(cell);
+   }
+  }else{
+   const head=document.createElement('h4');head.textContent='穿戴中裝備';panel.append(head);
+   for(const sl of slots){
+    const item=p.inventory?.items.find(x=>x.id===p.inventory?.equipped[sl]);
+    const row=document.createElement('div');row.className='shop-row';
+    row.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'：'+(item?rarityOf(item.quality).name+(item.upgrade?' +'+item.upgrade:''):'（空）');
+    if(item)(row as HTMLElement).style.color=rarityOf(item.quality).color;
+    panel.append(row);
+   }
+   const head2=document.createElement('h4');head2.textContent='背包裝備（點選穿戴）';panel.append(head2);
+   const grid=document.createElement('div');grid.className='backpack-grid';panel.append(grid);
+   for(const item of sortItems(p.inventory?.items??[],'quality')){
+    const rar=rarityOf(item.quality);
+    const cell=document.createElement('button');cell.type='button';cell.className='backpack-cell';
+    cell.style.borderColor=rar.color;
+    cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
+    cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
+    const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
+    cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+(equippedSlot(p,item)?'穿':'');
+    cell.onclick=()=>apply(equip(p,item.id));
+    grid.append(cell);
+   }
+  }
+ });
+ section('公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 '+BALANCE.quest.oneTimeReward+'G',()=>apply(claimQuest(p)));});
+ section('機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
+ section('天賦',()=>{const g=growth(p);show('天賦點 '+g.points);for(const [b,branch] of branches.entries()){const section=document.createElement('details');const h=document.createElement('summary');h.textContent=branch[0];section.append(h);panel.append(section);for(const [i,node] of branch[2].entries()){const key=KEYSTONES[branch[0]+i];button(section,node[1]+' '+(g.ranks[branch[0]+i]??0)+'/3'+(key?'｜基石：'+key.effect:''),()=>apply(buyTalent(p,b,i)));}}button(panel,'免費重置',()=>apply(resetTalents(p)));});
+ section('寵物',()=>{const g=growth(p),a=g.book[g.pet];show(pets[g.pet][0]+' Lv.'+(1+Math.floor(a.xp/20)));for(const [i,pet] of pets.entries())button(panel,pet[0]+(g.book[i]?'':' '+BALANCE.pet.contractGold+'G'),()=>apply(selectPet(p,i)));for(const [i,name] of ['原始',...petPaths[g.pet]].entries())button(panel,name,()=>apply(evolvePet(p,i)));for(const [i,name] of petTalents.entries())button(panel,name+' '+(a.talents[i]??0)+'/5',()=>apply(trainPet(p,i)));button(panel,'免費重置寵物天賦',()=>apply(resetPet(p)));for(const [i,name] of ['無','獵魂護符','共鳴晶石','生命鈴鐺'].entries())button(panel,name+(a.gear===i?' ✓':i&&!a.gearBook?.[i]?' '+BALANCE.pet.gearGold+'G+'+BALANCE.pet.gearMaterials+'材料':''),()=>apply(equipPet(p,i)));});
+ section('隊伍',()=>{const q=config(p);show('三人AI隊伍');button(panel,q.on?'停用隊伍':'啟用隊伍',()=>apply(configure(p,{...q,on:!q.on})));button(panel,'戰術 '+['平衡','跟隨','進攻'][q.tactic],()=>apply(configure(p,{...q,tactic:(q.tactic+1)%3})));for(const [i,a] of q.slots.entries()){button(panel,'隊友 '+(i+1)+' '+partyJobs[a.job],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,job:(x.job+1)%6}:x)})));button(panel,'進階 '+(a.adv?awakenings[partyJobs[a.job] as keyof typeof awakenings][a.adv-1][0]:'無'),()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,adv:((x.adv??0)+1)%3}:x)})));button(panel,'寵物 '+pets[a.pet][0],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,pet:(x.pet+1)%8}:x)})));}});
+ section('職業覺醒',()=>{const a=data(p);show('公會經驗 '+(p.guildXP??0)+'/20｜試煉 '+(a.quest===p.job?a.kills:0)+'/50');button(panel,'接取試煉',()=>apply(startTrial(p)));for(const [i,v] of options(p).entries())button(panel,String(v[0])+'｜'+String(v[2]),()=>apply(chooseAwakening(p,i)));});
+ section('輔助技能',()=>{show('輔助技能（最多兩項）');for(const k of Object.keys(supports) as Support[])button(panel,(selected(p).includes(k)?'✓ ':'')+k,()=>apply(toggleSupport(p,k)));});
+ section('旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 '+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
+ section('元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
+ section('狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/'+BALANCE.craft.materials+' +'+BALANCE.craft.gold+'G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
+ section('公會委託',()=>{show('公會階級 '+(guildRank(p)+1));const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
+ section('成就',()=>{const a=achievements(p);const s=progressStats(p);const unlockedCount=Object.keys(a.unlocked).length;show('成就 '+unlockedCount+'/'+ACHIEVEMENTS.length+(a.activeTitle?'｜稱號「'+a.activeTitle+'」':''));
   const th=document.createElement('h4');th.textContent='稱號（'+a.titles.length+' 個已解鎖，純展示不加戰力）';panel.append(th);
   if(!a.titles.length){const none=document.createElement('p');none.textContent='尚未解鎖任何稱號';panel.append(none);}
   for(const t of a.titles)button(panel,(a.activeTitle===t?'✓ ':'')+t,()=>apply(setActiveTitle(p,t)));
@@ -164,7 +353,241 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   if(!a.history.length){const none=document.createElement('p');none.textContent='尚無戰鬥紀錄';panel.append(none);}
   for(const h of a.history){const row=document.createElement('div');row.textContent=h.date+'｜'+(dungeons.find(d=>d.id===h.dungeon)?.name??h.dungeon)+' '+h.difficulty+'｜DPS '+h.dps+'｜擊殺 '+h.kills+'｜'+h.time+' 秒｜'+({clear:'通關',exit:'退出',dead:'陣亡'} as const)[h.outcome];panel.append(row);}
  });
- button(nav,'素質',()=>{show('角色素質');const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const info=document.createElement('p');info.textContent='剩餘素質點 '+(p.character.level-1-spent)+'｜'+derivedText(p);panel.append(info);for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
- // 面板狀態記憶：重繪後回到上次開啟的功能鍵，不跳回預設頁。
- if(activeNav){const target=Array.from(nav.querySelectorAll('button')).find(b=>b.textContent===activeNav);if(target)target.click();}
+ section('素質',()=>{show('角色素質');
+  {const keys=Object.keys(p.stats) as (keyof Stats)[];
+   const wrap=document.createElement('div');wrap.className='stats-radar-wrap';panel.append(wrap);
+   const cv=document.createElement('canvas');cv.width=220;cv.height=200;cv.setAttribute('aria-label','六維雷達圖');wrap.append(cv);
+   const c=cv.getContext('2d')!;
+   const cx=110,cy=100,R=72,maxV=Math.max(10,...keys.map(k=>p.stats[k]));
+   const pt=(i:number,v:number)=>{const a=-Math.PI/2+i*Math.PI/3;return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v] as const;};
+   c.strokeStyle='#b3a077';c.fillStyle='#6b5636';c.font='12px system-ui';c.textAlign='center';
+   for(const f of[.33,.66,1]){c.beginPath();keys.forEach((_,i)=>{const[x,y]=pt(i,f);i?c.lineTo(x,y):c.moveTo(x,y);});c.closePath();c.stroke();}
+   keys.forEach((k,i)=>{const[x,y]=pt(i,1);c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.stroke();
+    const[lx,ly]=pt(i,1.22);c.fillText(k.toUpperCase()+' '+p.stats[k],lx,ly+4);});
+   c.beginPath();keys.forEach((k,i)=>{const[x,y]=pt(i,Math.max(.06,p.stats[k]/maxV));i?c.lineTo(x,y):c.moveTo(x,y);});c.closePath();
+   c.fillStyle='rgba(127,174,139,.45)';c.fill();c.strokeStyle='#4a7a5c';c.lineWidth=2;c.stroke();
+   const bars=document.createElement('div');bars.className='stats-bars';wrap.append(bars);
+   for(const k of keys){const row=document.createElement('div');row.className='stat-bar-row';
+    row.innerHTML='<span class="stat-bar-name"></span><span class="stat-bar-track"><span class="stat-bar-fill"></span></span><span class="stat-bar-val"></span>';
+    row.querySelector('.stat-bar-name')!.textContent=k.toUpperCase();
+    (row.querySelector('.stat-bar-fill') as HTMLElement).style.width=Math.round(p.stats[k]/maxV*100)+'%';
+    row.querySelector('.stat-bar-val')!.textContent=String(p.stats[k]);
+    bars.append(row);}
+  }
+  const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const info=document.createElement('p');info.textContent='剩餘素質點 '+(p.character.level-1-spent)+'｜'+derivedText(p);panel.append(info);for(const k of Object.keys(p.stats) as (keyof Stats)[])button(panel,k.toUpperCase()+' '+p.stats[k]+' +',()=>apply(allocate(p,k)));});
+
+ section('輔助設定',()=>{show('輔助設定');const a=assistOf(p);
+  const note=document.createElement('p');note.textContent='免費輔助功能，設定即時生效並存檔。掛機開啟時依此自動選技能／寶箱／移動。';panel.append(note);
+  const set=(patch:Parameters<typeof withAssist>[1])=>apply(withAssist(p,patch));
+  const toggle=(label:string,key:'autoSkill'|'autoChest'|'autoMove'|'dodgeBoss'|'lowHpDodge'|'pickup'|'openChests'|'autoSell')=>{
+   button(panel,(a[key]?'✓ ':'○ ')+label,()=>set({[key]:!a[key]}));
+  };
+  const head=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
+  head('自動選擇');
+  toggle('自動選技能','autoSkill');toggle('自動選寶箱獎勵','autoChest');
+  head('技能優先順序（上移調整，專注最優先、放逐最後選）');
+  const skillOrder=a.skillPriority.length?[...a.skillPriority,...jobPriority(p).filter(id=>!a.skillPriority.includes(id))]:jobPriority(p);
+  skillOrder.forEach((id,i)=>{
+   const def=skills.find(x=>x.id===id);if(!def)return;
+   const row=document.createElement('div');row.className='assist-row';
+   const name=document.createElement('span');name.className='assist-name';
+   name.textContent=(i+1)+'. '+def.name;row.append(name);
+   button(row,'上移',()=>{if(i===0)return;const order=[...skillOrder];[order[i-1],order[i]]=[order[i],order[i-1]];set({skillPriority:order});});
+   button(row,(a.focusSkills.includes(id)?'✓專注':'專注'),()=>set({focusSkills:a.focusSkills.includes(id)?a.focusSkills.filter(x=>x!==id):[...a.focusSkills,id]}));
+   button(row,(a.banishSkills.includes(id)?'✓放逐':'放逐'),()=>set({banishSkills:a.banishSkills.includes(id)?a.banishSkills.filter(x=>x!==id):[...a.banishSkills,id]}));
+   panel.append(row);
+  });
+  button(panel,'技能優先恢復職業預設',()=>set({skillPriority:[],focusSkills:[],banishSkills:[]}));
+  head('寶箱獎勵優先順序');
+  const lootOrder=[...a.lootPriority,...lootItems.filter(id=>!a.lootPriority.includes(id))];
+  lootOrder.forEach((id,i)=>{
+   const row=document.createElement('div');row.className='assist-row';
+   const name=document.createElement('span');name.className='assist-name';
+   name.textContent=(i+1)+'. '+lootNames[id as keyof typeof lootNames];row.append(name);
+   button(row,'上移',()=>{if(i===0)return;const order=[...lootOrder];[order[i-1],order[i]]=[order[i],order[i-1]];set({lootPriority:order});});
+   button(row,(a.focusLoot.includes(id)?'✓專注':'專注'),()=>set({focusLoot:a.focusLoot.includes(id)?a.focusLoot.filter(x=>x!==id):[...a.focusLoot,id]}));
+   button(row,(a.banishLoot.includes(id)?'✓放逐':'放逐'),()=>set({banishLoot:a.banishLoot.includes(id)?a.banishLoot.filter(x=>x!==id):[...a.banishLoot,id]}));
+   panel.append(row);
+  });
+  head('關卡內自動移動');
+  toggle('自動移動（掛機）','autoMove');
+  toggle('閃避首領與危險區域','dodgeBoss');
+  toggle('低血量拉開距離','lowHpDodge');
+  toggle('拾取經驗／金幣','pickup');
+  toggle('自動開寶箱','openChests');
+  head('遠征難度（與副本選擇同步）');
+  const diff=difficultyIds[selDiffIdx];
+  const diffLabel=document.createElement('div');
+  diffLabel.textContent='難度：'+difficulties[diff].name+'（怪物HP ×'+difficulties[diff].hpMul+'｜掉落 ×'+difficulties[diff].dropMul+'）詞綴：'+Object.values(affixes).map(x=>x.name).join('／');
+  panel.append(diffLabel);
+  const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max=String(difficultyIds.length-1);slider.step='1';slider.value=String(selDiffIdx);
+  slider.setAttribute('aria-label','輔助難度滑桿');slider.className='difficulty-slider';
+  slider.oninput=()=>{selDiffIdx=Number(slider.value);openSection('輔助設定');};
+  panel.append(slider);
+  head('結算自動販售裝備');
+  toggle('結算自動販售本局低品質裝備','autoSell');
+  const qualityNames=['普通','精良','稀有','史詩','傳奇'];
+  const sellRow=document.createElement('div');
+  sellRow.textContent='販售品質上限：'+qualityNames[a.sellMaxQuality]+'｜保留品質：'+qualityNames[a.keepQuality]+' 以上（穿戴中與鎖定裝備永遠保留）';
+  panel.append(sellRow);
+  button(panel,'販售上限循環',()=>set({sellMaxQuality:(a.sellMaxQuality+1)%5}));
+  button(panel,'保留品質循環',()=>set({keepQuality:(a.keepQuality+1)%5}));
+  head('統計資料');
+  const clears=Object.values(p.records?.clears??{}).reduce((n,v)=>n+v,0);
+  const ach=achievements(p);
+  const stats=document.createElement('div');stats.className='assist-stats';
+  stats.textContent='結算場次 '+a.stats.runs+'｜通關 '+clears+'｜死亡 '+a.stats.deaths
+   +'｜累計結算金幣 '+a.stats.goldEarned+'G｜自動販售 '+a.stats.itemsSold+' 件'
+   +'｜累計擊殺 '+ach.kills+'｜精英擊殺 '+ach.eliteKills+'｜首領擊殺 '+ach.bossKills
+   +'｜開寶箱 '+ach.chests+'｜目前金幣 '+p.gold+'G';
+  panel.append(stats);
+ });
+ // 角色面板分頁：裝備／背包／素質／職業／外觀，頂部名牌＋經驗條＋金幣。
+ const charTabs:[string,string][]=[['裝備','角色'],['背包','背包'],['素質','素質'],['職業','職業'],['外觀','衣櫃']];
+ const openCharacter=(tab:string)=>{
+  activeNav='角色';activeTab=tab;
+  show('角色');
+  const head=document.createElement('div');head.className='char-head';panel.append(head);
+  const title=document.createElement('div');title.className='char-title';
+  title.textContent=(p.name??'冒險者')+'｜'+jobs[p.job??'novice']+'｜🪙 '+p.gold;
+  head.append(title);
+  const bar=(label:string,level:number,xp:number)=>{
+   const row=document.createElement('div');row.className='char-bar-row';
+   const need=level*10;
+   row.innerHTML='<span class="char-bar-label"></span><span class="char-bar-track"><span class="char-bar-fill"></span></span><span class="char-bar-val"></span>';
+   row.querySelector('.char-bar-label')!.textContent=label+' Lv.'+level;
+   (row.querySelector('.char-bar-fill') as HTMLElement).style.width=Math.min(100,Math.round(xp/need*100))+'%';
+   row.querySelector('.char-bar-val')!.textContent=xp+'/'+need;
+   head.append(row);
+  };
+  bar('角色',p.character.level,p.character.xp);
+  bar('技能',p.skill.level,p.skill.xp);
+  const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
+  for(const [label] of charTabs){
+   const b=document.createElement('button');b.type='button';
+   b.className='char-tab'+(label===tab?' active':'');
+   b.textContent=label;b.setAttribute('aria-label',label+'分頁');
+   b.onclick=()=>openCharacter(label);
+   tabs.append(b);
+  }
+  suppressShow=true;
+  try{
+   if(tab==='職業'){
+    const sub=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
+    sub('職業覺醒');sections.get('職業覺醒')?.();
+    sub('輔助技能');sections.get('輔助技能')?.();
+    sub('角色機體');sections.get('機體')?.();
+   }else{
+    const target=charTabs.find(([l])=>l===tab)?.[1]??'角色';
+    sections.get(target)?.();
+   }
+  }finally{suppressShow=false;}
+ };
+ const openTown=()=>{
+  activeNav='城鎮';show('城鎮');
+  const grid=document.createElement('div');grid.className='town-grid';panel.append(grid);
+  for(const name of ['鐵匠鋪','商店','旅館／補給','公會／任務','公會委託','成就','天賦','寵物','隊伍','元素附魔','狩獵製作','輔助設定']){
+   button(grid,name,()=>openSection(name));
+  }
+ };
+ const openSettings=()=>{
+  activeNav='設定';show('設定');
+  const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
+  for(const t of ['音效','畫面','遊戲','語言','操作']){
+   const b=document.createElement('button');b.type='button';
+   b.className='char-tab'+(settingsTab===t?' active':'');b.textContent=t;
+   b.setAttribute('aria-label','設定'+t+'分頁');
+   b.onclick=()=>{settingsTab=t;openSettings();};
+   tabs.append(b);
+  }
+  const sliderRow=(label:string,value:number,oninput:(v:number)=>void)=>{
+   const row=document.createElement('div');row.className='assist-row';
+   const name=document.createElement('span');name.className='assist-name';name.textContent=label;row.append(name);
+   const input=document.createElement('input');input.type='range';input.min='0';input.max='100';
+   input.value=String(Math.round(value*100));input.setAttribute('aria-label',label);
+   input.className='settings-slider';
+   input.oninput=()=>oninput(Number(input.value)/100);
+   row.append(input);panel.append(row);
+  };
+  const checkRow=(label:string,value:boolean,onchange:(v:boolean)=>void)=>{
+   const row=document.createElement('label');row.className='bulk-quality settings-check';
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=value;
+   cb.setAttribute('aria-label',label);
+   cb.onchange=()=>onchange(cb.checked);
+   const span=document.createElement('span');span.textContent=label;
+   row.append(cb,span);panel.append(row);
+  };
+  if(settingsTab==='音效'){
+   const a=audio.settings;
+   sliderRow('總音量',a.master,v=>{audio.settings.master=v;audio.save();});
+   sliderRow('音樂',a.music,v=>{audio.settings.music=v;audio.save();});
+   sliderRow('音效',a.sfx,v=>{audio.settings.sfx=v;audio.save();});
+   sliderRow('環境',a.ambient,v=>{audio.settings.ambient=v;audio.save();});
+   sliderRow('介面',a.ui,v=>{audio.settings.ui=v;audio.save();audio.play('click');});
+   checkRow('全部靜音',a.muted,v=>{audio.setMuted(v);openSettings();});
+   checkRow('背景靜音（切換分頁時）',a.bgMute,v=>{audio.settings.bgMute=v;audio.save();});
+  }else if(settingsTab==='畫面'){
+   const d=displaySettings();
+   const fxRow=document.createElement('div');fxRow.className='assist-row';
+   const fxName=document.createElement('span');fxName.className='assist-name';fxName.textContent='特效';fxRow.append(fxName);
+   for(const [key,label] of [['high','高'],['low','低'],['off','關']] as const){
+    const b=document.createElement('button');b.type='button';b.textContent=(d.fxLevel===key?'✓ ':'')+label;
+    b.onclick=()=>{saveDisplaySettings({fxLevel:key});openSettings();};fxRow.append(b);
+   }
+   panel.append(fxRow);
+   sliderRow('特效不透明度',d.fxOpacity,v=>saveDisplaySettings({fxOpacity:v}));
+   const resRow=document.createElement('div');resRow.className='assist-row';
+   const resName=document.createElement('span');resName.className='assist-name';resName.textContent='解析度／品質';resRow.append(resName);
+   for(const [v,label] of [[1,'高'],[.75,'中'],[.5,'低']] as const){
+    const b=document.createElement('button');b.type='button';b.textContent=(d.resolution===v?'✓ ':'')+label;
+    b.onclick=()=>{saveDisplaySettings({resolution:v});openSettings();};resRow.append(b);
+   }
+   panel.append(resRow);
+   sliderRow('視窗縮放',d.windowScale/1.4,v=>saveDisplaySettings({windowScale:Math.max(.6,Math.min(1.4,v*1.4))}));
+  }else if(settingsTab==='遊戲'){
+   const d=displaySettings();
+   checkRow('傷害數字',d.damageNumbers,v=>saveDisplaySettings({damageNumbers:v}));
+   checkRow('震動效果',d.shake,v=>saveDisplaySettings({shake:v}));
+   checkRow('精簡掉落（隱藏掉落名稱）',d.simpleDrops,v=>saveDisplaySettings({simpleDrops:v}));
+   checkRow('隱藏警示圈',d.hideWarn,v=>saveDisplaySettings({hideWarn:v}));
+   button(panel,'輔助設定（自動選技／移動／販售）',()=>openSection('輔助設定'));
+  }else if(settingsTab==='語言'){
+   const d=displaySettings();
+   button(panel,(d.lang==='zh'?'✓ ':'')+'繁體中文',()=>{saveDisplaySettings({lang:'zh'});townUI(root,p,apply,start);});
+   button(panel,(d.lang==='en'?'✓ ':'')+'English',()=>{saveDisplaySettings({lang:'en'});townUI(root,p,apply,start);});
+   const note=document.createElement('p');
+   note.textContent='目前英文僅切換底部按鍵列與主要標題，其餘介面翻譯進行中（未實裝部分不假裝完成）。';
+   panel.append(note);
+  }else{
+   const lines=[
+    '移動：點擊地面走過去、按住往該方向移動、虛擬搖桿、方向鍵／WASD。',
+    '互動：走近 NPC，點畫面中央互動按鈕（例如「和商人交談」）。',
+    '戰鬥暫停：點右上齒輪選單「暫停/續玩」，或切換分頁自動暫停。',
+    '存檔：匯出／匯入／復原按鈕在畫面左上。',
+   ];
+   for(const line of lines){const row=document.createElement('p');row.textContent=line;panel.append(row);}
+   button(panel,'重置視角',()=>window.dispatchEvent(new Event('er-reset-view')));
+  }
+ };
+ // 底部精簡按鍵列：角色／背包／副本／城鎮／設定，其餘收進分頁與城鎮格。
+ const lang=displaySettings().lang;
+ const navLabel=(zh:string,en:string)=>lang==='en'?en:zh;
+ const navBtn=(zh:string,en:string,fn:()=>void)=>{
+  const b=document.createElement('button');b.type='button';b.className='nav-btn';
+  const icon=NAV_ICONS[zh];
+  b.innerHTML=(icon?'<img alt="" src="'+(import.meta.env.BASE_URL??'/')+'assets/ui/'+icon+'.png">':'')+'<span></span>';
+  b.querySelector('span')!.textContent=navLabel(zh,en);
+  b.setAttribute('aria-label',zh);
+  b.onclick=fn;nav.append(b);
+ };
+ navBtn('角色','Hero',()=>openCharacter(activeTab));
+ navBtn('背包','Bag',()=>openCharacter('背包'));
+ navBtn('副本','Dungeon',()=>openSection('副本'));
+ navBtn('城鎮','Town',()=>openTown());
+ navBtn('設定','Settings',()=>openSettings());
+ // 面板狀態記憶：重繪後回到上次開啟的面板，不跳回預設頁。
+ if(activeNav==='角色')openCharacter(activeTab);
+ else if(activeNav==='城鎮')openTown();
+ else if(activeNav==='設定')openSettings();
+ else if(activeNav&&sections.has(activeNav))openSection(activeNav);
 }

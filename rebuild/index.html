@@ -220,6 +220,97 @@ button:hover{filter:none}
 }
 /* 說明面板同樣中央浮層 */
 .skill-info-panel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11}
+
+/* 選單優化（參考版式邏輯）：底部精簡按鍵列＋中央浮層面板＋角色分頁＋遠征卡片 */
+#town{left:auto;right:8px;top:auto;bottom:10px;display:block}
+#town .town-nav{flex-direction:row;gap:4px;padding:6px;border-radius:16px;max-height:none;overflow:visible}
+#town .town-nav button{min-height:56px;min-width:56px;padding:5px 6px}
+#town .nav-btn{flex-direction:column;gap:2px;align-items:center;text-align:center;font-size:13px}
+#town .nav-btn img{width:32px;height:32px}
+#town .town-panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,580px);max-height:86dvh;z-index:12;border-radius:16px}
+#town.collapsed .town-panel{display:none}
+#town-interact{bottom:150px}
+.char-head{background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:10px 12px;margin:6px 0}
+.char-title{font-weight:700;color:#6b5636;margin-bottom:6px}
+.char-bar-row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}
+.char-bar-label{flex:0 0 86px}
+.char-bar-track{flex:1;height:10px;background:#dcc99e;border-radius:999px;overflow:hidden}
+.char-bar-fill{display:block;height:100%;background:#7fae8b;border-radius:999px}
+.char-bar-val{flex:0 0 52px;text-align:right}
+.char-tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+#town .char-tab{flex:1;min-height:44px;font-size:15px}
+#town .char-tab.active{background:#8a7a5c;color:#fff7e6;border-color:#6b5636;font-weight:700}
+.town-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+#town .town-grid button{min-height:64px}
+#town .town-grid .nav-btn{flex-direction:column;gap:3px;align-items:center}
+.expedition-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+#town .expedition-card{display:flex;flex-direction:column;gap:4px;padding:0;overflow:hidden;text-align:left;background:#f7efdb;border:2px solid #b3a077;border-radius:14px}
+#town .expedition-card.selected{border-color:#4a7a5c;box-shadow:0 0 0 2px #7fae8b}
+#town .expedition-card.locked{opacity:.62}
+.expedition-card img{width:100%;height:84px;object-fit:cover;display:block}
+.exp-name{font-weight:700;font-size:16px;padding:2px 10px 0}
+.exp-meta{font-size:12px;color:#8a7a5c;padding:0 10px 8px}
+.expedition-detail{background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:12px;margin:8px 0;line-height:1.55}
+.difficulty-row{display:grid;gap:4px;margin:10px 0}
+.difficulty-slider{width:100%;height:36px;accent-color:#4a7a5c}
+.difficulty-ticks{display:flex;justify-content:space-between;font-size:13px;color:#6b5636}
+#town .expedition-go{width:100%;min-height:54px;font-size:18px;font-weight:750;background:#3d5a4a;color:#fff7e6;border:1px solid #6f8f7a;border-radius:12px}
+.exp-go-hint{text-align:center;font-size:12px;color:#8a7a5c;margin-top:3px}
+.exp-lock-note{color:#a04a3a;font-weight:650}
+.stats-radar-wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.stats-bars{flex:1;min-width:180px;display:grid;gap:5px}
+.stat-bar-row{display:flex;align-items:center;gap:8px;font-size:13px}
+.stat-bar-name{flex:0 0 34px;font-weight:650}
+.stat-bar-track{flex:1;height:10px;background:#dcc99e;border-radius:999px;overflow:hidden}
+.stat-bar-fill{display:block;height:100%;background:#7fae8b}
+.stat-bar-val{flex:0 0 30px;text-align:right}
+@media (orientation:portrait){
+ #town{right:6px;bottom:8px}
+ #town .town-nav button{min-width:50px;min-height:52px}
+ #town .town-panel{width:96vw;max-height:88dvh}
+ .expedition-cards{grid-template-columns:repeat(2,1fr)}
+}
+
+.choice-card{display:flex;flex-direction:column;align-items:center;gap:5px}
+.choice-kind{font-size:11px;letter-spacing:.18em;color:#8a7a5c;border:1px solid #b3a077;border-radius:999px;padding:1px 9px}
+.choice-title{font-size:17px;font-weight:750;color:#4a3f2a}
+.choice-desc{font-size:13px;line-height:1.5;color:#6b5636;white-space:pre-line}
+.choice-card.is-action{justify-content:center;background:#e9dcbc}
+@media (orientation:portrait){.choice-card{flex-direction:row;flex-wrap:wrap}.choice-desc{flex:1 1 100%}}
+
+.assist-row{display:flex;align-items:center;gap:6px;padding:2px 0}
+.assist-name{flex:1;font-size:14px}
+#town .assist-row button{min-height:36px;padding:4px 10px;margin:0}
+.assist-stats{line-height:1.7;background:#f7efdb;border:1px solid #b3a077;border-radius:10px;padding:10px 12px}
+
+#town-banner{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:7;background:#232b28cc;border:1px solid var(--line);border-radius:999px;padding:6px 20px;font-size:15px;font-weight:650;color:#ece5d3;pointer-events:none;white-space:nowrap}
+#town-banner[hidden]{display:none}
+.bulk-sell{background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:10px 12px;margin:8px 0}
+.bulk-sell h4{margin:2px 0 8px}
+.bulk-qualities{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
+.bulk-quality{display:inline-flex;align-items:center;gap:5px;font-size:14px;cursor:pointer}
+.bulk-quality input{width:20px;height:20px;accent-color:#4a7a5c}
+.bulk-summary{margin:8px 0;font-weight:600}
+#town .bulk-action{min-height:48px;font-size:15px;font-weight:700;margin:4px 6px 4px 0}
+.shop-row{display:flex;align-items:center;gap:12px;background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:10px 12px;margin:8px 0}
+.shop-icon{font-size:30px}
+.shop-info{flex:1;display:grid}
+.shop-name{font-weight:700}
+.shop-desc{font-size:13px;color:#8a7a5c}
+#town .shop-buy{min-height:48px;font-weight:700}
+.settings-slider{flex:1;height:36px;accent-color:#4a7a5c}
+.settings-check{display:flex;margin:8px 0}
+
+#town-banner{top:64px;font-size:13px;padding:4px 14px;z-index:6}
+#town .town-panel{transform:translate(-50%,-47%);max-height:84dvh}
+#town-interact p{white-space:nowrap;font-size:12px}
+.expedition-card img{height:62px}
+#save-controls{top:auto!important;bottom:150px;left:8px;flex-direction:column;max-width:96px}
+
+#town .town-panel{transform:translate(-50%,-56%);max-height:78dvh}
+#town .town-nav{position:relative;z-index:13}
+@media (orientation:portrait){#town .town-panel{max-height:80dvh}}
+#save-controls{z-index:4!important}#reset-view{z-index:4!important}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

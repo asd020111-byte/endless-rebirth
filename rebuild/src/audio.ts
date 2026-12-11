@@ -3,27 +3,39 @@ export type SfxName='swing'|'hit'|'crit'|'die'|'coin'|'chest'|'levelup'|'choose'
 export const TOWN_MELODY=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,523.25,587.33,659.25,587.33,523.25,0,440,0];
 export const BATTLE_MELODY=[440,440,523.25,440,659.25,587.33,523.25,440,392,392,493.88,392,587.33,523.25,493.88,440];
 export function clampVolume(v:number){return Math.max(0,Math.min(1,Number.isFinite(v)?v:0));}
-interface AudioSettings{sfx:number;music:number;muted:boolean}
-function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted};}catch{}return{sfx:.55,music:.22,muted:false};}
+interface AudioSettings{sfx:number;music:number;muted:boolean;master:number;ambient:number;ui:number;bgMute:boolean}
+function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted,master:clampVolume(v.master??1),ambient:clampVolume(v.ambient??.7),ui:clampVolume(v.ui??.6),bgMute:!!v.bgMute};}catch{}return{sfx:.55,music:.22,muted:false,master:1,ambient:.7,ui:.6,bgMute:false};}
 export class AudioEngine{
  settings=loadSettings();
- private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;
+ private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;private masterGain?:GainNode;private ambientGain?:GainNode;private uiGain?:GainNode;
  private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:'town'|'battle'|null=null;
  private lastPlay=new Map<string,number>();
  unlock(){ // 手機自動播放限制：第一次使用者互動後才建立/恢復 AudioContext
   try{
    this.ctx??=new AudioContext();
-   if(!this.sfxGain){this.sfxGain=this.ctx.createGain();this.sfxGain.connect(this.ctx.destination);}
-   if(!this.musicGain){this.musicGain=this.ctx.createGain();this.musicGain.connect(this.ctx.destination);}
+   if(!this.masterGain){this.masterGain=this.ctx.createGain();this.masterGain.connect(this.ctx.destination);}
+   if(!this.sfxGain){this.sfxGain=this.ctx.createGain();this.sfxGain.connect(this.masterGain);}
+   if(!this.musicGain){this.musicGain=this.ctx.createGain();this.musicGain.connect(this.masterGain);}
+   if(!this.ambientGain){this.ambientGain=this.ctx.createGain();this.ambientGain.connect(this.masterGain);}
+   if(!this.uiGain){this.uiGain=this.ctx.createGain();this.uiGain.connect(this.masterGain);}
+   document.addEventListener('visibilitychange',()=>{
+    if(!this.ctx)return;
+    if(document.hidden&&this.settings.bgMute)void this.ctx.suspend();
+    else if(!document.hidden&&this.ctx.state==='suspended')void this.ctx.resume();
+   });
    this.applyVolumes();
    if(this.ctx.state==='suspended')void this.ctx.resume();
   }catch{}
  }
- private applyVolumes(){if(this.sfxGain)this.sfxGain.gain.value=this.settings.muted?0:this.settings.sfx*.34;
-  if(this.musicGain)this.musicGain.gain.value=this.settings.muted?0:this.settings.music*.5;}
+ private applyVolumes(){const m=this.settings.muted?0:this.settings.master;
+  if(this.masterGain)this.masterGain.gain.value=m;
+  if(this.sfxGain)this.sfxGain.gain.value=this.settings.sfx*.34;
+  if(this.musicGain)this.musicGain.gain.value=this.settings.music*.5;
+  if(this.ambientGain)this.ambientGain.gain.value=this.settings.ambient*.5;
+  if(this.uiGain)this.uiGain.gain.value=this.settings.ui*.34;}
  save(){try{localStorage.setItem('er-audio',JSON.stringify(this.settings));}catch{}this.applyVolumes();}
  setMuted(m:boolean){this.settings.muted=m;this.save();}
- private tone(freq:number,dur:number,type:OscillatorType,vol:number,when=0,slideTo?:number){
+ private tone(freq:number,dur:number,type:OscillatorType,vol:number,when=0,slideTo?:number,bus?:GainNode){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
   const t=this.ctx.currentTime+when;const o=this.ctx.createOscillator();const g=this.ctx.createGain();
   o.type=type==='square'||type==='sawtooth'?'triangle':type;o.frequency.setValueAtTime(freq,t);
@@ -31,7 +43,7 @@ export class AudioEngine{
   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;f.Q.value=.4;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.7,t+.012);
   g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(f);f.connect(g);g.connect(this.sfxGain);o.start(t);o.stop(t+dur+.02);
+  o.connect(f);f.connect(g);g.connect(bus??this.sfxGain);o.start(t);o.stop(t+dur+.02);
  }
  private noise(dur:number,vol:number,filterFreq:number,when=0){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
@@ -55,7 +67,7 @@ export class AudioEngine{
    case 'chest':[523,659,784,1046].forEach((f,i)=>this.tone(f,.22,'triangle',.25,i*.09));break;
    case 'levelup':[523,659,784,1046,1318].forEach((f,i)=>this.tone(f,.3,'triangle',.28,i*.1));break;
    case 'choose':this.tone(784,.15,'sine',.3);this.tone(1046,.25,'sine',.3,.1);break;
-   case 'click':this.tone(660,.06,'sine',.18);break;
+   case 'click':this.tone(660,.06,'sine',.18,0,undefined,this.uiGain);break;
    case 'return':[784,659,523,659,784].forEach((f,i)=>this.tone(f,.35,'triangle',.25,i*.14));break;
    case 'hurt':this.tone(220,.2,'sawtooth',.25,0,110);break;
    case 'elf':[1568,2093,1568,2637].forEach((f,i)=>this.tone(f,.25,'sine',.22,i*.12));break;
@@ -78,7 +90,7 @@ export class AudioEngine{
    const g=this.ctx.createGain();
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);
    g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
-   f.connect(g);g.connect(this.musicGain);
+   f.connect(g);g.connect(this.ambientGain??this.musicGain);
    // 簡易空間感：回授延遲
    const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
    const fb=this.ctx.createGain();fb.gain.value=.28;

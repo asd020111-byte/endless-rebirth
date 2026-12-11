@@ -5,16 +5,15 @@ async function boot(page:Page){await page.goto('http://127.0.0.1:4173');if(await
 test('desktop drawer, collapse and compact battle HUD',async({page})=>{
  const errors=errorsOf(page);await page.setViewportSize({width:1280,height:800});await boot(page);
  // R1：主城不再是右側抽屜。左側直排功能鍵在左緣，點功能鍵才在鍵旁展開彈出卡片。
- const rail=await page.locator('#town .town-nav').boundingBox();expect(rail).not.toBeNull();expect(rail!.x).toBeLessThanOrEqual(12);
+ const rail=await page.locator('#town .town-nav').boundingBox();expect(rail).not.toBeNull();expect(rail!.y).toBeGreaterThan(600);
  await page.getByRole('button',{name:'背包',exact:true}).click();
- const box=await page.locator('#town .town-panel').boundingBox();expect(box).not.toBeNull();expect(box!.width).toBeLessThanOrEqual(430);expect(box!.x).toBeGreaterThanOrEqual(100);expect(box!.x).toBeLessThanOrEqual(140);
+ const box=await page.locator('#town .town-panel').boundingBox();expect(box).not.toBeNull();expect(box!.width).toBeLessThanOrEqual(580);
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.screenshot({path:SHOTS+'after-town-desktop.png'});
  await page.getByRole('button',{name:'背包',exact:true}).click();await expect(page.locator('#town section')).toContainText('背包');
  await page.screenshot({path:SHOTS+'after-backpack-desktop.png'});
- await page.getByRole('button',{name:'收起'}).click();await expect(page.locator('#town')).toBeHidden();await expect(page.locator('#town-toggle')).toBeVisible();
+ await page.getByRole('button',{name:'收起'}).click();await expect(page.locator('#town .town-panel')).toBeHidden();await expect(page.locator('#town .town-nav')).toBeVisible();
  await page.screenshot({path:SHOTS+'after-town-closed-desktop.png'});
- await page.locator('#town-toggle').click();await expect(page.locator('#town')).toBeVisible();
  await page.getByRole('button',{name:'副本',exact:true}).click();await page.getByRole('button',{name:'翠語森林 普通 Lv.1'}).click();
  await expect(page.locator('#town')).toBeHidden();await page.waitForTimeout(3000);
  await expect(page.locator('.loadout [data-skill]')).toBeHidden();await expect(page.locator('.loadout [data-loot]')).toBeHidden();
@@ -26,10 +25,9 @@ test('mobile bottom sheet and battle',async({page})=>{
  // R1：存檔按鈕改放右下角，主城開啟時也看得到；面板是右側彈出卡片，不再是底部 62dvh 面板。
  await expect(page.locator('#save-controls')).toBeVisible();
  await page.getByRole('button',{name:'背包',exact:true}).click();
- const box=await page.locator('#town .town-panel').boundingBox();expect(box).not.toBeNull();expect(box!.width).toBeLessThanOrEqual(390);expect(box!.height).toBeLessThan(750);expect(box!.x).toBeGreaterThanOrEqual(100);expect(box!.x).toBeLessThanOrEqual(140);
+ const box=await page.locator('#town .town-panel').boundingBox();expect(box).not.toBeNull();expect(box!.width).toBeLessThanOrEqual(390);expect(box!.height).toBeLessThan(760);
  await page.screenshot({path:SHOTS+'after-town-mobile.png'});
- await page.getByRole('button',{name:'收起'}).click();await expect(page.locator('#town')).toBeHidden();await expect(page.locator('#town-toggle')).toBeVisible();await expect(page.locator('#save-controls')).toBeVisible();
- await page.locator('#town-toggle').click();await expect(page.locator('#town')).toBeVisible();
+ await page.getByRole('button',{name:'收起'}).click();await expect(page.locator('#town .town-panel')).toBeHidden();await expect(page.locator('#town .town-nav')).toBeVisible();await expect(page.locator('#save-controls')).toBeVisible();
  await page.getByRole('button',{name:'副本',exact:true}).click();await page.getByRole('button',{name:'翠語森林 普通 Lv.1'}).click();
  await expect(page.locator('#battle-ui')).toBeVisible();await page.waitForTimeout(3000);
  await page.screenshot({path:SHOTS+'after-battle-mobile.png'});

@@ -9,7 +9,8 @@ import {resonance,hit} from './reactions';
 import {partyTick,target,allyPassive,type Ally} from './party';
 import {petCombat} from './pet-combat';
 import {petXP} from './growth';
-import {preferred,jobPriority,autoLoot,smartMove,unstuck} from './strategy';
+import {smartMove,unstuck} from './strategy';
+import {assistOf,pickAutoSkill,pickAutoLoot} from './assist';
 import {type Profile,damage,reward,finish} from './domain';
 import {derivedStats} from './stats';
 import {pending,attackPower,attackCooldown,skills} from './skills';
@@ -56,8 +57,8 @@ export type BattleEvent=`cast:${string}`|'attack'|'cast'|'hit'|'death'|'bossPhas
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
  if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
- if(pending(p)){if(auto&&old.autoChoose!==false)return {profile:choose(p,preferred(choices(p).map(s=>s.id),jobPriority(p))),battle:old};return {profile:p,battle:old};}
- if(old.loot?.offers.length){if(auto&&old.autoChoose!==false){const n=pick(p,old.loot,autoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
+ if(pending(p)){if(auto&&old.autoChoose!==false&&assistOf(p).autoSkill)return {profile:choose(p,pickAutoSkill(p,choices(p).map(s=>s.id))),battle:old};return {profile:p,battle:old};}
+ if(old.loot?.offers.length){if(auto&&old.autoChoose!==false&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
  const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-(p.run?.skills?.guard??0)-(p.run?.skills?.ward??0)-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
@@ -98,7 +99,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   }
  }
  if(b.spawn<=0&&b.enemies.length<80&&!b.kingdom){b.spawn=1;const a=b.time*2.399;const type=spawnTypeForDungeon(Math.random,b.dungeonId,region);const elite=Math.random()<BALANCE.elite.chance;const base=monsterTypes[type];const hp=Math.round(base.hp*(elite?BALANCE.elite.hpMul:1)*diff.hpMul);b.enemies.push({x:400+350*Math.cos(a),y:312+180*Math.sin(a),hp,maxHp:hp,type,elite:elite||undefined,cd:0});}
- let v=input;if(auto&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b),dt);
+ let v=input;const assist=assistOf(p);if(auto&&assist.autoMove&&!v.x&&!v.y)v=unstuck(b,smartMove(p,b,assist),dt);
  // 移動平滑（隨機跳動修復）：輸入方向/掛機方向以加速度趨近，不瞬間反向；
  // 速度向量存 battle.vel（舊存檔無此欄位時從零開始，存檔相容）。
  const vn=Math.max(1,Math.hypot(v.x,v.y));
@@ -178,7 +179,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  if(p.run?.phase==='active'&&!pending(p)&&b.chests.length>0){
   const cost=chestCostFor(b.loot?.opened??0);
   const i=b.chests.findIndex(c=>distance(c,b.player)<44);
-  if(i>=0&&p.run.gold>=cost){const n=open(p,b.loot,cost);p=trackChest(n.profile);b.loot=n.loot;b.chests=b.chests.filter((_,j)=>j!==i);}
+  if(i>=0&&p.run.gold>=cost&&assistOf(p).openChests){const n=open(p,b.loot,cost);p=trackChest(n.profile);b.loot=n.loot;b.chests=b.chests.filter((_,j)=>j!==i);}
  }
  // 傳送門：走進去即進精靈國度，原副本計時凍結（回來時時間回到進入前）。
  if(b.portal&&distance(b.portal,b.player)<44&&p.run?.phase==='active'&&!pending(p)){

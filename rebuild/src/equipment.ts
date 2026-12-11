@@ -21,6 +21,17 @@ export function unequip(p:Profile,slot:Slot):Profile{town(p);const i=inv(p),equi
 export function isLocked(p:Profile,id:string){return (inv(p).locked??[]).includes(id);}
 export function lockItem(p:Profile,id:string):Profile{town(p);const i=inv(p);if(!i.items.some(x=>x.id===id))throw Error('Unknown item');if((i.locked??[]).includes(id))return p;return {...p,inventory:{...i,locked:[...(i.locked??[]),id]}};}
 export function unlockItem(p:Profile,id:string):Profile{town(p);const i=inv(p);return {...p,inventory:{...i,locked:(i.locked??[]).filter(x=>x!==id)}};}
+// 批量販賣／分解：鎖定與穿戴中自動跳過（保護），回傳實際件數與所得。
+export function bulkRemove(p:Profile,ids:string[],mode:'sell'|'salvage'):{profile:Profile;count:number;gold:number;powder:number}{
+ let cur=p,count=0;const goldBefore=p.gold,powderBefore=p.inventory?.powder??0;
+ for(const id of ids){
+  if((cur.inventory?.locked??[]).includes(id))continue;
+  if(Object.values(cur.inventory?.equipped??{}).includes(id))continue;
+  if(!cur.inventory?.items.some(x=>x.id===id))continue;
+  cur=remove(cur,id,mode);count++;
+ }
+ return {profile:cur,count,gold:cur.gold-goldBefore,powder:(cur.inventory?.powder??0)-powderBefore};
+}
 export function remove(p:Profile,id:string,mode:'sell'|'salvage'):Profile{town(p);const i=inv(p);if((i.locked??[]).includes(id))throw Error('Item locked');if(Object.values(i.equipped).includes(id)||!i.items.some(x=>x.id===id))throw Error('Cannot remove');return {...p,gold:p.gold+(mode==='sell'?BALANCE.weapon.sellPrice:0),inventory:{...i,items:i.items.filter(x=>x.id!==id),materials:i.materials+(mode==='salvage'?BALANCE.weapon.salvageMaterials:0),powder:(i.powder??0)+(mode==='salvage'?Math.max(1,Number(i.items.find(x=>x.id===id)?.legacyData?.tier??0)+1):0)}};}
 export function improve(p:Profile,id:string,mode:'upgrade'|'refine'|'enchant'):Profile{town(p);const i=inv(p),item=i.items.find(x=>x.id===id);if(!item||p.gold<BALANCE.improve.cost||(mode!=='upgrade'&&i.materials<1))throw Error('Cannot improve');const next={...item};if(mode==='enchant')next.enchant={...item.enchant,str:(item.enchant.str??0)+1};else next[mode]++;return {...p,gold:p.gold-BALANCE.improve.cost,inventory:{...i,materials:i.materials-(mode==='upgrade'?0:1),items:i.items.map(x=>x.id===id?next:x)}};}
 export function allocate(p:Profile,key:keyof Stats):Profile{town(p);if(!Object.hasOwn(p.stats,key))throw Error('Invalid stat');const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);if(spent>=p.character.level-1)throw Error('No points');return {...p,stats:{...p.stats,[key]:p.stats[key]+1}};}
