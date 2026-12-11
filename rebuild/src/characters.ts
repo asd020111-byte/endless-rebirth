@@ -1,19 +1,44 @@
 import {defaultAppearance,profile,type Appearance,type Profile,type RosterEntry} from './domain';
 import {backfillAchievements} from './achievements';
-// 階段 A：角色創建與多角色。名字 1–12 字；外觀選項各 4 種；多角色上限 3 個
+// 階段 A：角色創建與多角色。名字 1–12 字；多角色上限 3 個
 // （呼應三人小隊主題）。角色 ID 用 char-N 遞增，不用隨機字串當長期 ID。
-export const HAIRSTYLES=['短髮','長髮','馬尾','雙馬尾'] as const;
+// 初心者重做（2026-12-11）：髮型男女分開各 6 款，母版造型（男：蓬鬆短髮、
+// 女：高馬尾≈馬尾）放在前 4 款、創角即可選；第 5、6 款為遊戲內解鎖
+// （見 HAIRSTYLE_UNLOCKS，非內購）；臉型 6 款、眼睛 4 款。
+export const MALE_HAIRSTYLES=['短髮','蓬鬆短髮','長髮','武士髻','側分短髮','馬尾'] as const;
+export const FEMALE_HAIRSTYLES=['短髮','長髮','馬尾','雙馬尾','長捲髮','公主頭'] as const;
+export const HAIRSTYLES=MALE_HAIRSTYLES;
+export function hairstylesFor(body:'male'|'female'):readonly string[]{return body==='female'?FEMALE_HAIRSTYLES:MALE_HAIRSTYLES;}
+export const EYES=['圓眼','杏眼','鳳眼','笑眼'] as const;
 export const HAIR_COLORS=[0x5b3a29,0x1a1a1a,0xc9a24a,0x7a4a8a] as const;
 export const HAIR_COLOR_NAMES=['棕色','黑色','金色','紫色'] as const;
-export const FACES=['堅毅','溫柔','活潑','冷峻'] as const;
+export const FACES=['堅毅','溫柔','活潑','冷峻','沉穩','俏皮'] as const;
 export const SKINS=['白皙','自然','小麥','古銅'] as const;
+// 需解鎖的髮型（索引 4、5，男女共用條件，遊戲內獲得、非內購）：
+//  - 第 5 款：角色永久等級 Lv.5
+//  - 第 6 款：累計通關副本 3 次（records.clears 總和）
+export const HAIRSTYLE_UNLOCKS:Record<number,{level?:number;clears?:number;label:string}>={
+ 4:{level:5,label:'角色 Lv.5'},
+ 5:{clears:3,label:'通關副本 3 次'},
+};
+export function totalClears(p:Profile):number{return Object.values(p.records?.clears??{}).reduce((a,b)=>a+b,0)+(p.roster??[]).reduce((a,r)=>a+Object.values(r.profile.records?.clears??{}).reduce((x,y)=>x+y,0),0);}
+// 解鎖以「帳號」為單位：取目前角色＋名單內所有角色的最高等級與累計通關，
+// 創角（用主角進度選髮型）與衣櫃（新角色看自己的名單）才會一致。
+export function accountLevel(p:Profile):number{return Math.max(p.character.level,...(p.roster??[]).map(r=>r.profile.character.level));}
+export function isHairstyleUnlocked(p:Profile,body:'male'|'female',index:number):boolean{
+ const u=HAIRSTYLE_UNLOCKS[index];if(!u)return index>=0&&index<hairstylesFor(body).length;
+ return (u.level===undefined||accountLevel(p)>=u.level)&&(u.clears===undefined||totalClears(p)>=u.clears);
+}
+export function hairstyleLockReason(p:Profile,body:'male'|'female',index:number):string|null{
+ const u=HAIRSTYLE_UNLOCKS[index];if(!u)return null;return isHairstyleUnlocked(p,body,index)?null:u.label;
+}
 export const MAX_CHARACTERS=3;
 export function validateName(name:unknown):string{if(typeof name!=='string')throw Error('Invalid name');const n=name.trim();if(!n||n.length>12)throw Error('Invalid name');return n;}
-export function validateAppearance(a:unknown):Appearance{if(!a||typeof a!=='object')throw Error('Invalid appearance');const o=a as Appearance;for(const [k,max] of [['hair',4],['hairColor',4],['face',4],['skin',4]] as const)if(!Number.isInteger(o[k])||o[k]<0||o[k]>=max)throw Error('Invalid appearance');return {hair:o.hair,hairColor:o.hairColor,face:o.face,skin:o.skin};}
-export function appearanceText(a:Appearance,body:'male'|'female'){return (body==='female'?'女性':'男性')+'｜'+HAIRSTYLES[a.hair]+'／'+HAIR_COLOR_NAMES[a.hairColor]+'／'+FACES[a.face]+'／'+SKINS[a.skin];}
-export function createCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(opts.body!=='male'&&opts.body!=='female')throw Error('Invalid body');return {...p,id:p.id??'char-1',name,body:opts.body,appearance};}
+export function validateAppearance(a:unknown):Appearance{if(!a||typeof a!=='object')throw Error('Invalid appearance');const o=a as Appearance;for(const [k,max] of [['hair',6],['hairColor',4],['face',6],['skin',4],['eyes',4]] as const){if(k==='eyes'&&o[k]===undefined)continue;const v=o[k] as number;if(!Number.isInteger(v)||v<0||v>=max)throw Error('Invalid appearance');}return {hair:o.hair,hairColor:o.hairColor,face:o.face,skin:o.skin,eyes:o.eyes??0};}
+export function appearanceText(a:Appearance,body:'male'|'female'){return (body==='female'?'女性':'男性')+'｜'+hairstylesFor(body)[a.hair]+'／'+HAIR_COLOR_NAMES[a.hairColor]+'／'+FACES[a.face]+'／'+EYES[a.eyes??0]+'／'+SKINS[a.skin];}
+export function createCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance},unlockFrom?:Profile):Profile{const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(opts.body!=='male'&&opts.body!=='female')throw Error('Invalid body');const reason=hairstyleLockReason(unlockFrom??p,opts.body,appearance.hair);if(reason)throw Error('Hairstyle locked: '+reason);return {...p,id:p.id??'char-1',name,body:opts.body,appearance};}
 export function nextCharId(p:Profile):string{const ids=[p.id??'char-1',...(p.roster??[]).map(r=>r.id)];let max=0;for(const id of ids){const m=/^char-(\d+)$/.exec(id);if(m)max=Math.max(max,Number(m[1]));}return 'char-'+(max+1);}
 function town(p:Profile){if(p.run)throw Error('Town only');}
-export function addCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{town(p);const roster=[...(p.roster??[])];if(roster.length>=MAX_CHARACTERS-1)throw Error('Character slots full');const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(roster.some(r=>r.profile.name===name)||p.name===name)throw Error('Name already used');const stored:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:stored};const fresh=createCharacter(profile(),{name,body:opts.body,appearance});return {...fresh,id:nextCharId(p),roster:[...roster,entry]};}
+export function addCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{town(p);const roster=[...(p.roster??[])];if(roster.length>=MAX_CHARACTERS-1)throw Error('Character slots full');const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(roster.some(r=>r.profile.name===name)||p.name===name)throw Error('Name already used');const stored:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:stored};const fresh=createCharacter(profile(),{name,body:opts.body,appearance},p);return {...fresh,id:nextCharId(p),roster:[...roster,entry]};}
 export function switchCharacter(p:Profile,id:string):Profile{town(p);const roster=[...(p.roster??[])];const i=roster.findIndex(r=>r.id===id);if(i<0)throw Error('Unknown character');const target=roster[i];if(target.profile.run)throw Error('Cannot switch to a character in a run');const current:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:current};const next=[...roster.slice(0,i),...roster.slice(i+1),entry];return backfillAchievements({...target.profile,roster:next});}
 export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('Confirm required');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('Unknown character');return {...p,roster:roster.filter(r=>r.id!==id)};}

@@ -6,7 +6,7 @@ import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,improve,allocate,slots,isLocked,lockItem,unlockItem} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
-import {HAIRSTYLES,HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,appearanceText,addCharacter,switchCharacter,deleteCharacter} from './characters';
+import {HAIR_COLORS,HAIR_COLOR_NAMES,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
 import {BALANCE} from './balance';
@@ -25,17 +25,22 @@ let backpackCategory:Category='all';
 let backpackSort:SortKey='quality';
 export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance};
 // 角色創建表單（新玩家首次進入與主城新增角色共用）。onSubmit 失敗時顯示錯誤，不關閉表單。
-export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void){
+// progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
+export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void,progress?:Profile){
  root.replaceChildren();const h=document.createElement('h3');h.textContent='創建角色';root.append(h);
  const err=document.createElement('p');root.append(err);
  const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='冒險者';nameLabel.append(nameInput);root.append(nameLabel);
  const state:CreationOpts={name:'',body:'male',appearance:defaultAppearance()};
  const summary=document.createElement('p');const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body);};refresh();root.append(summary);
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};
- group('性別',['男性','女性'],i=>{state.body=i?'female':'male';});
- group('髮型',[...HAIRSTYLES],i=>{state.appearance.hair=i;});
+ const prog:Profile=progress??({character:{level:1,xp:0}} as Profile);
+ const hairWrap=document.createElement('div');root.append(hairWrap);
+ const renderHair=()=>{hairWrap.replaceChildren();const t=document.createElement('span');t.textContent='髮型：';hairWrap.append(t);hairstylesFor(state.body).forEach((label,i)=>{const reason=hairstyleLockReason(prog,state.body,i);const b=document.createElement('button');b.textContent=label+(reason?' 🔒'+reason:'');b.disabled=!!reason;b.onclick=()=>{state.appearance.hair=i;refresh();};hairWrap.append(b);});};
+ group('性別',['男性','女性'],i=>{state.body=i?'female':'male';renderHair();});
+ renderHair();
  group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;});
  group('臉型',[...FACES],i=>{state.appearance.face=i;});
+ group('眼睛',[...EYES],i=>{state.appearance.eyes=i;});
  group('膚色',[...SKINS],i=>{state.appearance.skin=i;});
  const submit=document.createElement('button');submit.textContent='建立角色';submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入名字');onSubmit({...state,name,appearance:{...state.appearance}});}catch(e){err.textContent=String(e);}};root.append(submit);
 }
@@ -67,11 +72,13 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  button(nav,'角色',()=>{show('角色｜'+(p.name??'冒險者')+' Lv.'+p.character.level+'（'+((p.roster?.length??0)+1)+'/3）');const info=document.createElement('p');info.textContent=appearanceText(p.appearance??defaultAppearance(),p.body??'male')+'｜職業 '+(p.job??'novice');panel.append(info);
   let armedDel:string|null=null;
   for(const r of p.roster??[]){const row=document.createElement('div');row.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+'｜'+appearanceText(r.profile.appearance??defaultAppearance(),r.profile.body??'male');panel.append(row);button(row,'切換',()=>apply(switchCharacter(p,r.id)));const del=document.createElement('button');del.textContent=armedDel===r.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===r.id){try{apply(deleteCharacter(p,r.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=r.id;del.textContent='確認刪除？';}};row.append(del);}
-  button(panel,'新增角色',()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);const form=document.createElement('div');panel.append(form);creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}});});});
+  button(panel,'新增角色',()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);const form=document.createElement('div');panel.append(form);creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}},p);});});
  button(nav,'衣櫃',()=>{show('衣櫃｜已收藏 '+(wardrobe(p).outfits.length)+'/12');const w=wardrobe(p);const nameInput=document.createElement('input');nameInput.maxLength=12;nameInput.placeholder='造型名稱';panel.append(nameInput);button(panel,'儲存目前外觀',()=>apply(saveOutfit(p,nameInput.value)));
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
+  const hsHead=document.createElement('h4');hsHead.textContent='髮型收藏（遊戲內解鎖，非內購）';panel.append(hsHead);
+  for(const [i,label] of hairstylesFor(p.body??'male').entries()){const row=document.createElement('div');const reason=hairstyleLockReason(p,p.body??'male',i);row.textContent=label+(reason?' 🔒未解鎖：'+reason:' ✓ 已擁有');panel.append(row);}
   let armedDel:string|null=null;
   for(const o of w.outfits){const row=document.createElement('div');row.textContent=outfitLabel(o)+(w.active===o.id?' ✓ 穿戴中':'');panel.append(row);
    button(row,'試穿',()=>{renderPreview(tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});

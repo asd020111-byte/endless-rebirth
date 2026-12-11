@@ -15,7 +15,7 @@ export type Stats={str:number;agi:number;vit:number;int:number;dex:number;luk:nu
 // 階段 B：通關與擊殺統計（可選欄位；舊存檔缺欄位視為未通關）。
 export type RunRecords={clears?:Record<string,number>;eliteKills?:number;bossKills?:number};
 export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number};
-export type Appearance={hair:number;hairColor:number;face:number;skin:number};
+export type Appearance={hair:number;hairColor:number;face:number;skin:number;eyes?:number};
 export type RosterEntry={id:string;profile:Profile};
 export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};
 export type Wardrobe={outfits:Outfit[];active?:string};

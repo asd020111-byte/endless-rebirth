@@ -78,7 +78,7 @@ test('desktop 1280x800: male create, town panels, battle, settle',async({page})=
   await page.setViewportSize({width:1280,height:800});
   await createCharacter(page,'小星','男性');
   const clips=await page.evaluate(async()=>{const m=await (await fetch('/assets/manifest.json')).json();return m.clips.length;});
-  expect(clips).toBe(24);
+  expect(clips).toBe(32);
   await expect(page.locator('.town-preview small')).toHaveText('s',{timeout:10000});
   await page.screenshot({path:SHOTS+'desktop-town.png'});
   console.log('desktop town overflow:',JSON.stringify(await overflow(page)));

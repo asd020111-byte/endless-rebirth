@@ -1,5 +1,5 @@
 # 素材清單（Asset Manifest）
 
 - 目標架構：`assets/characters/base/{male,female}`、`skeletons/`、`animations/`、`faces/`、`hairstyles/`、`costumes/`、`equipment/{weapons,offhands,helmets,armor,gloves,boots,capes,accessories}/`、`monsters/`、`bosses/`、`effects/`、`maps/`、`tilesets/`、`items/`、`skills/`、`icons/`、`ui/`、`audio/`、`references/`、`manifest.json`、`skeleton_config.json`。
-- 現況（第三片正式美術，2026-12-11）：`rebuild/public/assets/manifest.json` 有 24 個 clip（male idle 8＋walk 8、female idle 8）、384 張 PNG（每幀 body／outfitTop／outfitBottom 三層）；核准美術 24/128 clips、128/736 幀；`town-character.json` 仍為 `{"schema":1,"clips":{}}`；repo 內仍無 .jpg 音訊檔。
+- 現況（初心者重做，2026-12-11）：`rebuild/public/assets/manifest.json` 有 32 個 clip（male idle 8＋walk 8、female idle 8＋walk 8）、576 張 PNG（每幀 body／outfitTop／outfitBottom 三層）；核准美術 32/128 clips、192/736 幀；`town-character.json` 仍為 `{"schema":1,"clips":{}}`；repo 內仍無 .jpg 音訊檔。
 - 匯入流程：GPT 美術 intake → 裁切＋錨點 → 審 contact sheet → 匯入；ComfyUI／GPU 生成已歸檔（`localGeneration: "archived"`，`artProduction: "GPT"`）。

@@ -18,6 +18,9 @@ button:disabled{opacity:.45;cursor:default}
 #town .town-nav button{flex:0 0 auto;min-height:36px;padding:6px 11px;font-size:14px;margin:0}
 #town button{background:var(--btn);border:1px solid #4a5f52;border-radius:8px;padding:8px 10px;margin:3px;min-height:40px}
 #town button:hover{background:var(--btn-hover);border-color:var(--gold-dim)}
+/* 創角表單不在 #town 內：未設定背景時瀏覽器預設淺色按鈕＋淺色文字（--ink）幾乎看不見，故同主城樣式 */
+#creation button{background:var(--btn);border:1px solid #4a5f52;border-radius:8px;padding:8px 10px;margin:3px;min-height:40px}
+#creation button:hover{background:var(--btn-hover);border-color:var(--gold-dim)}
 #town section{padding:6px 2px}
 #town section h3{color:var(--gold);font-size:17px;margin:8px 0}
 #town section div{padding:2px 0}
