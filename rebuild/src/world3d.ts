@@ -62,12 +62,14 @@ export class World3D{
   const buildings:[string,number,number][]=[['inn',150,190],['smith',650,190],['guild',150,500],['dungeon',650,500],['shop',400,118]];
   for(const [id,x,y] of buildings){
    const bx=wx(x)*2.3,bz=wz(y)*2.3;
-   const base=new T.Mesh(new T.BoxGeometry(11,5,7.5),new T.MeshStandardMaterial({color:0xe8dcc0,roughness:.9}));
-   base.position.set(bx,2.5,bz);base.castShadow=base.receiveShadow=true;g.add(base);
-   const roof=new T.Mesh(new T.ConeGeometry(7.6,3.8,4),new T.MeshStandardMaterial({color:0x5a7a96,flatShading:true,roughness:.85}));
-   roof.position.set(bx,6.9,bz);roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
-   const face=this.sprite('assets/town/buildings/'+id+'.png',bx,bz+4.9,17,12.5,.5);
-   g.add(face);
+   // GPT 四面立面（正/右/背/左）貼 BoxGeometry 六面：+x右 -x左 +y頂 -y底 +z正 -z背
+   const face=(side:string)=>new T.MeshStandardMaterial({map:this.tex('assets/town/buildings/'+id+'-'+side+'.png'),transparent:true,alphaTest:.45,roughness:.9,side:T.DoubleSide});
+   const roofMat=new T.MeshStandardMaterial({color:0x5a7a96,roughness:.9,transparent:true,opacity:0,depthWrite:false});
+   const box=new T.Mesh(new T.BoxGeometry(12,9,9),
+    [face('right'),face('left'),roofMat,roofMat,face('front'),face('back')]);
+   box.position.set(bx,4.5,bz);box.castShadow=box.receiveShadow=true;
+   if(y>300)box.rotation.y=Math.PI; // 南側建築正門朝廣場（北）
+   g.add(box);
   }
   // 噴泉（立體）
   const pool=new T.Mesh(new T.CylinderGeometry(2.7,3,1,28),new T.MeshStandardMaterial({color:0x9a8f78,roughness:.9}));

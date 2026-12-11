@@ -25,5 +25,12 @@ test('3D town integrated + forest dungeon + crowd50',async({page})=>{
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(700);
  await page.screenshot({path:SHOTS+'forest3d-dungeon.png'});
  await page.keyboard.up('ArrowRight');
+ await page.goto('http://127.0.0.1:4173/town3d.html');
+ await page.waitForTimeout(4000);
+ await page.screenshot({path:SHOTS+'buildings-front.png'});
+ await page.mouse.move(80,420);await page.mouse.down({button:'right'});
+ await page.mouse.move(380,420,{steps:20});await page.mouse.up({button:'right'});
+ await page.waitForTimeout(900);
+ await page.screenshot({path:SHOTS+'buildings-rotated.png'});
  expect(errors).toEqual([]);
 });

@@ -25,12 +25,12 @@ grass.rotation.x=-Math.PI/2;grass.position.y=-.05;grass.receiveShadow=true;scene
 // 建築：低模底座＋手繪立面 billboard（永遠面向相機的立面＋真陰影）
 const buildings=[['inn',-24,-16],['smith',24,-16],['guild',-24,18],['dungeon',24,18],['shop',0,-26]];
 for(const [id,x,z] of buildings){
- const base=new THREE.Mesh(new THREE.BoxGeometry(13,5,9),new THREE.MeshStandardMaterial({color:0xe8dcc0}));
- base.position.set(x,2.5,z);base.castShadow=base.receiveShadow=true;scene.add(base);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(9.5,4.5,4),new THREE.MeshStandardMaterial({color:0x5a7a96,flatShading:true}));
- roof.position.set(x,7.2,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);
- const face=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.load('assets/town/buildings/'+id+'.png'),transparent:true}));
- face.scale.set(17,12.5,1);face.position.set(x,6,z+(z<0?4.8:-4.8));scene.add(face);
+ const face=side=>new THREE.MeshStandardMaterial({map:tex.load('assets/town/buildings/'+id+'-'+side+'.png'),transparent:true,alphaTest:.45,roughness:.9,side:THREE.DoubleSide});
+ const roofMat=new THREE.MeshStandardMaterial({color:0x5a7a96,roughness:.9,transparent:true,opacity:0,depthWrite:false});
+ const box=new THREE.Mesh(new THREE.BoxGeometry(12,9,9),[face('right'),face('left'),roofMat,roofMat,face('front'),face('back')]);
+ box.position.set(x,4.5,z);box.castShadow=box.receiveShadow=true;
+ if(z>0)box.rotation.y=Math.PI;
+ scene.add(box);
 }
 // 噴泉
 const pool=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.8,1,28),new THREE.MeshStandardMaterial({color:0x9a8f78}));
