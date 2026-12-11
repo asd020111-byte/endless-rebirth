@@ -189,7 +189,10 @@ describe('elf easter egg', () => {
     const saved: Battle = {...freshBattle(), time: 500, kills: 5, loot: {opened: 0, offers: [], banished: [], rerolls: 2, owned: {}}, elf: {planned: true, spawnAt: 300, state: 'done' as const, countdown: 30}};
     const b: Battle = {...freshBattle(), time: 30, spawn: 10, dungeonId: 'forest', region: 0, difficulty: 'normal', affix: null, kingdom: {minisSpawned: 10, minisKilled: 10, bigSpawned: true}, kingdomReturn: {time: 500, battle: saved}, elf: {planned: true, spawnAt: 300, state: 'done' as const, countdown: 30}, enemies: [{x: 400, y: 100, hp: 0, maxHp: 525, boss: true, kingdomBoss: true, phase: 2, cd: 0}]};
     const goldBefore = p.gold;
-    const n = step(p, b, 0.05, {x: 0, y: 0}, false);
+    // 王國獎勵用 Math.random 選套裝件（0–3），抽到與 BOSS 掉落相同的「森王之心」時
+    // setPieces 只計不同名稱，會少 20G 而偶發失敗；此測固定為 0.1（索引 0「翠木長劍」）。
+    const rnd = Math.random; Math.random = () => 0.1;
+    let n; try { n = step(p, b, 0.05, {x: 0, y: 0}, false); } finally { Math.random = rnd; }
     expect(n.events).toContain('kingdomReturn');
     expect(n.battle.kingdom).toBeUndefined();
     expect(n.battle.time).toBe(500);

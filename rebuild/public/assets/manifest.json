@@ -4708,5 +4708,8 @@
     "boss/e": "assets/monsters/boss/e.png",
     "boss/se": "assets/monsters/boss/se.png"
   },
-  "effects": {}
+  "effects": {
+    "town-ground": "assets/town/ground.png",
+    "town-map": "assets/town/map.png"
+  }
 }
