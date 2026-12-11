@@ -20,11 +20,11 @@ export function monsterKey(e: Enemy): string | null {
 // 顯示倍率：怪物圖 160x160、圖內身高約 110-150px；玩家正式圖高約 54px（世界座標），
 // 小怪約 40-45px 高、精英約 50px、BOSS 約 95px，避免蝙蝠比角色大一倍的畸形比例。
 export function monsterScale(e: Enemy): number {
-  // 四階大小（玩家高約 54px）：普通 .8 倍、精英 1.2 倍、小王 1.5 倍、大王 2 倍。
-  if (e.bigBoss || e.kingdomBoss) return 0.9;
-  if (e.boss) return 0.68;
-  if (e.elite) return 0.55;
-  return 0.36;
+  // 四階大小（玩家高約 70px）：普通 .8 倍、精英 1.2 倍、小王 1.5 倍、大王 2 倍。
+  if (e.bigBoss || e.kingdomBoss) return 1.17;
+  if (e.boss) return 0.88;
+  if (e.elite) return 0.72;
+  return 0.47;
 }
 export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
   if (e.bigBoss || e.kingdomBoss) return 'big';

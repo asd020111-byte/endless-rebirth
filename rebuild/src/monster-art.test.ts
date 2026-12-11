@@ -25,10 +25,10 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.36);
-    expect(monsterScale(foe({elite: true}))).toBe(0.55);
-    expect(monsterScale(foe({boss: true}))).toBe(0.68);
-    expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(0.9);
+    expect(monsterScale(foe({}))).toBe(0.47);
+    expect(monsterScale(foe({elite: true}))).toBe(0.72);
+    expect(monsterScale(foe({boss: true}))).toBe(0.88);
+    expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(1.17);
   });
 });
 

@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
+ private shadow?:Phaser.GameObjects.Ellipse;private smooth={tilt:0,phase:0,clock:0};private walkDist=0;private ghosts:Phaser.GameObjects.Image[]=[];private lastFrameKey='';private ghostT=1;private prevDraw:{path:string;x:number;y:number;sc:number;sy:number;rot:number;depth:number}[]=[];
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -97,8 +97,13 @@ export class ArtRenderer{
      ??cands.find(c=>c.direction==='s'&&loaded(c))
      ??cands.find(c=>loaded(c))??null;
   }
-  this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='walk'||action==='run'?11:action==='attack'?9:action==='idle'?6:8;const parts={...frameAt(clip,time,fps)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
- if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,22,7,0x000000,0.3);
+  this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='attack'?9:action==='idle'?6:8;
+  // 走路幀依實際移動距離推進（每 15px 一幀），與速度同步不滑步/不飄移
+  const distNow=Math.hypot(dx,dy);if(action==='walk'||action==='run')this.walkDist+=distNow;
+  const parts=(action==='walk'||action==='run')
+   ?{...clip.frames[Math.floor(this.walkDist/15)%clip.frames.length]}
+   :{...frameAt(clip,time,fps)};for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g&&this.scene.textures.exists(g.frames[Math.floor(time*8)%g.frames.length].path))parts[g.layer]=g.frames[Math.floor(time*8)%g.frames.length];}const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[Math.floor(time*8)%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
+ if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,32,10,0x1a2416,0.42);
  this.shadow.setPosition(x,y+2).setDepth(y*0.01-0.02).setVisible(true);
  // 滑順動畫補間：走路相位依實際位移推進（不滑步）、身體起伏/擠壓、速度傾斜
  // 平滑趨近、待機呼吸、攻擊 anticipation/follow-through 曲線。幀圖之間靠
@@ -126,12 +131,12 @@ export class ArtRenderer{
  for(const gh of this.ghosts)if(gh.visible){gh.setAlpha(ghostAlpha);if(ghostAlpha<=.01)gh.setVisible(false);}
  this.prevDraw=[];
  frames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
-  const sc=(f.scale??1)*atkScale;
+  const sc=(f.scale??1)*atkScale*1.3; // 角色實際只佔畫布約半高，放大至與 NPC/怪物一致的可讀比例
   // 頭髮/衣物微動：上層圖層加相位差的輕微擺動，與身體起伏錯開。
   const sway=0;
   const px=x+f.x+atkX,py=y+f.y+bobY;
   s.setTexture(f.path).setOrigin(.5,1).setScale(sc,sc*squash)
-   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setVisible(true);
+   .setPosition(px,py).setRotation(f.angle+this.smooth.tilt+sway).setDepth(y*0.01+ i*.01).setAlpha(1).setTint(0xf5e6d4).setVisible(true);
   this.prevDraw.push({path:f.path,x:px,y:py,sc,sy:sc*squash,rot:f.angle+this.smooth.tilt+sway,depth:y*0.01+i*.01});
   if(i===0){const src=this.scene.textures.get(f.path).getSourceImage() as {height?:number};const ha=headAnchorFromBottom(py,sc,squash,src.height??288);this.head={x:px,y:py+ha.dy,headW:ha.headW,direction:clip.direction};}});return true;}
 }

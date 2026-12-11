@@ -23,7 +23,8 @@ describe('town map art',()=>{
   // 房子外圍 20px 處可站，且在 35px 互動距離內。
   expect(blockedAt(65,90)).toBe(false);
   expect(Math.hypot(65-65,90-65)).toBeLessThanOrEqual(35);
-  expect(blockedAt(160,120)).toBe(false);
+  expect(blockedAt(160,120)).toBe(true); // 中央噴泉不可走入
+  expect(blockedAt(160,140)).toBe(false); // 噴泉南側廣場可站
   expect(blockedAt(160,60)).toBe(false);
  });
  it('blocked rects stay inside the 320x220 map',()=>{
@@ -57,7 +58,8 @@ describe('town map art',()=>{
   expect(mapToWorld(160,110)).toEqual({x:400,y:300});
  });
  it('blockedAtWorld matches blockedAt',()=>{
-  expect(blockedAtWorld(400,300)).toBe(false);
+  expect(blockedAtWorld(400,300)).toBe(true); // 噴泉
+  expect(blockedAtWorld(400,390)).toBe(false);
   expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
   expect(blockedAtWorld(162,215)).toBe(false); // 房子南側門口可站
   expect(blockedAtWorld(20,300)).toBe(true); // 河

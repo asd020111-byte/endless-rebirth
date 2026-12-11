@@ -11,7 +11,7 @@ export const townBlocked=[
  {x0:239,y0:155,x1:271,y1:187},
  {x0:144,y0:15,x1:176,y1:47},
 ];
-export function blockedAt(x:number,y:number):boolean{return townBlocked.some(b=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1);}
+export function blockedAt(x:number,y:number):boolean{const fountain=Math.hypot((x-160)/22,(y-114)/15)<=1;return fountain||townBlocked.some(b=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1);}
 // R1：主城世界座標（Phaser 世界，800×600，與主城地面圖顯示尺寸一致）。
 // 小地圖（320×220）是世界的縮圖，x 比例 2.5、y 比例 600/220。
 export const TOWN_WORLD={w:800,h:600};

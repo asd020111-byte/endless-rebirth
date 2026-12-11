@@ -25,7 +25,7 @@ import {assistOf,withAssist} from './assist';
 import {lootNames,items as lootItems} from './loot';
 import {jobPriority} from './strategy';
 import {audio} from './audio';
-import {displaySettings,saveDisplaySettings} from './display-settings';
+import {displaySettings,saveDisplaySettings,applyFontSize} from './display-settings';
 import {rarityOf,SLOT_ICONS,SLOT_NAMES} from './rarity';
 import {drawAppearanceOverlay} from './appearance-overlay';
 import {cardName,cardSource,cardEffectText,cardTierOf,cardTierNames,cardTierQuality,cardBonus,totalCards,statNames} from './cards';
@@ -665,6 +665,13 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    }
    panel.append(resRow);
    sliderRow('視窗縮放',d.windowScale/1.4,v=>saveDisplaySettings({windowScale:Math.max(.6,Math.min(1.4,v*1.4))}));
+   const fontRow=document.createElement('div');fontRow.className='assist-row';
+   const fontName=document.createElement('span');fontName.className='assist-name';fontName.textContent='字體大小';fontRow.append(fontName);
+   for(const [key,label] of [['s','小'],['m','中'],['l','大']] as const){
+    const b=document.createElement('button');b.type='button';b.textContent=(d.fontSize===key?'✓ ':'')+label;
+    b.onclick=()=>{saveDisplaySettings({fontSize:key});applyFontSize();openSettings();};fontRow.append(b);
+   }
+   panel.append(fontRow);
   }else if(settingsTab==='遊戲'){
    const d=displaySettings();
    checkRow('傷害數字',d.damageNumbers,v=>saveDisplaySettings({damageNumbers:v}));
@@ -672,6 +679,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    checkRow('精簡掉落（隱藏掉落名稱）',d.simpleDrops,v=>saveDisplaySettings({simpleDrops:v}));
    checkRow('隱藏警示圈',d.hideWarn,v=>saveDisplaySettings({hideWarn:v}));
    button(panel,'輔助設定（自動選技／移動／販售）',()=>openSection('輔助設定'));
+   button(panel,'存檔管理（匯出／匯入／備份）',()=>document.body.classList.toggle('show-save'));
   }else if(settingsTab==='語言'){
    const d=displaySettings();
    button(panel,(d.lang==='zh'?'✓ ':'')+'繁體中文',()=>{saveDisplaySettings({lang:'zh'});townUI(root,p,apply,start);});
@@ -684,7 +692,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     '移動：點擊地面走過去、按住往該方向移動、虛擬搖桿、方向鍵／WASD。',
     '互動：走近 NPC，點畫面中央互動按鈕（例如「和商人交談」）。',
     '戰鬥暫停：點右上齒輪選單「暫停/續玩」，或切換分頁自動暫停。',
-    '存檔：匯出／匯入／復原按鈕在畫面左上。',
+    '存檔：設定→遊戲→存檔管理。',
    ];
    for(const line of lines){const row=document.createElement('p');row.textContent=line;panel.append(row);}
    button(panel,'重置視角',()=>window.dispatchEvent(new Event('er-reset-view')));

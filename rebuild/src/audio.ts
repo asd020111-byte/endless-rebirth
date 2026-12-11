@@ -13,7 +13,12 @@ export class AudioEngine{
  unlock(){ // 手機自動播放限制：第一次使用者互動後才建立/恢復 AudioContext
   try{
    this.ctx??=new AudioContext();
-   if(!this.masterGain){this.masterGain=this.ctx.createGain();this.masterGain.connect(this.ctx.destination);}
+   if(!this.masterGain){this.masterGain=this.ctx.createGain();
+     // 限幅器：合成音疊加不爆音，手機喇叭不破音
+     const comp=this.ctx.createDynamicsCompressor();
+     comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=12;
+     comp.attack.value=.004;comp.release.value=.18;
+     this.masterGain.connect(comp);comp.connect(this.ctx.destination);}
    if(!this.sfxGain){this.sfxGain=this.ctx.createGain();this.sfxGain.connect(this.masterGain);}
    if(!this.musicGain){this.musicGain=this.ctx.createGain();this.musicGain.connect(this.masterGain);}
    if(!this.ambientGain){this.ambientGain=this.ctx.createGain();this.ambientGain.connect(this.masterGain);}
@@ -28,10 +33,10 @@ export class AudioEngine{
   }catch{}
  }
  private applyVolumes(){const m=this.settings.muted?0:this.settings.master;
-  if(this.masterGain)this.masterGain.gain.value=m;
+  if(this.masterGain)this.masterGain.gain.value=m*.8;
   if(this.sfxGain)this.sfxGain.gain.value=this.settings.sfx*.34;
-  if(this.musicGain)this.musicGain.gain.value=this.settings.music*.5;
-  if(this.ambientGain)this.ambientGain.gain.value=this.settings.ambient*.5;
+  if(this.musicGain)this.musicGain.gain.value=this.settings.music*.34;
+  if(this.ambientGain)this.ambientGain.gain.value=this.settings.ambient*.3;
   if(this.uiGain)this.uiGain.gain.value=this.settings.ui*.34;}
  save(){try{localStorage.setItem('er-audio',JSON.stringify(this.settings));}catch{}this.applyVolumes();}
  setMuted(m:boolean){this.settings.muted=m;this.save();}
@@ -93,8 +98,8 @@ export class AudioEngine{
    f.connect(g);g.connect(this.ambientGain??this.musicGain);
    // 簡易空間感：回授延遲
    const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
-   const fb=this.ctx.createGain();fb.gain.value=.28;
-   const wet=this.ctx.createGain();wet.gain.value=.35;
+   const fb=this.ctx.createGain();fb.gain.value=.16;
+   const wet=this.ctx.createGain();wet.gain.value=.18;
    g.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(this.musicGain);
    for(const det of[-4,4]){const o=this.ctx.createOscillator();o.type='triangle';
     o.frequency.value=freq;o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.05);}
@@ -114,8 +119,8 @@ export class AudioEngine{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
    const t=this.ctx.currentTime+.05;const stepMs=mode==='town'?600:460;
    if(this.step%8===0){const chord=chords[(this.step/8)%chords.length];
-    for(const f of chord)pad(f,t,stepMs*8/1000+.6,.11);
-    pad(chord[0]/2,t,stepMs*8/1000+.6,.13);}
+    for(const f of chord)pad(f,t,stepMs*8/1000+.6,.07);
+    pad(chord[0]/2,t,stepMs*8/1000+.6,.08);}
    const freq=melody[this.step%melody.length];
    if(freq&&this.step%2===0)pluck(freq,t,mode==='town'?.16:.13);
    if(mode==='battle'&&this.step%2===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.1);
