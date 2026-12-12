@@ -4,9 +4,9 @@ import manifestJson from '../public/assets/manifest.json';
 // 讀取真正提交的 manifest（非內嵌快照），守住正式美術。
 const manifest=manifestJson as unknown as Manifest;
 describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
- it('has idle/walk 32 clips; old haired attack deregistered to avoid interleave',()=>{
+ it('has idle/walk 32 clips + bald male s attack; old haired attack never registered',()=>{
   const r=validate(manifest);
-  expect(r.clips).toBe(32);expect(r.missing).toBe(96);
+  expect(r.clips).toBe(33);expect(r.missing).toBe(95);
   const idle=manifest.clips.filter((c)=>c.action==='idle');
   const walk=manifest.clips.filter((c)=>c.action==='walk');
   expect(idle).toHaveLength(16);expect(walk).toHaveLength(16);
@@ -15,7 +15,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
   expect(walk.filter((c)=>c.body==='male').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   expect(walk.filter((c)=>c.body==='female').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   const attack=manifest.clips.filter((c)=>c.action==='attack');
-  expect(attack).toHaveLength(0); // 舊有髮 attack 退註冊，光頭 attack 到貨再註冊
+  expect(attack).toHaveLength(1);expect(attack[0].body).toBe('male');expect(attack[0].direction).toBe('s'); // 光頭正面 attack v2，其餘方向最近替代；舊有髮永不註冊
   for(const c of manifest.clips){
    expect(['male','female']).toContain(c.body);
    expect(c.frames).toHaveLength(c.action==='idle'?4:c.action==='attack'?6:8);
@@ -23,7 +23,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
     // GPT attack 是整身單層（body 含服裝），不假裝三層分層；idle/walk 維持三層。
     expect(Object.keys(f).sort()).toEqual(['body']); // walk/idle 全光頭素體單層，禁止舊有髮三層穿插
     for(const v of Object.values(f))
-     expect(v?.path).toMatch(/^assets\/characters\/(gpt\/(male|female)\/[a-z]+\/(idle|walk|attack)\/(body|outfitTop|outfitBottom)\/\d\d|bald(-walk)?\/(male|female)\/[a-z]+(\/\d\d)?)\.png$/);
+     expect(v?.path).toMatch(/^assets\/characters\/(gpt\/(male|female)\/[a-z]+\/(idle|walk|attack)\/(body|outfitTop|outfitBottom)\/\d\d|bald(-walk|-attack)?\/(male|female)\/[a-z]+(\/\d\d)?)\.png$/);
    }
   }
  });

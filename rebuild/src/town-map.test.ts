@@ -34,7 +34,7 @@ describe('town map art',()=>{
   }
  });
  it('manifest validates and lists town + dungeon ground effects',()=>{
-  expect(validate(manifest).clips).toBe(32);
+  expect(validate(manifest).clips).toBe(33);
   expect(manifest.effects).toEqual({
    'town-ground':'assets/town/ground.jpg',
    'town-map':'assets/town/map.jpg',

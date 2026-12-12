@@ -11,8 +11,8 @@ export type Manifest={schema:1;rigs?:Partial<Record<Clip['body'],Rig>>;gear?:Gea
 export function direction(x:number,y:number,previous:Direction='s'):Direction{if(!x&&!y)return previous;return directions[(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8];}
 // 選正式美術 clip：先精確比對動作；該動作尚無正式 clip 時不退回程式 Q 版，
 // 移動中改用同方向 walk、靜止改用同方向 idle（之後該動作 clip 匯入後精確比對自動優先）。
-// Attack：光頭素體 attack 幀未到貨前，manifest 不註冊舊有髮 attack clip
-// （避免新舊版穿插），攻擊時以光頭 walk/idle＋揮砍弧光特效呈現。
+// Attack：男角光頭正面 attack 已註冊（GPT v2 校正整合），其他方向以最近方向替代；
+// 舊有髮 attack 永不註冊（避免新舊版穿插）。
 // 唯 death 例外：躺倒姿態沒有 walk／idle 可替代，維持回傳 null 由呼叫端畫 Q 版倒地。
 const NEAREST_ATTACK:Partial<Record<Direction,Direction>>={se:'e',sw:'w',ne:'e',nw:'w',n:'s'};
 export function selectClip(m:Manifest|null,body:Clip['body'],dir:Direction,action:Action,moving:boolean):Clip|null{
@@ -20,7 +20,7 @@ export function selectClip(m:Manifest|null,body:Clip['body'],dir:Direction,actio
  const exact=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action===action);
  if(exact)return exact;
  if(action==='death')return null;
- if(action==='attack'){const near=NEAREST_ATTACK[dir];const clip=near&&m.clips.find(c=>c.body===body&&c.direction===near&&c.action==='attack');if(clip)return clip;}
+ if(action==='attack'){const near=NEAREST_ATTACK[dir];const clip=(near&&m.clips.find(c=>c.body===body&&c.direction===near&&c.action==='attack'))??m.clips.filter(c=>c.body===body&&c.action==='attack').sort((a,b)=>{const d=(x:Direction)=>{const v=Math.abs(directions.indexOf(x)-directions.indexOf(dir));return Math.min(v,8-v);};return d(a.direction)-d(b.direction);})[0];if(clip)return clip;}
  if(moving){const walk=m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='walk');if(walk)return walk;}
  return m.clips.find(c=>c.body===body&&c.direction===dir&&c.action==='idle')??null;
 }
