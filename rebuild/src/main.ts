@@ -512,7 +512,7 @@ class Arena extends Phaser.Scene {
   for(const d of m.died)pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
-  const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);if(this.monsterArt.drawOne(e,i,now,flash,delta/1000)){drawMonsterShadow(this.groundG(e.y),e);drawMonsterOverlays(this.monsterOverlay,e,now);}else drawMonster(g,e,now,flash);}
+  this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000);if(rp){drawMonsterShadow(this.groundG(rp.y),e,rp);drawMonsterOverlays(this.monsterOverlay,e,now,rp);}else drawMonster(g,e,now,flash);}
   this.monsterArt.endFrame(b.enemies.length);
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
@@ -643,7 +643,7 @@ class Arena extends Phaser.Scene {
   // 相機平滑跟隨（lerp），避免每幀硬切造成卡頓感；主城放大 1.15 倍滿版。
   const targetPos=r?b.player:this.townPos;
   const v=cameraView(cam.width,cam.height,targetPos.x,targetPos.y);
-  const desired=r?{x:v.x,y:v.y}:{x:this.townPos.x,y:this.townPos.y};
+  const desired=r?(this.renderPos?{x:this.renderPos.x,y:this.renderPos.y}:{x:v.x,y:v.y}):{x:this.townPos.x,y:this.townPos.y};
   const lerp=1-Math.exp(-frameDelta/1000*9);
   this.camPos.x+=(desired.x-this.camPos.x)*lerp;this.camPos.y+=(desired.y-this.camPos.y)*lerp;
   if(Math.hypot(desired.x-this.camPos.x,desired.y-this.camPos.y)>520)this.camPos={...desired};

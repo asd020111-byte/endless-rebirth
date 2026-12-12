@@ -5,7 +5,7 @@ import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Directi
 import hairAnchor from './hair-anchor.json';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};private hairOff={x:0,y:0};
+ private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};private pendDir:Direction|null=null;private pendN=0;private baked=new Map<string,string>();
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -44,7 +44,7 @@ export class ArtRenderer{
   // 副本圖不等 manifest，先排入佇列（路徑固定），與 manifest 抓取平行。
   const earlyDungeon=dungeonId?this.dungeonGround(dungeonId,()=>{},true):null;
   try{const res=await fetch(import.meta.env.BASE_URL+'assets/manifest.json');if(!res.ok)throw Error('manifest unavailable');const m=await res.json() as Manifest;validate(m);this.manifest=m;this.manifestReady=true;
-   const essential:string[]=[...this.clipPaths(body,['s'])];
+   const essential:string[]=[...this.clipPaths(body,['s']),...Object.values(m.hair??{})]; // 髮型全列必要素材（約80KB），進遊戲就有頭髮不先光頭
    if(dungeonId){
     if(!earlyDungeon)essential.push(this.dungeonPath(dungeonId));
     for(const [k,p] of Object.entries(m.monsters??{}))if(k.endsWith('/s'))essential.push(p);
@@ -53,7 +53,7 @@ export class ArtRenderer{
    await this.queue(essential,true);
    this.checkEssential();
    // 背景續載：其餘方向、怪物、主城圖（副本圖維持 lazy，進副本才載）。
-   const background=[...this.clipPaths(body),...Object.values(m.hair??{}),
+   const background=[...Object.values(m.hair??{}),...this.clipPaths(body), // 髮型優先載入，避免進副本先光頭再長髮
     ...Object.values(m.monsters??{}),
     ...Object.entries(m.effects??{}).filter(([k])=>!k.startsWith('dungeon-')&&k!=='town-map').map(([,p])=>p)]
     .filter(p=>/^assets\/[a-zA-Z0-9_/-]+\.(png|jpg)$/.test(p));
@@ -88,8 +88,13 @@ export class ArtRenderer{
   this.last={x,y};
   // 朝向平滑：移動向量指數平滑後才判定八方向，避免斜向邊界逐幀抖動換圖層。
   const rawDist=Math.hypot(dx,dy);
-  if(rawDist>.4){const k=Math.min(1,rawDist/3);this.faceVec.x+=(dx/rawDist-this.faceVec.x)*k;this.faceVec.y+=(dy/rawDist-this.faceVec.y)*k;}
-  this.facing=fixedFacing??direction(this.faceVec.x,this.faceVec.y,this.facing);
+  if(rawDist>.4){const k=1-Math.exp(-dt*18);this.faceVec.x+=(dx/rawDist-this.faceVec.x)*k;this.faceVec.y+=(dy/rawDist-this.faceVec.y)*k;}
+  if(fixedFacing){this.facing=fixedFacing;this.pendDir=null;this.pendN=0;}
+  else{const want=direction(this.faceVec.x,this.faceVec.y,this.facing);
+   // 方向遲滯：新方向連續 3 幀成立才換，避免斜向邊界逐幀跳格、頭髮跟著亂飄。
+   if(want===this.facing){this.pendDir=null;this.pendN=0;}
+   else if(want===this.pendDir){if(++this.pendN>=3){this.facing=want;this.pendDir=null;this.pendN=0;}}
+   else{this.pendDir=want;this.pendN=1;}}
   const moving=rawDist>.1;const want=override??(moving?'walk':'idle');
   // 穩定顯示（畸形閃爍修復）：選到的 clip 貼圖還沒載好時，改用同性別已載好的
   // 正式 clip（同動作其他方向→南向 idle/walk→任一已載 clip），不要逐幀在正式圖
@@ -106,11 +111,11 @@ export class ArtRenderer{
   this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='attack'?9:action==='idle'?6:8;
   // 走路幀依實際移動距離推進（每 15px 一幀），與速度同步不滑步/不飄移
   const distNow=Math.hypot(dx,dy);if(action==='walk'||action==='run')this.walkDist+=distNow;
-  // 步距 24px/幀：主城 210px/s 約 8.8fps、副本約 7.3fps，與腳步距離同步不滑步
+  // 步距 14px/幀：一循環 112px 約 3 倍身高，主城 210px/s 約 15fps（1.9 循環/秒）接近真人步頻，不滑步
   // （舊 15px/幀達 14fps，腿速過快像飄移）。裝備層/骨架姿勢共用同一幀序號，
   // 不再各自用 time*8 造成身體與衣服/武器錯幀重疊。
   const frameIdx=(action==='walk'||action==='run')
-   ?Math.floor(this.walkDist/24)%clip.frames.length
+   ?Math.floor(this.walkDist/14)%clip.frames.length
    :Math.floor(Math.max(0,time)*fps)%clip.frames.length;
   const parts={...clip.frames[frameIdx]};
   for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}
@@ -125,21 +130,45 @@ export class ArtRenderer{
  if(action==='attack'){const t=Math.min(1,time/.75);const curve=Math.sin(t*Math.PI);
   const fv={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0],ne:[.7,-.7],nw:[-.7,-.7],se:[.7,.7],sw:[-.7,.7]}[this.facing]??[0,1];
   atkX=curve*9*fv[0];atkY=curve*9*fv[1];lean=curve*.14*(fv[0]!==0?Math.sign(fv[0]):.6);}
- // 正式髮型圖層（GPT）：與身體同畫布同錨點疊加，依方向取圖；未到貨款式不疊。
+ // 髮型與身體逐幀烘焙合成單一貼圖（2026-12-12 根治亂飄）：舊版髮型獨立
+ // sprite＋錨點平滑滯後，走路/轉向時頭髮與頭分離。合成後同一個 sprite，
+ // 物理上不可能分離；快取 key=圖層路徑+偏移+髮色，每幀只烘一次。
  const hairPath=this.manifest?.hair?.[body+'/'+hairIndex+'/'+clip.direction];
  if(hairPath&&!this.scene.textures.exists(hairPath))void this.queue([hairPath]);
- const anchorRaw=(hairAnchor as unknown as Record<string,[number,number][]>)[body+'/'+clip.direction+'/'+action]?.[frameIdx]??[0,0];
- const hk=1-Math.exp(-dt*24);this.hairOff.x+=(anchorRaw[0]-this.hairOff.x)*hk;this.hairOff.y+=(anchorRaw[1]-this.hairOff.y)*hk;const anchor=[this.hairOff.x,this.hairOff.y]; // 錨點平滑，幀間不跳
- const allFrames=hairPath&&this.scene.textures.exists(hairPath)
+ const anchor=(hairAnchor as unknown as Record<string,[number,number][]>)[body+'/'+clip.direction+'/'+action]?.[frameIdx]??[0,0];
+ const layers=hairPath&&this.scene.textures.exists(hairPath)
   ?[...frames,{path:hairPath,x:anchor[0],y:33+anchor[1],depth:9,angle:0,scale:.4,tint:hairTint}]:frames;
- allFrames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
-  const sc=(f.scale??1)*0.66; // 比例標準：角色高=1單位=主城世界36px（內容136px*0.4*0.66），與門1.3/屋簷2.2單位一致
-  // 腳底錨點：origin 對齊校正基線（192x288 畫布腳底 y=227），sprite 位置即
-  // 世界腳底座標、與影子同點。舊版 origin=(.5,1)+位置 y+33，腳底偏離影子
-  // 約15px，相機旋轉180度時偏移反向，角色與影子分離看起來浮空。
-  const px=x+atkX+((f as {x?:number}).x??0)*sc,py=y+atkY+(((f as {y?:number}).y??33)-33)*sc;
-  // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
-  // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
-  s.setTexture(f.path).setOrigin(.5,227/288).setScale(sc,sc).setFlipX(false)
-   .setPosition(px,py).setRotation(f.angle+this.upright+lean).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint((f as {tint?:number}).tint??0xffffff).setVisible(true);});return true;}
+ const texKey=this.bake(layers);
+ const s=this.sprites[0]??(this.sprites[0]=this.scene.add.image(0,0,texKey));
+ // 腳底錨點 origin 對齊校正基線 y=227，位置即世界腳底、與影子同點。
+ s.setTexture(texKey).setOrigin(.5,227/288).setScale(.264,.264).setFlipX(false)
+  .setPosition(x+atkX,y+atkY).setRotation(this.upright+lean).setDepth(y*0.01).setAlpha(1).clearTint().setVisible(true);
+ for(let i=1;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
+ return true;}
+
+ /** 把身體/裝備/髮型圖層合成一張 192x288 canvas 貼圖並快取。 */
+ private bake(layers:{path:string;x?:number;y?:number;angle?:number;scale?:number;tint?:number}[]):string{
+  const key='bake:'+layers.map(f=>[f.path,f.x??0,f.y??33,f.angle??0,f.scale??.4,f.tint??0xffffff].join(',')).join('|');
+  const hit=this.baked.get(key);if(hit&&this.scene.textures.exists(hit))return hit;
+  const tex=this.scene.textures.createCanvas(key,192,288);
+  if(!tex)return layers[0].path;
+  const ctx=tex.getContext();ctx.clearRect(0,0,192,288);
+  for(const f of layers){
+   const img=this.scene.textures.get(f.path).getSourceImage() as HTMLImageElement;
+   if(!img||!img.width)continue;
+   const ratio=(f.scale??.4)/.4;
+   ctx.save();ctx.translate(96+(f.x??0),227+((f.y??33)-33));ctx.rotate(f.angle??0);ctx.scale(ratio,ratio);
+   const tint=f.tint??0xffffff;
+   if(tint!==0xffffff){
+    // 髮色：multiply 上色後以原圖 alpha 裁回，與舊 setTint 等效。
+    const tmp=document.createElement('canvas');tmp.width=img.width;tmp.height=img.height;
+    const tc=tmp.getContext('2d')!;tc.drawImage(img,0,0);
+    tc.globalCompositeOperation='multiply';tc.fillStyle='#'+tint.toString(16).padStart(6,'0');tc.fillRect(0,0,tmp.width,tmp.height);
+    tc.globalCompositeOperation='destination-in';tc.drawImage(img,0,0);
+    ctx.drawImage(tmp,-img.width/2,-img.height*227/288);
+   }else ctx.drawImage(img,-img.width/2,-img.height*227/288);
+   ctx.restore();
+  }
+  tex.refresh();this.baked.set(key,key);return key;
+ }
 }

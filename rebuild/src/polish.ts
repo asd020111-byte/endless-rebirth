@@ -274,22 +274,22 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
 }
 
 /** 怪物影子（非小精靈怪）：程式剪影與正式美術共用。 */
-export function drawMonsterShadow(g: G, e: Enemy): void {
+export function drawMonsterShadow(g: G, e: Enemy, pos?: {x:number;y:number}): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   // 接觸影子貼地面（蝙蝠飛行時影子在正下方地面），夠大夠深才不顯浮空。
   g.fillStyle(0x000000, 0.38);
-  g.fillEllipse(e.x, e.y + 2, 34 * s, 10 * s);
+  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 34 * s, 10 * s);
   g.fillStyle(0x000000, 0.25);
-  g.fillEllipse(e.x, e.y + 2, 22 * s, 6 * s);
+  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 22 * s, 6 * s);
 }
 
 /** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */
-export function drawMonsterOverlays(g: G, e: Enemy, time: number): void {
+export function drawMonsterOverlays(g: G, e: Enemy, time: number, pos?: {x:number;y:number}): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
-  const x = e.x;
-  const y = e.y;
+  const x = pos?.x??e.x;
+  const y = pos?.y??e.y;
   if (e.elite) {
     g.lineStyle(2, 0xffd700, 0.9);
     g.strokeCircle(x, y, 24 * s);
