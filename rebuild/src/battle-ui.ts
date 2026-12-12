@@ -158,7 +158,7 @@ export class BattleUI{
     const icon=sk?import.meta.env.BASE_URL+'assets/icons/skills/'+sk.id+'.png':lt?import.meta.env.BASE_URL+'assets/icons/items/'+lt[0]+'.png':'';
     const [title,...rest]=label.split('\n');
     const kind=sk?'技能':lt?'道具':'操作';
-    button.className=label?'choice-card'+(sk?' is-skill':lt?' is-loot':' is-action'):'';
+    const qm=/【(一般|優良|稀有|史詩|傳說)/.exec(label);button.className=label?'choice-card'+(sk?' is-skill':lt?' is-loot':' is-action')+(qm?' q-'+({一般:'normal',優良:'fine',稀有:'rare',史詩:'epic',傳說:'legendary'} as Record<string,string>)[qm[1]]:''):'';
     button.innerHTML=(icon?'<img class="choice-icon" alt="" src="'+icon+'">':'')+'<span class="choice-kind"></span><span class="choice-title"></span><span class="choice-desc"></span>';
     button.querySelector('.choice-kind')!.textContent=kind;
     button.querySelector('.choice-title')!.textContent=title;

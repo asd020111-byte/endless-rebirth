@@ -13,7 +13,9 @@ import {smartMove,unstuck} from './strategy';
 import {assistOf,pickAutoSkill,pickAutoLoot} from './assist';
 import {type Profile,damage,reward,finish,gainRun} from './domain';
 import {derivedStats} from './stats';
-import {pending,attackPower,attackCooldown,skills,effectiveRank,buffRank} from './skills';
+import {pending,attackPower,attackCooldown,skills,effectiveRank,buffRank,branchStack} from './skills';
+import {rollQualityTreasure,treasureRate,qualityTier,expDecayFactor} from './quality';
+import {dungeons} from './town';
 import {freshLoot,open,pick,type ChestState} from './loot';
 import {choose,choices} from './skills';
 import {difficulties,monsterTypes,spawnTypeForDungeon,MINION_HP,type AffixId,type Difficulty} from './content';
@@ -87,7 +89,7 @@ export type BattleEvent=`cast:${string}`|`matk:${string}`|`combo:${number}`|'att
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
  if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
- if(pending(p)){if(assistOf(p).autoPick&&assistOf(p).autoSkill)return {profile:choose(p,pickAutoSkill(p,choices(p).map(s=>s.id))),battle:old};return {profile:p,battle:old};}
+ if(pending(p)){if(assistOf(p).autoPick&&assistOf(p).autoSkill){const offers=choices(p);const pickId=pickAutoSkill(p,offers.map(s=>s.id));const offer=offers.find(o=>o.id===pickId)??offers[0];return {profile:choose(p,offer.id,offer.branch,offer.quality),battle:old};}return {profile:p,battle:old};}
  if(old.loot?.offers.length){if(assistOf(p).autoPick&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const cores=talentCores(p);const tfx=talentFx(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
@@ -98,10 +100,10 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  for(const s of skills){if(s.kind!=='passive')continue;const rank=effectiveRank(p,s.id);if(!rank)continue;
   const st=b.buffs[s.id]??={active:0,cd:0};b.buffs[s.id]=st;
   if(st.active>0){st.active=Math.max(0,st.active-dt);
-   if(st.active<=0){st.cd=Math.max(0,(s.buffCd??14)-(s.buffDur??8));
+   if(st.active<=0){st.cd=Math.max(0,((s.buffCd??14)-(s.buffDur??8))*(1-Math.min(.6,.08*branchStack(p,s.id,'cd'))));
     if(s.id==='vitality'&&st.applied&&p.run){const applied=st.applied;st.applied=0;p={...p,run:{...p.run,maxHp:Math.max(1,p.run.maxHp-applied),hp:Math.min(p.run.hp,Math.max(1,p.run.maxHp-applied))}};}}}
   else if(st.cd>0)st.cd=Math.max(0,st.cd-dt);
-  else{st.active=s.buffDur??8;events.push(('cast:'+s.id) as BattleEvent);
+  else{st.active=(s.buffDur??8)+1.5*branchStack(p,s.id,'duration');events.push(('cast:'+s.id) as BattleEvent);
    if(s.id==='vitality'&&p.run){const bonus=15*rank;st.applied=bonus;p={...p,run:{...p.run,maxHp:p.run.maxHp+bonus,hp:Math.min(p.run.maxHp+bonus,p.run.hp+bonus)}};}}}
  Object.assign(dv,derivedStats(p,b));if((b.comboT??0)>0){b.comboT=Math.max(0,(b.comboT??0)-dt);if(b.comboT<=0)b.combo=0;}b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();b.chests??=[];
  const hits:HitFx[]=[];
@@ -214,13 +216,13 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  if(tfx.burn){e.burn=3;e.burnPower=Math.max(e.burnPower??0,tfx.burn);}
  if(cores.has('gale')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.stacks++;if(b.talent.stacks>=5){b.talent.stacks=0;for(const q of others.slice(0,3))hit(b,q,d*.8,'physical','player',dv.reactionBonus);}}
 if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
- b.cooldowns??={};for(const s of skills){const rank=effectiveRank(p,s.id);if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;
+ b.cooldowns??={};for(const s of skills){const rank=effectiveRank(p,s.id);if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=(s.range??100)+15*branchStack(p,s.id,'range');
   const inRange=b.enemies.filter(e=>e.hp>0&&distance(e,b.player)<range);
   const wantCast=s.target==='heal'?(!!p.run&&p.run.hp<p.run.maxHp*.85):inRange.length>0;
-  if(b.cooldowns[s.id]<=0&&wantCast){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=(cores.has('timewarp')&&Math.random()<.2)?0:s.cd*(1-dv.cooldownReduction);
-   if(s.target==='heal'&&p.run){const heal=Math.round((8+5*rank)*dv.skillDamage);p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+heal)}};b.healing=(b.healing??0)+heal;}
-   else{const targets=(s.target==='single'||s.target==='ranged')?inRange.sort((x,y)=>distance(x,b.player)-distance(y,b.player)).slice(0,1):inRange;
-    for(const e of targets){const d=Math.round(attackPower(p,b)*s.power*rank*dv.skillDamage);const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}}
+  if(b.cooldowns[s.id]<=0&&wantCast){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=(cores.has('timewarp')&&Math.random()<.2)?0:s.cd*(1-dv.cooldownReduction)*(1-Math.min(.6,.08*branchStack(p,s.id,'cd')));
+   if(s.target==='heal'&&p.run){const heal=Math.round((8+5*rank)*dv.skillDamage*(1+.15*branchStack(p,s.id,'heal')+.12*branchStack(p,s.id,'damage')));p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+heal)}};b.healing=(b.healing??0)+heal;}
+   else{const targets=(s.target==='single'||s.target==='ranged')?inRange.sort((x,y)=>distance(x,b.player)-distance(y,b.player)).slice(0,1+Math.floor(branchStack(p,s.id,'targets'))):inRange;
+    for(const e of targets){const d=Math.round(attackPower(p,b)*s.power*rank*dv.skillDamage*(1+.12*branchStack(p,s.id,'damage')));const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}}
  const beforeHeal=p.run!.hp;p=petCombat(p,b,dt);p=resonance(p,b,dt);const awakeBefore=b.cooldowns?.awake??0;p=awakeTick(p,b,dt,auto);b.healing=(b.healing??0)+Math.max(0,p.run!.hp-beforeHeal);if((b.cooldowns?.awake??0)>awakeBefore)events.push('cast');
  const regenRank=buffRank(p,b,'regen');if(p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+(2*regenRank+(tfx.regen??0))*dt)}};
  b.talent??={stacks:0,rage:0,sac:0,guardCd:0};
@@ -253,16 +255,16 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
 
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
   const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
-  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),e.bigBoss?BALANCE.boss.bigTier:e.boss?BALANCE.boss.miniTier:e.elite?BALANCE.boss.eliteTier:BALANCE.boss.normalTier);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
+  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const minTier=e.bigBoss?3:e.boss?2:e.elite?1:0;const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),qualityTier(rollQualityTreasure(treasureRate(p),Math.random,minTier)));p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
   // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
   if(Math.random()<BALANCE.chest.dropChance&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push(clampToArena({x:e.x,y:e.y}));
   // 怪物卡片掉落：種類與被擊殺怪物一致，精英/小王/大王機率較高（balance.cards）。
   if(Math.random()<cardDropChance(e)){(b.cardDrops??=[]).push(clampToArena({id:cardIdFor(e),x:e.x+10,y:e.y-6}));events.push('cardDrop');}
-  b.drops.push(clampToArena({x:e.x,y:e.y,xp:Math.round(BALANCE.kill.xp*diff.xpMul),gold:Math.round((BALANCE.kill.gold+dv.dropGold)*diff.dropMul*(affix==='rich'?BALANCE.affix.richGoldMul:1)*(e.elite?BALANCE.elite.goldMul:1))}));return false;});
+  const monsterLevel=(dungeons.find(d=>d.id===(b.dungeonId??p.run?.dungeon))?.level??1)+Math.floor(b.time/120)+(e.bigBoss?6:e.boss?4:e.elite?2:0);b.drops.push(clampToArena({x:e.x,y:e.y,xp:Math.max(1,Math.round(BALANCE.kill.xp*diff.xpMul*expDecayFactor(p.character.level,monsterLevel))),gold:Math.round((BALANCE.kill.gold+dv.dropGold)*diff.dropMul*(affix==='rich'?BALANCE.affix.richGoldMul:1)*(e.elite?BALANCE.elite.goldMul:1))}));return false;});
  b.enemies.push(...spawned);
  // 磁吸拾取：120px 內掉落飛向玩家（越近越快），邊界附近也不會撿不到。
  const magnetR=ARENA.magnetRadius+Math.min(160,(b.combo??0)*1.2);for(const d of b.drops){const dist=distance(d,b.player);if(dist<magnetR&&dist>1&&p.run?.phase==='active'){const pull=Math.min(dist,(300+(magnetR-dist)*4)*dt);d.x+=(b.player.x-d.x)/dist*pull;d.y+=(b.player.y-d.y)/dist*pull;}}
- b.drops=b.drops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius)return true;if(p.run?.phase!=='active')return true;p=reward(p,d.xp,d.gold+(b.loot?.owned.fortune??0),BALANCE.kill.skillXp);return false;});
+ b.drops=b.drops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius)return true;if(p.run?.phase!=='active')return true;p=reward(p,d.xp,d.gold+Math.round(b.loot?.owned.fortune??0),BALANCE.kill.skillXp);return false;});
  // 卡片磁吸拾取：進本局 carryCards，結算帶出存入收藏。
  if(b.cardDrops?.length){for(const d of b.cardDrops){const dist=distance(d,b.player);if(dist<ARENA.magnetRadius&&dist>1&&p.run?.phase==='active'){const pull=Math.min(dist,(260+(ARENA.magnetRadius-dist)*4)*dt);d.x+=(b.player.x-d.x)/dist*pull;d.y+=(b.player.y-d.y)/dist*pull;}}
   b.cardDrops=b.cardDrops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius||p.run?.phase!=='active')return true;const run=p.run!;p={...p,run:{...run,carryCards:{...(run.carryCards??{}),[d.id]:((run.carryCards??{})[d.id]??0)+1}}};events.push('cardPickup');return false;});}

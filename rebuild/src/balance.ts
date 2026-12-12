@@ -39,13 +39,13 @@ export interface Balance {
   monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
 }
 
-export const BALANCE_VERSION = 4;
+export const BALANCE_VERSION = 5;
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 5, gold: 2, skillXp: 2 },
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
   clear: { gold: 60, guildXp: 5 },
-  boss: { dropRate: 0.008, eliteDropRate: 0.05, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
+  boss: { dropRate: 0.004, eliteDropRate: 0.025, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
   elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 10, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
   supplies: { potionPrice: 5, rationPrice: 10, enchantBasePrice: 30 },
@@ -64,8 +64,8 @@ export const BALANCE: Balance = {
   },
   affix: { swiftSpeedMul: 1.5, richGoldMul: 2, timedGoldMul: 2, timedBigBossSec: 720, timedMiniAtSec: [150, 300, 450, 600], normalNoAffixChance: 0.5 },
   elite: { chance: 0.07, hpMul: 4, goldMul: 2 },
-  // 怪物卡片：普通怪 2%、精英 15%、小王 50%、大王必掉；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
-  cards: { normalChance: 0.02, eliteChance: 0.15, miniChance: 0.5, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
+  // 怪物卡片（v5 2026-12-12 掉率下修）：普通怪 0.8%、精英 7%、小王 30%、大王必掉保底；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
+  cards: { normalChance: 0.008, eliteChance: 0.07, miniChance: 0.3, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
   // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
   // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
   // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。

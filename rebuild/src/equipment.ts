@@ -3,6 +3,7 @@ import {talentFx} from './talent-web';
 import type {Layer} from './art';
 import {BALANCE} from './balance';
 import {cardBonus} from './cards';
+import {rollQuality,qualityTier} from './quality';
 // 階段 A：11 裝備欄。戒指類裝備的 slot 為 'ring'，穿戴時佔用 ring1／ring2。
 export const slots=['weapon','offhand','helmet','armor','gloves','boots','cape','belt','necklace','ring1','ring2'] as const;
 export type Slot=typeof slots[number];
@@ -17,7 +18,7 @@ const inv=(p:Profile)=>p.inventory??emptyInventory();
 function town(p:Profile){if(p.run)throw Error('Town only');}
 export function grant(p:Profile,item:Item):Profile{const i=inv(p);if(i.items.some(x=>x.id===item.id))throw Error('Duplicate item');if(i.items.length>=BACKPACK_CAPACITY)throw Error('Backpack full');const seq=i.nextSeq??i.items.length;return {...p,inventory:{...i,items:[...i.items,{...item,seq}],nextSeq:seq+1}};}
 const primaryAffix:Record<ItemSlot,keyof Stats>={weapon:'str',offhand:'vit',helmet:'vit',armor:'vit',gloves:'dex',boots:'agi',cape:'luk',belt:'vit',necklace:'int',ring:'luk',ring1:'luk',ring2:'luk'};
-export function makeItem(id:string,slot:ItemSlot,roll:number):Item{if(!id||!(itemSlots as readonly string[]).includes(slot)||!Number.isFinite(roll)||roll<0||roll>=1)throw Error('Invalid item');const q=Math.min(4,Math.floor(roll*5));return {id,slot,quality:qualities[q],affixes:{[primaryAffix[slot]]:q+1},upgrade:0,refine:0,enchant:{},asset:'equipment/'+slot+'/'+qualities[q]};}
+export function makeItem(id:string,slot:ItemSlot,roll:number):Item{if(!id||!(itemSlots as readonly string[]).includes(slot)||!Number.isFinite(roll)||roll<0||roll>=1)throw Error('Invalid item');const quality=rollQuality(()=>roll);const q=qualityTier(quality);return {id,slot,quality,affixes:{[primaryAffix[slot]]:[1,2,4,6,9][q]},upgrade:0,refine:0,enchant:{},asset:'equipment/'+slot+'/'+qualities[q]};}
 export function equip(p:Profile,id:string):Profile{town(p);const i=inv(p),item=i.items.find(x=>x.id===id);if(!item)throw Error('Unknown item');let target:Slot;if(item.slot==='ring'){if(!i.equipped.ring1)target='ring1';else if(!i.equipped.ring2)target='ring2';else throw Error('Ring slots full');}else target=item.slot as Slot;return {...p,inventory:{...i,equipped:{...i.equipped,[target]:id}}};}
 export function unequip(p:Profile,slot:Slot):Profile{town(p);const i=inv(p),equipped={...i.equipped};delete equipped[slot];return {...p,inventory:{...i,equipped}};}
 export function isLocked(p:Profile,id:string){return (inv(p).locked??[]).includes(id);}

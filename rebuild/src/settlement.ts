@@ -19,7 +19,7 @@ import {cardName,cardTierNames,cardTierOf,cardEffectText} from './cards';
 // 分開標示、不混入帶出清單；永久金幣／經驗是結算換算，也分開標示。
 // 怪物卡片：本局拾取進 run.carryCards，結算列出實際取得，結束回城 settle() 存入收藏。
 
-export const qualityNames:Record<Item['quality'],string>={normal:'普通',fine:'精良',rare:'稀有',epic:'史詩',legendary:'傳奇'};
+export const qualityNames:Record<Item['quality'],string>={normal:'一般',fine:'優良',rare:'稀有',epic:'史詩',legendary:'傳說'};
 export const slotNames:Record<Item['slot'],string>={weapon:'武器',offhand:'副手',helmet:'頭盔',armor:'胸甲',gloves:'手套',boots:'鞋子',cape:'披風',belt:'腰帶',necklace:'項鍊',ring:'戒指',ring1:'戒指',ring2:'戒指'};
 
 export type CarryEquipment={item:Item;name:string;source:string};

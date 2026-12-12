@@ -5,6 +5,7 @@ import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
+import {treasureRate,qualityProbabilities,QUALITY_IDS,QUALITY_NAMES,expDecayFactor} from './quality';
 import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
@@ -490,6 +491,9 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }
   const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const remain=p.character.level-1-spent;
   const info=document.createElement('p');info.textContent='剩餘素質點 '+remain+'｜'+derivedText(p)+'｜點 − 可退點（不低於 1）';panel.insertBefore(info,panel.querySelector('.stats-radar-wrap'));
+  const rate=treasureRate(p),probs=qualityProbabilities(rate);
+  const tq=document.createElement('p');tq.textContent='尋寶率 '+rate+'（來源：穿戴裝備品質/卡片收藏/幸運/天賦節點）｜品質機率：'+QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+(probs[q]*100).toFixed(1)+'%').join('、')+'｜遞減收益 d=尋寶率/100，加成係數 d/(1+d) 不翻倍，品質越高加成越多（技能分支/寶箱道具/裝備掉落適用）';panel.insertBefore(tq,panel.querySelector('.stats-radar-wrap'));
+  const ex=document.createElement('p');ex.textContent='經驗等級差遞減：怪物等級=副本等級+每2分鐘+1（精英+2/小王+4/大王+6）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。';panel.insertBefore(ex,panel.querySelector('.stats-radar-wrap'));
   for(const k of Object.keys(p.stats) as (keyof Stats)[]){
    const row=document.createElement('div');row.className='stat-alloc-row';panel.insertBefore(row,panel.querySelector('.stats-radar-wrap'));
    const label=document.createElement('span');label.textContent=k.toUpperCase()+' '+p.stats[k];row.append(label);

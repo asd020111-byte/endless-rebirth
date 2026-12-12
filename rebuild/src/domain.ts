@@ -18,7 +18,7 @@ export type RunRecords={clears?:Record<string,number>;eliteKills?:number;bossKil
 // 結算修復：carry* 追蹤本局實際帶出到永久背包／帳戶的東西（素材、精靈金幣、新收藏外觀）。
 // 皆為可選欄位：修復前開始的舊局沒有 carryMaterials，結算畫面會如實標示素材未追蹤，
 // 不把整個背包冒充本局掉落。裝備則以物品 id 的 run 前綴判定（掉落當下即入背包）。
-export type Run={chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;carryMaterials?:Record<string,number>;carryGold?:number;carryOutfit?:string;carryCards?:Record<string,number>;autoCollected?:{xp:number;gold:number;cards:number;equipment:number}};
+export type Run={branches?:Record<string,Partial<Record<'damage'|'cd'|'targets'|'duration'|'heal'|'range',number>>>;chosen?:number;skills?:Partial<Record<SkillId,number>>;id:string;phase:'active'|'paused'|'finished';progress:Progress;gold:number;hp:number;maxHp:number;skillXp:number;characterXp:number;outcome?:'clear'|'exit'|'dead';dungeon?:string;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;carryMaterials?:Record<string,number>;carryGold?:number;carryOutfit?:string;carryCards?:Record<string,number>;autoCollected?:{xp:number;gold:number;cards:number;equipment:number}};
 export type Appearance={hair:number;hairColor:number;face:number;skin:number;eyes?:number};
 export type RosterEntry={id:string;profile:Profile};
 export type Outfit={id:string;name:string;body:'male'|'female';appearance:Appearance};

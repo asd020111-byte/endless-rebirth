@@ -5,6 +5,7 @@ import {awakeningStat,options,data} from './awakening';
 import {talentStat} from './growth';
 import {effective} from './equipment';
 import type {Profile} from './domain';
+import {rollQualityTreasure,treasureRate,QUALITY_MUL,type QualityId} from './quality';
 export type Job='novice'|'sword'|'mage'|'ranger'|'guardian'|'summoner'|'shadow';
 export const jobs:Record<Job,string>={novice:'初心者',sword:'劍士',mage:'法師',ranger:'遊俠',guardian:'守護者',summoner:'召喚師',shadow:'暗影者'};
 // 階段 B：技能池 5 → 20 個。每職業至少 1 個專屬主動技能；
@@ -57,9 +58,25 @@ export function eligibleSkills(p:Profile){
 }
 // 三選一：依已選技能加權抽取（等級越低權重越高，職業專屬加權 1.5 倍），
 // 減少同一批技能重複疊層；rng 可注入以便測試。
-export function choices(p:Profile,rng:()=>number=Math.random){const pool=[...eligibleSkills(p)],out:SkillDef[]=[];while(pool.length&&out.length<3){const weights=pool.map(s=>(1/(1+(p.run?.skills?.[s.id]??0)))*(s.job===p.job?1.5:1)),total=weights.reduce((a,b)=>a+b,0);let roll=rng()*total,i=0;while(roll>weights[i]){roll-=weights[i];i++;}out.push(pool.splice(i,1)[0]);}return out;}
+// 技能分支+品質（2026-12-12）：升級三選一每張卡帶分支方向與品質等級
+// （一般<優良<稀有<史詩<傳說，機率遞減/倍率遞增，尋寶率加成）。
+export type BranchKind='damage'|'cd'|'targets'|'duration'|'heal'|'range';
+export const BRANCH_NAMES:Record<BranchKind,string>={damage:'增加傷害',cd:'冷卻縮減',targets:'增加目標',duration:'持續延長',heal:'回復強化',range:'範圍擴大'};
+export function branchPool(s:SkillDef):BranchKind[]{
+ if(s.kind==='passive')return ['duration','damage','cd'];
+ if(s.target==='heal')return ['heal','cd','duration'];
+ if(s.target==='aoe'||(!s.target&&s.kind==='active')||(s.range??100)>=140)return ['damage','range','cd'];
+ return ['damage','targets','cd'];
+}
+export type ChoiceOffer=SkillDef&{branch:BranchKind;quality:QualityId};
+export function branchStack(p:Profile,id:SkillId,kind:BranchKind):number{return p.run?.branches?.[id]?.[kind]??0;}
+export function branchEffectText(kind:BranchKind,quality:QualityId):string{
+ const m=QUALITY_MUL[quality];
+ return kind==='damage'?`技能傷害 +${Math.round(12*m)}%`:kind==='cd'?`冷卻時間 -${Math.round(8*m)}%`:kind==='targets'?`目標數 +${m>=2.5?2:1}（累積）`:kind==='duration'?`持續時間 +${(1.5*m).toFixed(1)} 秒`:kind==='heal'?`回復量 +${Math.round(15*m)}%`:`範圍 +${Math.round(15*m)}`;
+}
+export function choices(p:Profile,rng:()=>number=Math.random):ChoiceOffer[]{const pool=[...eligibleSkills(p)],out:ChoiceOffer[]=[];const rate=treasureRate(p);while(pool.length&&out.length<3){const weights=pool.map(s=>(1/(1+(p.run?.skills?.[s.id]??0)))*(s.job===p.job?1.5:1)),total=weights.reduce((a,b)=>a+b,0);let roll=rng()*total,i=0;while(roll>weights[i]){roll-=weights[i];i++;}const s=pool.splice(i,1)[0];const bp=branchPool(s);out.push({...s,branch:bp[Math.min(bp.length-1,Math.floor(rng()*bp.length))],quality:rollQualityTreasure(rate,rng)});}return out;}
 export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1&&eligibleSkills(p).length>0;}
-export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const run={...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};
+export function choose(p:Profile,id:SkillId,branch:BranchKind='damage',quality:QualityId='normal'):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const branches={...(p.run.branches??{}),[id]:{...(p.run.branches?.[id]??{}),[branch]:((p.run.branches?.[id]?.[branch]??0)+QUALITY_MUL[quality])}};const run={...p.run,branches,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};
  const lo=loadoutOf(p);const skillLoadout=lo.includes(id)||lo.length>=LOADOUT_MAX?lo:[...lo,id]; // 未選滿時選新技能即加入配置
  return {...p,run,skillLoadout};} // 生命強化改觸發式增益：持續期間臨時最大 HP（combat buff tick），不再永久疊加
 export function attackPower(p:Profile,b?:BuffState){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*buffRank(p,b,'power')+2*buffRank(p,b,'training'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
@@ -72,7 +89,7 @@ export const BUFF_MUL=1.4;
 export function buffRank(p:Profile,b:BuffState|undefined,id:SkillId):number{
  const rank=effectiveRank(p,id);if(!rank)return 0;
  if(!b)return rank; // 無戰鬥狀態（主城顯示）以滿效預覽
- return (b.buffs?.[id]?.active??0)>0?rank*BUFF_MUL:0;
+ return (b.buffs?.[id]?.active??0)>0?rank*BUFF_MUL*(1+.12*branchStack(p,id,'damage')):0;
 }
 
 // 技能配置（2026-12-12 使用者定版）：初心者至一轉可自選 4 個技能裝備，
