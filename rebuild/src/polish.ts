@@ -594,6 +594,7 @@ export type Fx = {
   ttl: number;
   angle?: number;
   color?: number;
+  power?: number; // 打擊分級 1普攻 2暴擊/技能 3大王
 };
 
 /** Advance transient effects; expired ones are dropped. */
@@ -606,31 +607,41 @@ export function drawFx(g: G, f: Fx, upright=0): void {
   if(upright){billboard(g,f.x,f.y,upright,(bx,by)=>drawFxInner(g,{...f,x:bx,y:by}));return;}
   drawFxInner(g,f);
 }
+function prog0(f: Fx): number { return Math.min(1, f.t / f.ttl) * 4; }
 function drawFxInner(g: G, f: Fx): void {
   const k = 1 - f.t / f.ttl;
   if (f.kind === 'slash') {
     // R2 打擊感：揮砍弧光隨進度掃過（方向正確），外白內金、帶殘影。
     const a = f.angle ?? 0;
     const prog = 1 - k;
-    const sweep = a - 1.15 + prog * 2.3;
-    for (let i = 0; i < 3; i++) {
-      const aa = sweep - i * 0.22;
-      g.lineStyle(7 - i * 2, i === 0 ? 0xffffff : (f.color ?? 0xffe08a), (0.95 - i * 0.28) * k);
+    const sweep = a - 1.25 + prog * 2.5;
+    const R = 44 * (f.power ?? 1);
+    // 扇形光幕底層＋五層弧光拖尾，揮砍軌跡讀得出來
+    g.fillStyle(f.color ?? 0xffe08a, 0.16 * k);
+    g.fillTriangle(f.x, f.y,
+      f.x + Math.cos(sweep - 0.85) * R, f.y + Math.sin(sweep - 0.85) * R,
+      f.x + Math.cos(sweep + 0.1) * R, f.y + Math.sin(sweep + 0.1) * R);
+    for (let i = 0; i < 5; i++) {
+      const aa = sweep - i * 0.17;
+      g.lineStyle(8 - i * 1.4, i === 0 ? 0xffffff : (f.color ?? 0xffe08a), (0.95 - i * 0.18) * k);
       g.beginPath();
-      g.arc(f.x, f.y, 34 - i * 4, aa - 0.55, aa + 0.15);
+      g.arc(f.x, f.y, R - i * 4, aa - 0.6, aa + 0.15);
       g.strokePath();
     }
-    g.fillStyle(0xffffff, 0.85 * k);
-    g.fillCircle(f.x + Math.cos(sweep) * 34, f.y + Math.sin(sweep) * 34, 3.5);
+    g.fillStyle(0xffffff, 0.9 * k);
+    g.fillCircle(f.x + Math.cos(sweep) * R, f.y + Math.sin(sweep) * R, 4);
   } else if (f.kind === 'impact') {
     const c = f.color ?? 0xffe08a;
+    const pw = f.power ?? 1;
+    g.fillStyle(0xffffff, 0.85 * k);
+    g.fillCircle(f.x, f.y, (5 - prog0(f)) * pw + 1);
     g.lineStyle(3, c, 0.95 * k);
-    g.strokeCircle(f.x, f.y, 5 + (f.t / f.ttl) * 16);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.4;
-      const r0 = 6 + (f.t / f.ttl) * 14;
-      g.lineStyle(2.5, 0xffffff, 0.9 * k);
-      g.lineBetween(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a) * (r0 + 7), f.y + Math.sin(a) * (r0 + 7));
+    g.strokeCircle(f.x, f.y, (5 + (f.t / f.ttl) * 18) * pw);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      const r0 = (6 + (f.t / f.ttl) * 16) * pw;
+      g.lineStyle(2.5, i % 2 ? c : 0xffffff, 0.9 * k);
+      g.lineBetween(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a) * (r0 + 8 * pw), f.y + Math.sin(a) * (r0 + 8 * pw));
     }
   } else if (f.kind === 'ring') {
     g.lineStyle(2.5, f.color ?? 0x7fe3ff, 0.8 * k);
@@ -643,9 +654,16 @@ function drawFxInner(g: G, f: Fx): void {
       const a = (i / 5) * Math.PI * 2 + 0.5;
       g.fillCircle(f.x + Math.cos(a) * prog * 15, f.y - 6 + Math.sin(a) * prog * 9, 5 * k + 1);
     }
-    g.fillStyle(0xbfe8ff, 0.8 * k);
-    for (let i = 0; i < 3; i++)
-      g.fillCircle(f.x + (i - 1) * 7 + Math.sin(prog * 6 + i) * 3, f.y - 8 - prog * 26, 2.6 * k + .6);
+    // 擊殺爆裂碎片向外飛散
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.3;
+      const rr = prog * (26 + (i % 3) * 9);
+      g.fillStyle(i % 2 ? 0xffe08a : 0xffffff, 0.9 * k);
+      g.fillCircle(f.x + Math.cos(a) * rr, f.y - 8 + Math.sin(a) * rr * 0.7 + prog * prog * 12, 2.4 * k + .5);
+    }
+    g.fillStyle(0xbfe8ff, 0.9 * k);
+    for (let i = 0; i < 4; i++)
+      g.fillEllipse(f.x + (i - 1.5) * 7 + Math.sin(prog * 6 + i) * 3, f.y - 10 - prog * 34, 4.5 * k + 1, 8 * k + 2);
   } else if (f.kind === 'burst') {
     const c = f.color ?? 0xf4d06f;
     g.lineStyle(2.5, c, 0.9 * k);

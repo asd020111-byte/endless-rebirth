@@ -2,6 +2,8 @@
 export type SfxName='swing'|'hit'|'crit'|'die'|'coin'|'chest'|'levelup'|'choose'|'click'|'return'|'hurt'|'elf'|'boss'|'cast';
 export const TOWN_MELODY=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,523.25,587.33,659.25,587.33,523.25,0,440,0];
 export const BATTLE_MELODY=[440,440,523.25,440,659.25,587.33,523.25,440,392,392,493.88,392,587.33,523.25,493.88,440];
+// 成熟音效參數（2026-12-12 使用者回饋偏幼稚）：全低頻域、低通、噪聲包絡，無高頻玩具音。
+export const SFX_PROFILE={maxToneFreq:990,lowpass:1500,swingBand:[950,280],hitThud:[115,52],critThud:[92,38],dieGroan:[175,48]} as const;
 export function clampVolume(v:number){return Math.max(0,Math.min(1,Number.isFinite(v)?v:0));}
 interface AudioSettings{sfx:number;music:number;muted:boolean;master:number;ambient:number;ui:number;bgMute:boolean}
 function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted,master:clampVolume(v.master??1),ambient:clampVolume(v.ambient??.7),ui:clampVolume(v.ui??.6),bgMute:!!v.bgMute};}catch{}return{sfx:.55,music:.22,muted:false,master:1,ambient:.7,ui:.6,bgMute:false};}
@@ -45,39 +47,46 @@ export class AudioEngine{
   const t=this.ctx.currentTime+when;const o=this.ctx.createOscillator();const g=this.ctx.createGain();
   o.type=type==='square'||type==='sawtooth'?'triangle':type;o.frequency.setValueAtTime(freq,t);
   if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
-  const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;f.Q.value=.4;
+  const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=SFX_PROFILE.lowpass;f.Q.value=.4;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.7,t+.012);
   g.gain.exponentialRampToValueAtTime(.001,t+dur);
   o.connect(f);f.connect(g);g.connect(bus??this.sfxGain);o.start(t);o.stop(t+dur+.02);
  }
- private noise(dur:number,vol:number,filterFreq:number,when=0){
+ private noise(dur:number,vol:number,filterFreq:number,when=0,sweepTo?:number){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
   const t=this.ctx.currentTime+when;const len=Math.max(1,this.ctx.sampleRate*dur);
   const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
   const src=this.ctx.createBufferSource();src.buffer=buf;
-  const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.min(filterFreq,1600);f.Q.value=.5;
-  const g=this.ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  const f=this.ctx.createBiquadFilter();
+  if(sweepTo){ // 揮砍風聲：帶通掃頻由高而低
+   f.type='bandpass';f.Q.value=1.1;
+   f.frequency.setValueAtTime(filterFreq,t);
+   f.frequency.exponentialRampToValueAtTime(Math.max(60,sweepTo),t+dur);
+  }else{f.type='lowpass';f.frequency.value=Math.min(filterFreq,1200);f.Q.value=.5;}
+  const g=this.ctx.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.03,dur*.3));
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
   src.connect(f);f.connect(g);g.connect(this.sfxGain);src.start(t);
  }
  play(name:SfxName){
   if(!this.ctx||this.settings.muted)return;
   const now=performance.now();if(now-(this.lastPlay.get(name)??0)<70)return;this.lastPlay.set(name,now);
   switch(name){
-   case 'swing':this.noise(.12,.25,1800);break;
-   case 'hit':this.noise(.08,.4,700);this.tone(160,.08,'square',.15,0,70);break;
-   case 'crit':this.noise(.15,.5,1200);this.tone(880,.18,'sawtooth',.2,0,220);break;
-   case 'die':this.tone(320,.3,'triangle',.3,0,60);break;
-   case 'coin':this.tone(1318,.09,'square',.12);this.tone(1760,.16,'square',.12,.07);break;
-   case 'chest':[523,659,784,1046].forEach((f,i)=>this.tone(f,.22,'triangle',.25,i*.09));break;
-   case 'levelup':[523,659,784,1046,1318].forEach((f,i)=>this.tone(f,.3,'triangle',.28,i*.1));break;
-   case 'choose':this.tone(784,.15,'sine',.3);this.tone(1046,.25,'sine',.3,.1);break;
-   case 'click':this.tone(660,.06,'sine',.18,0,undefined,this.uiGain);break;
-   case 'return':[784,659,523,659,784].forEach((f,i)=>this.tone(f,.35,'triangle',.25,i*.14));break;
-   case 'hurt':this.tone(220,.2,'sawtooth',.25,0,110);break;
-   case 'elf':[1568,2093,1568,2637].forEach((f,i)=>this.tone(f,.25,'sine',.22,i*.12));break;
-   case 'boss':this.tone(98,.7,'sawtooth',.4);this.tone(104,.7,'sawtooth',.35,.15);this.noise(.6,.2,200,.1);break;
-   case 'cast':this.tone(440,.25,'sine',.2,0,1320);break;
+   case 'swing':this.noise(.16,.3,SFX_PROFILE.swingBand[0],0,SFX_PROFILE.swingBand[1]);break;
+   case 'hit':this.noise(.1,.42,520);this.tone(SFX_PROFILE.hitThud[0],.13,'sine',.5,0,SFX_PROFILE.hitThud[1]);break;
+   case 'crit':this.noise(.18,.55,760);this.tone(SFX_PROFILE.critThud[0],.24,'sine',.65,0,SFX_PROFILE.critThud[1]);this.tone(233,.16,'triangle',.22,0,117);break;
+   case 'die':this.tone(SFX_PROFILE.dieGroan[0],.42,'triangle',.34,0,SFX_PROFILE.dieGroan[1]);this.noise(.3,.16,320);break;
+   case 'coin':this.tone(988,.1,'sine',.1);this.tone(1319,.18,'sine',.08,.06);break;
+   case 'chest':this.noise(.35,.18,420);[262,330,392].forEach((f,i)=>this.tone(f,.5,'triangle',.2,i*.07));break;
+   case 'levelup':[262,330,392,523].forEach((f,i)=>this.tone(f,.55,'triangle',.24,i*.09));this.tone(131,.7,'sine',.3);break;
+   case 'choose':this.tone(523,.18,'sine',.22);this.tone(659,.28,'sine',.2,.09);break;
+   case 'click':this.tone(440,.07,'sine',.14,0,undefined,this.uiGain);break;
+   case 'return':[392,330,262,330,392].forEach((f,i)=>this.tone(f,.45,'triangle',.22,i*.15));break;
+   case 'hurt':this.noise(.14,.3,480);this.tone(147,.22,'sine',.4,0,73);break;
+   case 'elf':[784,988,784].forEach((f,i)=>this.tone(f,.3,'sine',.14,i*.13));break;
+   case 'boss':this.tone(55,.9,'sine',.6);this.tone(58,.9,'triangle',.4,.12);this.noise(.8,.22,180,.05);break;
+   case 'cast':this.noise(.3,.16,900,0,340);this.tone(220,.32,'sine',.18,0,330);break;
   }
  }
  startMusic(mode:'town'|'battle'){
@@ -91,7 +100,7 @@ export class AudioEngine{
   const melody=mode==='town'?TOWN_MELODY:BATTLE_MELODY;
   const pad=(freq:number,t:number,dur:number,vol:number)=>{
    if(!this.ctx||!this.musicGain)return;
-   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=950;f.Q.value=.3;
+   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=720;f.Q.value=.3;
    const g=this.ctx.createGain();
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);
    g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
@@ -108,7 +117,7 @@ export class AudioEngine{
    if(!this.ctx||!this.musicGain)return;
    const o=this.ctx.createOscillator();o.type='sine';o.frequency.value=freq;
    const o2=this.ctx.createOscillator();o2.type='triangle';o2.frequency.value=freq*2;
-   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;
+   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=1250;
    const g=this.ctx.createGain();const g2=this.ctx.createGain();g2.gain.value=.18;
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);
    g.gain.exponentialRampToValueAtTime(.001,t+1.1);
@@ -122,8 +131,8 @@ export class AudioEngine{
     for(const f of chord)pad(f,t,stepMs*8/1000+.6,.07);
     pad(chord[0]/2,t,stepMs*8/1000+.6,.08);}
    const freq=melody[this.step%melody.length];
-   if(freq&&this.step%2===0)pluck(freq,t,mode==='town'?.16:.13);
-   if(mode==='battle'&&this.step%2===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.1);
+   if(freq&&this.step%2===0)pluck(freq/2,t,mode==='town'?.2:.17); // 旋律降八度，鋼琴氛圍不尖
+   if(mode==='battle'&&this.step%2===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.15);
    this.step++;
   };
   this.musicTimer=setInterval(tick,mode==='town'?600:460);tick();

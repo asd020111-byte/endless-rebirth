@@ -489,17 +489,19 @@ class Arena extends Phaser.Scene {
   if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
   if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.28,angle:ang});} // 弧光與渲染腳底同點
   else this.attackT=Math.min(1,this.attackT+delta/750);
-  for(const h of hits){if(h.n<=0)continue;this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:.25,color:h.crit?0xffa63d:0xffe08a});this.flashSpots.push({x:h.x,y:h.y,until:now+.15});}
-  if(hits.some(h=>h.crit)){if(disp.shake)this.cameras.main.shake(50,.0016);this.hitStopMs=Math.max(this.hitStopMs,18);this.playHit(true);}
-  else if(hits.length){this.playHit(false);}
-  for(const ev of events)if(ev.startsWith('cast:')){const sid=ev.slice(5);pushFx({kind:'skill',skill:sid,x:b.player.x,y:b.player.y-14,t:0,ttl:.55});}
+  for(const h of hits){if(h.n<=0)continue;this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}
+  // 打擊感分級：普攻小頓幀+微震、暴擊中頓幀+震屏、多目標命中加重（特效設定 off 時只留音效）
+  const fxOn=disp.fxLevel!=='off';
+  if(hits.some(h=>h.crit)){if(disp.shake&&fxOn)this.cameras.main.shake(80,.0024);if(fxOn)this.hitStopMs=Math.max(this.hitStopMs,30);this.playHit(true);}
+  else if(hits.length){if(fxOn)this.hitStopMs=Math.max(this.hitStopMs,hits.length>=4?14:8);if(disp.shake&&fxOn&&hits.length>=4)this.cameras.main.shake(40,.001);this.playHit(false);}
+  for(const ev of events)if(ev.startsWith('cast:')){const sid=ev.slice(5);pushFx({kind:'skill',skill:sid,x:b.player.x,y:b.player.y-14,t:0,ttl:.6,power:1.4});}
   if(events.has('miniBoss')){audio.play('boss');const mini=[...b.enemies].reverse().find(e=>e.boss&&!e.bigBoss&&!e.kingdomBoss);this.showBossToast('⚠ 小王出現！','小王・'+(monsterTypes[mini?.type??0]?.name??'守護者'),'#ff9a7a');}
   if(events.has('bigBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','大王・森王','#f0b84a');if(disp.shake)this.cameras.main.shake(200,.006);}
   if(events.has('bossWarn')){const boss=b.enemies.find(e=>e.boss);if(boss){audio.play('boss');if(!disp.hideWarn)pushFx({kind:'warn',x:boss.x,y:boss.y,t:0,ttl:.6});this.showNotice('BOSS 蓄力中，快離開紅圈！');}}
   if(events.has('cast')){audio.play('cast');pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.45,color:0x7fe3ff});}
   if(events.has('hit')){audio.play('hurt');this.playerFlashUntil=now+.2;}
   if(events.has('bossPhase')){const boss=b.enemies.find(e=>e.boss);if(boss){this.showNotice('BOSS 進入第 '+((boss.phase??0)+1)+' 階段！');pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:.8,color:0xff5544});audio.play('boss');}}
-  if(events.has('bossDown'))this.showNotice('大 BOSS 擊殺！通關結算中…');
+  if(events.has('bossDown')){this.showNotice('大 BOSS 擊殺！通關結算中…');if(disp.shake)this.cameras.main.shake(280,.008);this.hitStopMs=Math.max(this.hitStopMs,70);const boss=b.enemies.find(e=>e.boss);if(boss)pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:1,color:0xf0b84a,power:3});}
   if(events.has('elfSpawn'))this.showNotice('小精靈已出現！30 秒內打 15 下！');
   if(events.has('elfEscape'))this.showNotice('小精靈逃走了！「還要再練練！」');
   if(events.has('elfKilled'))this.showNotice('小精靈被打倒了！傳送門開啟了！');
@@ -516,7 +518,7 @@ class Arena extends Phaser.Scene {
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
   for(const [pr,cu] of m.pairs)if(cu.hp<pr.hp&&!hits.length){this.spawnDamage(cu.x,cu.y-16,pr.hp-cu.hp,false);this.flashSpots.push({x:cu.x,y:cu.y,until:now+.15});}
-  for(const d of m.died)pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
+  for(const d of m.died){pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.55});pushFx({kind:'ring',x:d.x,y:d.y,t:0,ttl:.35,color:0xbfe8ff});}
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
   this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const elf=e.elf||e.elfColor!==undefined||e.kingdomBoss;const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000)??(elf?this.monsterArt.drawElf(e,i,now,flash):null);if(rp){if(elf){drawElfShadow(this.groundG(rp.y),e,rp,this.upright);drawElfOverlays(this.monsterOverlay,e,now,rp,this.upright);}else{drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}}else drawMonster(g,e,now,flash,this.upright);}
@@ -602,8 +604,8 @@ class Arena extends Phaser.Scene {
   if(!t){if(this.dmgPool.length>=24)return;t=this.add.text(0,0,'',{fontFamily:'system-ui',fontStyle:'bold',stroke:'#1a1a1a',strokeThickness:4}).setDepth(6).setOrigin(.5,1).setRotation(this.upright);this.dmgPool.push(t);}
   this.tweens.killTweensOf(t);
   t.setRotation(this.upright).setPosition(x+(Math.random()-.5)*14,y).setText(crit?'暴擊 -'+Math.round(n):'-'+Math.round(n))
-   .setFontSize(crit?21:16).setColor(crit?'#ffa63d':'#ffe08a').setAlpha(1).setScale(crit?.6:1).setVisible(true);
-  this.tweens.add({targets:t,scaleX:crit?1.15:1,scaleY:crit?1.15:1,duration:110,ease:'Back.easeOut'});
+   .setFontSize(crit?24:16).setColor(crit?'#ffa63d':'#ffe08a').setAlpha(1).setScale(crit?.45:.75).setVisible(true);
+  this.tweens.add({targets:t,scaleX:crit?1.3:1.05,scaleY:crit?1.3:1.05,duration:130,ease:'Back.easeOut'});
   const up=this.screenUp(t.x,t.y,34);this.tweens.add({targets:t,x:up.x,y:up.y,alpha:0,duration:700,delay:80,onComplete:()=>t.setVisible(false)});
  }
  update(_t:number,delta:number){
