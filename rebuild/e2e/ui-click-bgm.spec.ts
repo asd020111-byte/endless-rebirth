@@ -112,7 +112,6 @@ test('register, create Jin female short hair, roster switch',async({page})=>{
  await expect(page.locator('#town-status')).toContainText('Jin',{timeout:10000});
  // 刪除目前角色 Jin（輸入名字確認）→ 阿光接替；再刪最後一個 → 回創角重來
  await page.getByRole('button',{name:/刪除目前角色/}).click();
- await page.getByLabel('輸入角色名字確認刪除').fill('Jin');
  await page.getByLabel('輸入帳號密碼確認刪除').fill('wrongpass');
  await page.getByRole('button',{name:/確認刪除/}).click();
  await expect(page.locator('#town')).toContainText('帳號密碼錯誤，未刪除');
@@ -121,7 +120,6 @@ test('register, create Jin female short hair, roster switch',async({page})=>{
  await expect(page.locator('#town-status')).toContainText('阿光',{timeout:10000});
  await page.getByRole('button',{name:'角色',exact:true}).first().click();
  await page.getByRole('button',{name:/刪除目前角色/}).click();
- await page.getByLabel('輸入角色名字確認刪除').fill('阿光');
  await page.getByLabel('輸入帳號密碼確認刪除').fill('secret1');
  await page.getByRole('button',{name:/確認刪除/}).click();
  await expect(page.getByRole('button',{name:'建立角色'})).toBeVisible({timeout:15000});

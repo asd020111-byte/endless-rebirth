@@ -139,7 +139,7 @@ export class BattleUI{
    for(const [k,n] of ownedLoot){const chip=document.createElement('button');chip.type='button';chip.className='loot-chip';chip.setAttribute('aria-label',lootNames[k]+' 說明');
     chip.innerHTML='<span class="loot-icon"></span><span class="loot-count"></span>';
     chip.querySelector('.loot-icon')!.innerHTML='<img alt="" src="'+import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png">';
-    chip.querySelector('.loot-count')!.textContent='×'+n;
+    chip.querySelector('.loot-count')!.textContent='×'+(Number.isInteger(n)?n:n.toFixed(1)); // 品質倍率累積小數只顯示一位，不溢出 x6.600000000000001
     chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
     this.loot.append(chip);}}
   this.loot.style.display='flex';

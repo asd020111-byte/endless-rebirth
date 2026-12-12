@@ -3,6 +3,7 @@ import {cameraView,screenToWorld,townZoom} from './camera';
 import {CombatAnimation} from './rig';
 import {BattleUI} from './battle-ui';
 import {smartSpeed} from './strategy';
+import {derivedStats} from './stats';
 import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {pause,resume,finish,profile,type Profile} from './domain';
@@ -200,7 +201,10 @@ class Arena extends Phaser.Scene {
    // 世界座標以放開當下相機換算，與玩家看到的點擊點一致。
    if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<600&&Math.hypot((p?.x??this.pendingTap.x)-this.gesture.downX,(p?.y??this.pendingTap.y)-this.gesture.downY)<14){
     const r=this.state.profile.run;const sp=p?{x:p.x,y:p.y}:this.pendingTap;
-    const q=this.cameras.main.getWorldPoint(sp.x,sp.y);
+    // 旋轉後點擊反投影用當下相機角度：先把平滑中的 camRot 同步到 userRot 並
+    // 更新相機矩陣，否則 getWorldPoint 用上一幀/追趕中的角度，目標相對點擊點飄移。
+    this.camRot=this.userRot;const cam=this.cameras.main;cam.setRotation(this.camRot);cam.centerOn(this.camPos.x,this.camPos.y);(cam as any).preRender?.();
+    const q=cam.getWorldPoint(sp.x,sp.y);
     if(r){this.battleTarget=clampToArena({x:q.x,y:q.y});this.fx.push({kind:'ring',x:this.battleTarget.x,y:this.battleTarget.y,t:0,ttl:.35,color:0xffffff});}
     else{const npc=NPC_POINTS.find(n=>Math.hypot(n.npcX-q.x,n.npcY-q.y)<70||Math.hypot(n.x-q.x,n.y-q.y)<55);
      const t=npc?{x:npc.x,y:npc.y}:nearestWalkableTown(q.x,q.y);this.pendingNpc=npc?.name??'';
@@ -227,7 +231,7 @@ class Arena extends Phaser.Scene {
      this.userZoom=Math.max(.55,Math.min(2,pinch.z*d/Math.max(1,pinch.d)));
      let da=ang-pinch.last;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;pinch.last=ang;pinch.r+=da;if(!this.state?.profile.run)this.userRot=pinch.r;}} // 副本捏合只縮放不旋轉
   });
-  const endTouch=(e:PointerEvent)=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(e.button===2)rightDrag=null;};
+  const endTouch=(e:PointerEvent)=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(e.button===2)rightDrag=null;this.camRot=this.userRot;}; // 旋轉手勢結束即同步角度，隨後點擊不飄移
   canvas.addEventListener('pointerup',endTouch);canvas.addEventListener('pointercancel',endTouch);
  this.game.events.on(Phaser.Core.Events.BLUR,()=>{if(!this.blocked&&this.state?.profile.run?.phase==='active'){this.state.profile=pause(this.state.profile);this.save();}});
  }
@@ -248,7 +252,7 @@ class Arena extends Phaser.Scene {
   const find=(t:string)=>Array.from(this.town.querySelectorAll('button')).find(b=>b.textContent===t) as HTMLButtonElement|undefined;
   let target=find(name);if(!target){find('城鎮')?.click();target=find(name);}target?.click();}
  // R1：主城世界移動（方向鍵／點地），沿用 townBlocked 阻擋，逐軸檢查以免卡牆。
- private moveTown(dx:number,dy:number,delta:number){this.townPos=moveTownCollision(this.townPos,dx,dy,210*delta/1000);}
+ private moveTown(dx:number,dy:number,delta:number){this.townPos=moveTownCollision(this.townPos,dx,dy,derivedStats(this.state.profile).moveSpeed*delta/1000);} // 主城與副本同一基礎速度：derivedStats.moveSpeed，移速屬性一致生效（舊版主城寫死 210、副本約 151）
  // R1：前景遮擋層。用同一張主城地面圖，以 Texture.add() 為每個屋頂上半部／
  // 路燈柱建獨立 Frame（不動共用 Frame，避免 setCrop 互相污染），放在對應
  // 位置、深度＝該屋頂南緣；玩家走到房子北側時被屋頂遮住，走到南側（門口
@@ -760,12 +764,9 @@ class Arena extends Phaser.Scene {
     else if(Math.hypot(this.townPos.x-before.x,this.townPos.y-before.y)<0.01){ // 碰撞卡住：釋放控制權，不鎖死
      this.clickStuckMs+=frameDelta;if(this.clickStuckMs>700){this.townTarget=null;this.townPathPts=[];this.pendingNpc='';this.townVel={x:0,y:0};this.clickStuckMs=0;}
     }else this.clickStuckMs=0;
-   }else{
-    const taccel=1-Math.exp(-frameDelta/1000*16);
-    this.townVel.x+=((il>0.01?input.x/il*Math.min(1,il):0)-this.townVel.x)*taccel;
-    this.townVel.y+=((il>0.01?input.y/il*Math.min(1,il):0)-this.townVel.y)*taccel;
-    const vl=Math.hypot(this.townVel.x,this.townVel.y);
-    if(il<=0.01&&vl<0.08){this.townVel.x=0;this.townVel.y=0;}else if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
+   }else{ // 搖桿/鍵盤與點擊同速：方向已正規化為全速，不再加速平滑（舊版搖桿起步慢半拍＋類比半速）
+    this.townVel={x:input.x,y:input.y};
+    if(il>0.01)this.moveTown(input.x,input.y,frameDelta);
    }
    this.townMoving=Math.hypot(this.townVel.x,this.townVel.y)>0.05;
    if(this.townMoving)this.walkPhase+=frameDelta/1000*9;
@@ -791,7 +792,7 @@ class Arena extends Phaser.Scene {
   {const zoomNow=cam.zoom||1;const halfW=Math.min(cam.width,cam.height)/zoomNow/2-30;
    const dxT=targetPos.x-this.camPos.x,dyT=targetPos.y-this.camPos.y;const dT=Math.hypot(dxT,dyT);
    if(dT>halfW&&dT>0){this.camPos.x=targetPos.x-dxT/dT*halfW;this.camPos.y=targetPos.y-dyT/dT*halfW;}}
-  cam.centerOn(this.camPos.x,this.camPos.y);(window as any).__erCamPos={...this.camPos};(window as any).__erRenderPos=this.renderPos?{...this.renderPos}:null;
+  cam.centerOn(this.camPos.x,this.camPos.y);(window as any).__erCamPos={...this.camPos};(window as any).__erCamRot=this.camRot;(window as any).__erUserRot=this.userRot;(window as any).__erZoom=cam.zoom;(window as any).__erRenderPos=this.renderPos?{...this.renderPos}:null;
   // 2D 地面平鋪跟隨相機（大地圖走到四角不露黑底/切線）：格線吸附重定位。
   if(this.groundBackdrop.length&&this.groundBackdrop[0].visible){
    const bw=this.backdropKey==='gpt-plaza'?1100:800,bh=this.backdropKey==='gpt-plaza'?825:600;

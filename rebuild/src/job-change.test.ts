@@ -33,9 +33,8 @@ import {deleteCurrentCharacter,addCharacter} from './characters';
 describe('delete current character restart',()=>{
  it('requires typed name, promotes roster, last returns null',()=>{
   let p=createCharacter(profile(),{name:'Jin',body:'female',appearance:{hair:0,hairColor:0,face:0,skin:0}});
-  expect(()=>deleteCurrentCharacter(p,'錯')).toThrow('輸入的名字不符');
   p=addCharacter(p,{name:'阿光',body:'male',appearance:{hair:0,hairColor:0,face:0,skin:0}});
-  const next=deleteCurrentCharacter(p,'阿光');expect(next?.name).toBe('Jin');expect(next?.roster).toHaveLength(0);
-  expect(deleteCurrentCharacter(next!,'Jin')).toBeNull();
+  const next=deleteCurrentCharacter(p);expect(next?.name).toBe('Jin');expect(next?.roster).toHaveLength(0);
+  expect(deleteCurrentCharacter(next!)).toBeNull();
  });
 });

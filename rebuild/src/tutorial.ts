@@ -66,13 +66,13 @@ export function tutorialJobText(p:Profile):string{
 // DOM 提示卡：置頂置中小卡，只按鈕可點，不擋移動與戰鬥 HUD。
 export function mountTutorial(onNext:()=>void,onSkip:()=>void){
  const root=document.createElement('div');root.id='tutorial';root.hidden=true;
- root.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);z-index:15;width:min(92vw,430px);background:rgba(26,36,54,.94);color:#fff;border:1px solid #c9a24a;border-radius:12px;padding:10px 14px;box-sizing:border-box;pointer-events:none;font-size:15px;line-height:1.45';
- const title=document.createElement('div');title.style.cssText='font-weight:700;color:#ffe08a;font-size:16px';
+ root.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);z-index:15;width:min(94vw,560px);background:rgba(26,36,54,.94);color:#fff;border:1px solid #c9a24a;border-radius:12px;padding:10px 14px;box-sizing:border-box;pointer-events:none;font-size:26px;line-height:1.45';
+ const title=document.createElement('div');title.style.cssText='font-weight:700;color:#ffe08a;font-size:30px';
  const text=document.createElement('div');
  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:8px;pointer-events:auto';
  const skip=document.createElement('button');skip.textContent='跳過引導';skip.id='tutorial-skip';
  const next=document.createElement('button');next.textContent='下一步';next.id='tutorial-next';
- for(const b of [skip,next])b.style.cssText='min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid #c9a24a;background:#24314a;color:#fff;font-size:15px;cursor:pointer';
+ for(const b of [skip,next])b.style.cssText='min-height:64px;padding:10px 22px;border-radius:12px;border:1px solid #c9a24a;background:#24314a;color:#fff;font-size:28px;cursor:pointer';
  next.style.background='#8a6a1f';
  skip.onclick=onSkip;next.onclick=onNext;
  row.append(skip,next);root.append(title,text,row);document.body.append(root);

@@ -671,6 +671,95 @@ body.show-save #save-controls{display:flex!important}
 @media (orientation:portrait){
  #town-status{font-size:17px;line-height:1.4;max-width:calc(100vw - 222px);white-space:pre-line}
 }
+
+/* 字體加大一倍（2026-12-13 使用者截圖）：主城/副本 UI 文字約 2 倍，
+   容器同步放寬換行捲動，不溢出不重疊；字體設定大中小在此基礎乘倍率。 */
+#town,#battle-ui,#town-status,#town-banner,#town-interact,#asset-loading,#creation{font-size:calc(30px*var(--font-scale,1))}
+#town button,#town input,#battle-ui button,#creation button,#creation input{font-size:calc(28px*var(--font-scale,1));white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#town .town-head p{font-size:calc(32px*var(--font-scale,1))}
+#town section h3,#town .town-panel h3{font-size:calc(34px*var(--font-scale,1))}
+#town section h4{font-size:calc(30px*var(--font-scale,1))}
+#town-status{font-size:calc(31px*var(--font-scale,1));line-height:1.4;max-width:calc(100vw - 190px);white-space:pre-line}
+#town-banner{font-size:calc(28px*var(--font-scale,1));white-space:normal;text-align:center;max-width:92vw}
+#town .nav-btn{font-size:calc(29px*var(--font-scale,1))}
+#town .town-nav{max-width:98vw}
+#town .town-nav button{flex:1 1 0;min-width:0}
+#town-interact button{font-size:calc(33px*var(--font-scale,1))}
+#town-interact p{font-size:calc(26px*var(--font-scale,1));white-space:normal;text-align:center}
+.char-title{font-size:calc(30px*var(--font-scale,1))}
+.char-bar-row{font-size:calc(26px*var(--font-scale,1));flex-wrap:wrap}
+.char-bar-label{flex-basis:150px}.char-bar-val{flex-basis:90px}
+#town .char-tab{font-size:calc(30px*var(--font-scale,1));min-height:64px}
+.exp-name{font-size:calc(32px*var(--font-scale,1))}.exp-meta{font-size:calc(24px*var(--font-scale,1))}
+.expedition-detail,.codex-drop-detail{font-size:calc(27px*var(--font-scale,1))}
+.choices-title{font-size:calc(42px*var(--font-scale,1))}
+#battle-ui .choices button{font-size:calc(28px*var(--font-scale,1));min-height:150px}
+.choice-title{font-size:calc(34px*var(--font-scale,1))}
+.choice-desc{font-size:calc(26px*var(--font-scale,1))}
+.choice-kind{font-size:calc(22px*var(--font-scale,1))}
+.vitals{width:min(52%,340px)}
+.vitals [data-info]{font-size:calc(32px*var(--font-scale,1));line-height:1.35}
+.radar{width:min(44vw,220px)}
+.radar [data-counts]{font-size:calc(27px*var(--font-scale,1));line-height:1.45;overflow-wrap:anywhere}
+.battle-timer{font-size:calc(50px*var(--font-scale,1))}
+#battle-ui .dps-toggle{font-size:calc(27px*var(--font-scale,1));min-height:52px}
+.dps-detail{font-size:calc(25px*var(--font-scale,1))}
+#battle-ui .settings{font-size:calc(38px*var(--font-scale,1));min-width:170px;height:76px;min-height:76px;top:calc(300px*var(--font-scale,1))}
+.controls{width:250px;top:calc(390px*var(--font-scale,1))}
+#battle-ui .controls button{font-size:calc(31px*var(--font-scale,1));min-height:72px}
+.battle-status{font-size:calc(29px*var(--font-scale,1));max-width:62vw;overflow-wrap:anywhere}
+.skill-chip{width:calc(92px*var(--font-scale,1));height:calc(104px*var(--font-scale,1))}
+.skill-name{font-size:calc(24px*var(--font-scale,1));white-space:normal;line-height:1.15}
+.skill-lv{font-size:calc(24px*var(--font-scale,1))}
+.skill-cd-text{font-size:calc(38px*var(--font-scale,1))}
+.loot-chip{width:calc(88px*var(--font-scale,1));height:calc(88px*var(--font-scale,1))}
+.loot-count{font-size:calc(28px*var(--font-scale,1))}
+.battle-menu-title{font-size:calc(50px*var(--font-scale,1))}
+.battle-menu-hint{font-size:calc(29px*var(--font-scale,1))}
+#battle-ui .battle-menu button{font-size:calc(40px*var(--font-scale,1));min-height:84px}
+.settlement-title{font-size:calc(36px*var(--font-scale,1))}
+.settlement-head{font-size:calc(30px*var(--font-scale,1))}
+#battle-ui .settlement-return{font-size:calc(38px*var(--font-scale,1));min-height:76px}
+.pause-hint{font-size:calc(26px*var(--font-scale,1))}
+#battle-ui .pause-resume{font-size:calc(42px*var(--font-scale,1));min-height:84px}
+#reset-view{font-size:calc(30px*var(--font-scale,1))!important;min-height:64px!important}
+@media (orientation:portrait){
+ #town-status{font-size:calc(28px*var(--font-scale,1));max-width:calc(100vw - 210px)}
+ .vitals{width:min(52%,250px)}
+ .vitals [data-info]{font-size:calc(28px*var(--font-scale,1))}
+ .radar{width:min(42vw,190px)}
+ .radar [data-counts]{font-size:calc(24px*var(--font-scale,1))}
+ .battle-timer{font-size:calc(42px*var(--font-scale,1))}
+ .skill-chip{width:calc(84px*var(--font-scale,1));height:calc(96px*var(--font-scale,1))}
+ .loot-chip{width:calc(80px*var(--font-scale,1));height:calc(80px*var(--font-scale,1))}
+ .controls{width:220px}
+ #battle-ui .controls button{font-size:calc(27px*var(--font-scale,1))}
+ #battle-ui .settings{font-size:calc(32px*var(--font-scale,1));min-width:150px}
+}
+#town-status{overflow:visible;text-overflow:clip;z-index:8}
+#town-interact{bottom:calc(190px*var(--font-scale,1));width:min(92vw,520px)}
+#town-interact p{border-radius:18px;line-height:1.35;padding:8px 18px;max-width:100%}
+#town-interact button{border-radius:20px;line-height:1.3;max-width:100%}
+#reset-view{bottom:calc(300px*var(--font-scale,1))!important}
+@media (orientation:portrait){
+ #reset-view{bottom:calc(440px*var(--font-scale,1))!important}
+ #town-interact{bottom:calc(150px*var(--font-scale,1))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #town-interact{bottom:96px;width:min(70vw,520px)}
+ #town-interact p{display:none}
+ #town-interact button{font-size:calc(26px*var(--font-scale,1));min-height:56px;padding:8px 24px}
+ #reset-view{bottom:110px!important}
+ #town-status{font-size:calc(24px*var(--font-scale,1))}
+ .vitals [data-info]{font-size:calc(24px*var(--font-scale,1))}
+ .radar [data-counts]{font-size:calc(20px*var(--font-scale,1))}
+ .battle-timer{font-size:calc(34px*var(--font-scale,1))}
+ .skill-chip{width:calc(76px*var(--font-scale,1));height:calc(86px*var(--font-scale,1))}
+ .loot-chip{width:calc(72px*var(--font-scale,1));height:calc(72px*var(--font-scale,1))}
+ #battle-ui .choices button{font-size:calc(24px*var(--font-scale,1));min-height:110px}
+ .choice-title{font-size:calc(28px*var(--font-scale,1))}
+ .choice-desc{font-size:calc(22px*var(--font-scale,1))}
+}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

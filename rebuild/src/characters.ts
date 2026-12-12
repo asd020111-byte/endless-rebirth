@@ -51,9 +51,9 @@ export function hairLayerAvailable(body:'male'|'female',index:number){return bod
 
 // 刪除目前角色（重來）：輸入名字確認防誤刪。名冊還有其他角色時由第一名接替為目前角色；
 // 只剩最後一個時回傳 null，呼叫端清除該帳號存檔並回創角畫面（帳號本身保留）。
-export function deleteCurrentCharacter(p:Profile,typedName:string):Profile|null{
+export function deleteCurrentCharacter(p:Profile):Profile|null{
+ // 2026-12-13 簡化：選定角色後只輸入帳號密碼確認（密碼驗證在 UI 層），不再輸入角色名稱。
  town(p);
- if(typedName.trim()!==(p.name??'冒險者'))throw Error('輸入的名字不符，未刪除。請輸入角色名字「'+(p.name??'冒險者')+'」確認');
  const roster=[...(p.roster??[])];
  if(!roster.length)return null;
  const [next,...rest]=roster;
