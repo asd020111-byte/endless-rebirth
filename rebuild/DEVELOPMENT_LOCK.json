@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "owner": null,
- "acquiredAt": 0,
- "expiresAt": 0
+ "owner": "dungeon-fixed-view",
+ "acquiredAt": 1797069261159,
+ "expiresAt": 1797071061159
 }
