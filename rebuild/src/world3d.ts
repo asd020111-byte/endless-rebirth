@@ -322,8 +322,7 @@ export class World3D{
   const tx=wx(f.x)*(isTown?K:1),tz=wz(f.y)*(isTown?K:1);
   if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<95&&f.y<b.y+46&&f.y>b.y-170;for(const m of b.mats)m.opacity=behind?.42:1;}
   // 傳送/切場景時直接吸附，避免相機慢慢追角色造成脫節飛出感。
-  if(Math.hypot(tx-this.targetPos.x,tz-this.targetPos.z)>18){this.targetPos.x=tx;this.targetPos.z=tz;}
-  else{this.targetPos.x+=(tx-this.targetPos.x)*.5;this.targetPos.z+=(tz-this.targetPos.z)*.5;}
+  this.targetPos.x=tx;this.targetPos.z=tz; // 輸入已是主相機平滑位置，不再二次平滑（雙重平滑造成2D/3D相對抖動）
   const dist=Math.max(13,Math.min(78,(isTown?44:46)/Math.max(.35,f.zoom)));
   // yaw 取負：Phaser 相機 rotation 與 Three 軌道方向相反，同號會讓 2D 角色與
   // 3D 地面反向旋轉、移動方向與畫面不一致（角色飛出 bug 根因）。

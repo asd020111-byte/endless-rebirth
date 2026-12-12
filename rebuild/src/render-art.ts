@@ -5,7 +5,7 @@ import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Directi
 import hairAnchor from './hair-anchor.json';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};
+ private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};private hairOff={x:0,y:0};
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -119,13 +119,17 @@ export class ArtRenderer{
  this.shadow.setPosition(x,y+1).setRotation(this.upright).setDepth(y*0.01-0.0015).setVisible(true); // 影子保持螢幕水平，旋轉相機不拉長變形
  // 不加程式起伏/傾斜/擠壓/殘影：走路幀本身已有重心變化，疊加會造成腳底浮動、
  // 雙重人影與圖層重疊感。只保留攻擊前衝位移。
- let atkX=0;
- if(action==='attack'){const t=Math.min(1,time/.75);
-  atkX=Math.sin(t*Math.PI)*7*(this.facing.includes('w')?-1:this.facing.includes('e')?1:0);}
+ // 攻擊揮砍呈現（光頭攻擊圖未到）：朝面向方向前衝＋傾身，弧光特效在 main 同步；
+ // 不得用舊有髮攻擊幀。前衝曲線先蓄後衝再收。
+ let atkX=0,atkY=0,lean=0;
+ if(action==='attack'){const t=Math.min(1,time/.75);const curve=Math.sin(t*Math.PI);
+  const fv={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0],ne:[.7,-.7],nw:[-.7,-.7],se:[.7,.7],sw:[-.7,.7]}[this.facing]??[0,1];
+  atkX=curve*9*fv[0];atkY=curve*9*fv[1];lean=curve*.14*(fv[0]!==0?Math.sign(fv[0]):.6);}
  // 正式髮型圖層（GPT）：與身體同畫布同錨點疊加，依方向取圖；未到貨款式不疊。
  const hairPath=this.manifest?.hair?.[body+'/'+hairIndex+'/'+clip.direction];
  if(hairPath&&!this.scene.textures.exists(hairPath))void this.queue([hairPath]);
- const anchor=(hairAnchor as unknown as Record<string,[number,number][]>)[body+'/'+clip.direction+'/'+action]?.[frameIdx]??[0,0];
+ const anchorRaw=(hairAnchor as unknown as Record<string,[number,number][]>)[body+'/'+clip.direction+'/'+action]?.[frameIdx]??[0,0];
+ const hk=1-Math.exp(-dt*24);this.hairOff.x+=(anchorRaw[0]-this.hairOff.x)*hk;this.hairOff.y+=(anchorRaw[1]-this.hairOff.y)*hk;const anchor=[this.hairOff.x,this.hairOff.y]; // 錨點平滑，幀間不跳
  const allFrames=hairPath&&this.scene.textures.exists(hairPath)
   ?[...frames,{path:hairPath,x:anchor[0],y:33+anchor[1],depth:9,angle:0,scale:.4,tint:hairTint}]:frames;
  allFrames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
@@ -133,9 +137,9 @@ export class ArtRenderer{
   // 腳底錨點：origin 對齊校正基線（192x288 畫布腳底 y=227），sprite 位置即
   // 世界腳底座標、與影子同點。舊版 origin=(.5,1)+位置 y+33，腳底偏離影子
   // 約15px，相機旋轉180度時偏移反向，角色與影子分離看起來浮空。
-  const px=x+atkX+((f as {x?:number}).x??0)*sc,py=y+(((f as {y?:number}).y??33)-33)*sc;
+  const px=x+atkX+((f as {x?:number}).x??0)*sc,py=y+atkY+(((f as {y?:number}).y??33)-33)*sc;
   // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
   // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
   s.setTexture(f.path).setOrigin(.5,227/288).setScale(sc,sc).setFlipX(false)
-   .setPosition(px,py).setRotation(f.angle+this.upright).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint((f as {tint?:number}).tint??0xffffff).setVisible(true);});return true;}
+   .setPosition(px,py).setRotation(f.angle+this.upright+lean).setDepth(y*0.01+i*0.0001).setAlpha(1).setTint((f as {tint?:number}).tint??0xffffff).setVisible(true);});return true;}
 }

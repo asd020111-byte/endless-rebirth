@@ -51,7 +51,7 @@ export class MonsterRenderer {
   ) {}
 
   /** 畫一隻怪物的正式美術；無對應貼圖時回傳 false，呼叫端改畫程式剪影。 */
-  drawOne(e: Enemy, index: number, time: number, flash: boolean): boolean {
+  drawOne(e: Enemy, index: number, time: number, flash: boolean, dt=1/60): boolean {
     const id = monsterKey(e);
     if (!id) return false;
     const prev = this.last.get(index);
@@ -80,21 +80,21 @@ export class MonsterRenderer {
     this.lastPath.set(index, path);
     const gs = this.ghostState.get(index);
     if (gs && this.ghosts[index]?.visible) {
-      gs.t = Math.min(1, gs.t + 1 / 8);
+      gs.t = Math.min(1, gs.t + dt * 7);
       this.ghosts[index].setAlpha(0.45 * (1 - gs.t) * (1 - gs.t));
       if (gs.t >= 1) this.ghosts[index].setVisible(false);
     }
     // 渲染位置平滑趨近實體位置，移動連貫不抖動。
     const rp = this.renderPos.get(index) ?? {x: e.x, y: e.y};
-    const k = Math.hypot(e.x - rp.x, e.y - rp.y) > 60 ? 1 : 0.55;
+    const k = Math.hypot(e.x - rp.x, e.y - rp.y) > 60 ? 1 : 1 - Math.exp(-dt * 16); // 幀率獨立平滑
     rp.x += (e.x - rp.x) * k; rp.y += (e.y - rp.y) * k;
     this.renderPos.set(index, rp);
     // 滑順：起伏相位依移動、擠壓拉伸、速度傾斜，受擊前撲感由 flash 縮放補。
     const speed = Math.hypot(dx, dy);
     const phase = time * (speed > 0.1 ? 9 : 4) + e.x * 0.1 + index;
     const fly=(e.type??0)===1; // 蝙蝠固定飛行高度，影子在正下方地面（main 繪製）
-    const bob = fly ? -16+Math.sin(phase)*2 : -Math.abs(Math.sin(phase)) * (speed > 0.1 ? 1.4 : 0.6); // 地面怪小起伏不浮空
-    const squash = 1 + Math.sin(phase * 2) * 0.045 + (flash ? -0.08 : 0);
+    const bob = fly ? -16+Math.sin(phase)*1.6 : -Math.abs(Math.sin(phase)) * (speed > 0.1 ? 0.9 : 0.4); // 地面怪小起伏不浮空
+    const squash = 1 + Math.sin(phase * 2) * (25/1000) + (flash ? -0.06 : 0);
     const breathe = 1 + Math.sin(time * 4 + e.y * 0.05) * 0.02;
     s.setTexture(path)
       .setOrigin(0.5, 156/160)

@@ -41,7 +41,7 @@ import {direction,type Direction,type Action} from './art';
 import {World3D,type WorldMode} from './world3d';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
- private cachedChoices:ReturnType<typeof choices>=[];private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'blacksmith',x:650,y:246},{id:'merchant',x:400,y:176}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private options:Phaser.GameObjects.Text[]=[];
+ private cachedChoices:ReturnType<typeof choices>=[];private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'blacksmith',x:650,y:246},{id:'merchant',x:400,y:176}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
@@ -49,8 +49,12 @@ class Arena extends Phaser.Scene {
  private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
  private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
+ // 渲染位置平滑插值（幀率獨立）：固定步模擬在 90/120Hz 螢幕上逐格跳，插值後連貫不抖。
+ private smoothRender(pos:{x:number;y:number},frameDelta:number){if(!this.renderPos||Math.hypot(pos.x-this.renderPos.x,pos.y-this.renderPos.y)>90)this.renderPos={...pos};const k=1-Math.exp(-frameDelta/1000*20);this.renderPos.x+=(pos.x-this.renderPos.x)*k;this.renderPos.y+=(pos.y-this.renderPos.y)*k;return this.renderPos;}
  private showNotice(text:string){const cam=this.cameras.main;const t=this.add.text(cam.width/2,70,text,{fontSize:'18px',color:'#ffe08a',backgroundColor:'#1a2436',padding:{x:10,y:6}}).setOrigin(0.5,0).setDepth(7).setScrollFactor(0);const scale=Math.min(1,(cam.width-16)/t.width);if(scale<1)t.setScale(scale);this.notices.push(t);this.tweens.add({targets:t,alpha:0,duration:2500,onComplete:()=>{t.destroy();this.notices=this.notices.filter(v=>v!==t);}});}
  // 階段 C：成就／每日目標新解鎖時彈跳提示（金幣已自動發放）。
+ // 小王/大王出現提醒（2026-12-12 使用者定版）：中央橫幅顯示 5 秒後淡出消失，不常駐佔畫面。
+ private showBossToast(title:string,name:string,color:string){this.bossToast?.destroy();const cam=this.cameras.main;const z=cam.zoom||1;const t=this.add.text(cam.width/2,cam.height/2+(cam.height*0.46-cam.height/2)/z,title+'\n'+name,{fontSize:'22px',fontStyle:'bold',color,align:'center',backgroundColor:'rgba(20,16,12,0.82)',padding:{x:16,y:9},stroke:'#141a17',strokeThickness:4}).setOrigin(0.5,0.5).setDepth(8).setScrollFactor(0).setAlpha(1);const scale=Math.min(1,260/t.width)/z;t.setScale(scale);this.bossToast=t;document.body.dataset.bossToast=title+' '+name;this.tweens.add({targets:t,scaleX:scale*1.06,scaleY:scale*1.06,duration:180,yoyo:true});setTimeout(()=>{if(this.bossToast===t)this.tweens.add({targets:t,alpha:0,duration:600});},4400);setTimeout(()=>{t.destroy();if(this.bossToast===t){this.bossToast=undefined;delete document.body.dataset.bossToast;}},5000);} // 真實時間 5 秒消失，不受幀率影響
  private showUnlocks(before:Profile,after:Profile){const d=diffUnlocked(before,after);for(const a of d.achievements)this.showNotice('成就解鎖：'+a.name+' ＋'+a.rewardGold+'G'+(a.title?'｜稱號「'+a.title+'」':''));for(const g of d.dailies)this.showNotice('每日目標完成：'+g.name+' ＋'+g.rewardGold+'G');}
  private setDomText(key:string,el:HTMLElement|undefined,text:string){if(el&&this.cacheText.get(key)!==text){this.cacheText.set(key,text);el.textContent=text;}}
  private gear(p:Profile){if(this.appearanceCache?.p!==p)this.appearanceCache={p,v:appearance(p)};return this.appearanceCache.v;}
@@ -482,30 +486,25 @@ class Arena extends Phaser.Scene {
   if(hits.some(h=>h.crit)){if(disp.shake)this.cameras.main.shake(50,.0016);this.hitStopMs=Math.max(this.hitStopMs,18);this.playHit(true);}
   else if(hits.length){this.playHit(false);}
   for(const ev of events)if(ev.startsWith('cast:')){const sid=ev.slice(5);pushFx({kind:'skill',skill:sid,x:b.player.x,y:b.player.y-14,t:0,ttl:.55});}
-  if(events.has('miniBoss')){audio.play('boss');this.showNotice('小王出現！');}
-  if(events.has('bigBoss')){audio.play('boss');this.showNotice('大王降臨！擊敗牠通關！');if(disp.shake)this.cameras.main.shake(200,.006);}
+  if(events.has('miniBoss')){audio.play('boss');const mini=[...b.enemies].reverse().find(e=>e.boss&&!e.bigBoss&&!e.kingdomBoss);this.showBossToast('⚠ 小王出現！','小王・'+(monsterTypes[mini?.type??0]?.name??'守護者'),'#ff9a7a');}
+  if(events.has('bigBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','大王・森王','#f0b84a');if(disp.shake)this.cameras.main.shake(200,.006);}
   if(events.has('bossWarn')){const boss=b.enemies.find(e=>e.boss);if(boss){audio.play('boss');if(!disp.hideWarn)pushFx({kind:'warn',x:boss.x,y:boss.y,t:0,ttl:.6});this.showNotice('BOSS 蓄力中，快離開紅圈！');}}
   if(events.has('cast')){audio.play('cast');pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.45,color:0x7fe3ff});}
   if(events.has('hit')){audio.play('hurt');this.playerFlashUntil=now+.2;}
   if(events.has('bossPhase')){const boss=b.enemies.find(e=>e.boss);if(boss){this.showNotice('BOSS 進入第 '+((boss.phase??0)+1)+' 階段！');pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:.8,color:0xff5544});audio.play('boss');}}
-  if(events.has('miniBoss')){audio.play('boss');this.showNotice('小王出現！');}
-  if(events.has('bigBoss')){audio.play('boss');this.showNotice('大王降臨！擊敗牠通關！');if(disp.shake)this.cameras.main.shake(200,.006);}
-  if(events.has('bossWarn'))this.showNotice('BOSS 蓄力衝擊波！快閃開！');
-  if(events.has('miniBoss'))this.showNotice('小 BOSS 出現！');
-  if(events.has('bigBoss'))this.showNotice('大 BOSS 出現！打倒牠就通關！');
   if(events.has('bossDown'))this.showNotice('大 BOSS 擊殺！通關結算中…');
   if(events.has('elfSpawn'))this.showNotice('小精靈已出現！30 秒內打 15 下！');
   if(events.has('elfEscape'))this.showNotice('小精靈逃走了！「還要再練練！」');
   if(events.has('elfKilled'))this.showNotice('小精靈被打倒了！傳送門開啟了！');
   if(events.has('kingdomEnter'))this.showNotice('進入精靈國度！擊殺 10 隻小精靈！');
-  if(events.has('kingdomBoss'))this.showNotice('精靈國度大 BOSS 出現！');
+  if(events.has('kingdomBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','精靈國度大王','#f0b84a');}
   if(events.has('kingdomReturn'))this.showNotice('回到原副本！時間回到進入精靈國度前！');
   const bossDrops=b.bossDrops??[];if(bossDrops.length>this.prevBossDrops){const d=bossDrops[bossDrops.length-1];this.showNotice('掉落：'+rarityOf(d.quality).name+' '+d.name);if(d.quality==='legendary'||d.quality==='epic')audio.play('chest');this.prevBossDrops=bossDrops.length;}
   if(r.progress.level>this.prevLevel){this.prevLevel=r.progress.level;pushFx({kind:'burst',x:b.player.x,y:b.player.y,t:0,ttl:.6});}
   if(b.chests)for(const ch of b.chests)drawChest(this.groundG(ch.y),ch.x,ch.y,now);
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
-  const artOk=this.characterArt.draw(b.player.x,b.player.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0]);
+  const artOk=this.characterArt.draw(this.smoothRender(b.player,delta).x,this.renderPos!.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0]);
   if(!artOk)drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
@@ -513,7 +512,7 @@ class Arena extends Phaser.Scene {
   for(const d of m.died)pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
-  const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);if(this.monsterArt.drawOne(e,i,now,flash)){drawMonsterShadow(this.groundG(e.y),e);drawMonsterOverlays(this.monsterOverlay,e,now);}else drawMonster(g,e,now,flash);}
+  const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);if(this.monsterArt.drawOne(e,i,now,flash,delta/1000)){drawMonsterShadow(this.groundG(e.y),e);drawMonsterOverlays(this.monsterOverlay,e,now);}else drawMonster(g,e,now,flash);}
   this.monsterArt.endFrame(b.enemies.length);
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
@@ -653,6 +652,10 @@ class Arena extends Phaser.Scene {
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
   for(const n of this.npcSprites){n.img?.setRotation(upright);n.label?.setRotation(upright);}
   this.characterArt.setUpright(upright);this.monsterArt.setUpright(upright);
+  // 角色永遠在畫面內：相機落後不得超過視野邊距（旋轉時用保守半徑）。
+  {const zoomNow=cam.zoom||1;const halfW=Math.min(cam.width,cam.height)/zoomNow/2-30;
+   const dxT=targetPos.x-this.camPos.x,dyT=targetPos.y-this.camPos.y;const dT=Math.hypot(dxT,dyT);
+   if(dT>halfW&&dT>0){this.camPos.x=targetPos.x-dxT/dT*halfW;this.camPos.y=targetPos.y-dyT/dT*halfW;}}
   cam.centerOn(this.camPos.x,this.camPos.y);
   // 2D 地面平鋪跟隨相機（大地圖走到四角不露黑底/切線）：格線吸附重定位。
   if(this.groundBackdrop.length&&this.groundBackdrop[0].visible){
@@ -664,7 +667,7 @@ class Arena extends Phaser.Scene {
    if(this.townGround?.visible&&!r)this.townGround.setPosition(cx,cy);
   }
   {const mode:WorldMode=r?((b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest')) as WorldMode):'town';
-   this.world3d.update({mode,x:targetPos.x,y:targetPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap});}
+   this.world3d.update({mode,x:this.camPos.x,y:this.camPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap});} // 與 Phaser 相機共用同一平滑位置，2D角色與3D地面不相對抖動
   const setHidden=(el:HTMLElement|undefined,hidden:boolean)=>{if(el&&el.hidden!==hidden)el.hidden=hidden;};
   setHidden(this.town,!!r||!this.townOpen);setHidden(this.townToggle,true);
   setHidden(document.getElementById('save-controls')??undefined,!!r);

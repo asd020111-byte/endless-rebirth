@@ -510,7 +510,7 @@ export function drawPortal(g: G, x: number, y: number, time: number): void {
 /** Little treasure chest with a pulsing gold halo. */
 export function drawChest(g: G, x: number, y: number, time: number): void {
   // 落地：接觸影子在地面、光圈貼地橢圓、箱底壓在 y+8，不浮空。
-  const halo = 0.35 + 0.15 * Math.sin(time * 3);
+  const halo = 0.42 + 0.06 * Math.sin(time * 2); // 寶箱落地靜止，只留微弱光圈呼吸，不飄移抖動
   g.fillStyle(0x000000, 0.4); g.fillEllipse(x, y + 8, 30, 9);
   g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 36, 13);
   g.fillStyle(0xf4d06f, 0.10); g.fillTriangle(x - 10, y + 7, x + 10, y + 7, x, y - 34);
