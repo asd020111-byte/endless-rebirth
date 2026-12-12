@@ -22,16 +22,33 @@ export function worldToMap(x:number,y:number){return {x:x*320/TOWN_WORLD.w,y:y*2
 // 仍在區內 → 全方向卡死；NPC 碰撞圈與建築矩形重疊形成夾角死角。
 // 新版：玩家腳底半徑 PLAYER_R 的圓形碰撞 + 滑牆求解 + 脫困推擠。
 export const PLAYER_R=9;
+// 可走範圍擴大（南北直向尤其）：廣場外草地可走，邊界以樹林圍欄提示，
+// 不再撞隱形牆。座標與 3D 場景統一縮放（world3d K=2.3）對齊。
+export const TOWN_BOUNDS={x0:-220,y0:-180,x1:1020,y1:780};
 const HOUSES:[number,number][]=[[150,190],[650,190],[150,500],[650,500],[400,118]];
-// 建築碰撞盒貼牆身基座（不含屋簷出挑）：半寬 70、南緣 hy+18 留門前互動空間。
-const houseRect=([hx,hy]:[number,number])=>({x0:hx-70,x1:hx+70,y0:hy-58,y1:hy+18});
-// 路燈/樹木/灌木/岩石/NPC 碰撞圈縮小到腳底範圍，避免與建築重疊夾死。
+// 建築碰撞=完整地面佔地（四邊一致）：3D 建築寬11/深6.5單位、場景縮放2.3
+// 換算世界約134×79px，碰撞盒取半寬72、hy-46..hy+46 完整覆蓋基座，
+// 北側也不能走上屋頂。門前互動點在盒外（見 NPC_POINTS）。
+const houseRect=([hx,hy]:[number,number])=>({x0:hx-72,x1:hx+72,y0:hy-46,y1:hy+46});
+// 路燈/樹木/灌木/岩石碰撞圈貼腳底視覺；NPC 本身不設碰撞不擋路。
 const PROPS:[number,number,number][]=[[300,250,9],[500,250,9],[300,390,9],[500,390,9],
- [60,90,11],[740,80,11],[70,540,11],[735,545,11],[210,330,8],[590,330,8],[120,410,8],[680,410,8],
- [650,214,8],[400,142,8]];
+ [60,90,14],[740,80,14],[70,540,14],[735,545,14],[210,330,10],[590,330,10],[120,410,10],[680,410,10]];
+/** 每個 NPC 的可達互動點（門前空地，碰撞盒外）與站位。南側建築門朝北。 */
+export const NPC_POINTS=[
+ {name:'旅館／補給',x:150,y:252,npcX:150,npcY:246},
+ {name:'鐵匠鋪',x:650,y:252,npcX:650,npcY:246},
+ {name:'公會委託',x:150,y:438,npcX:150,npcY:444},
+ {name:'副本',x:650,y:438,npcX:650,npcY:444},
+ {name:'商店',x:400,y:180,npcX:400,npcY:176},
+];
+export function nearestNpcPoint(x:number,y:number,radius=78){
+ let best:typeof NPC_POINTS[number]|null=null,bd=radius;
+ for(const n of NPC_POINTS){const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n;}}
+ return best;
+}
 export function blockedAtWorld(x:number,y:number):boolean{
  // 噴泉水池碰撞橢圓涵蓋水池（南緣 310+82=392，出生點 448 明確在池外不壓邊）。
- if(Math.hypot((x-400)/(90+PLAYER_R),(y-310)/(82+PLAYER_R))<=1)return true;
+ if(Math.hypot((x-400)/(42+PLAYER_R),(y-310)/(44+PLAYER_R))<=1)return true; // 噴泉池視覺半徑約42px
  for(const h of HOUSES){const r=houseRect(h);
   const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
   if(Math.hypot(x-cx,y-cy)<PLAYER_R)return true;}
@@ -40,7 +57,7 @@ export function blockedAtWorld(x:number,y:number):boolean{
 const clampTown=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 /** 到最近碰撞體的邊距（>0 可站，越大越空曠）。 */
 function townMargin(x:number,y:number):number{
- let m=(Math.hypot((x-400)/(90+PLAYER_R),(y-310)/(82+PLAYER_R))-1)*82;
+ let m=(Math.hypot((x-400)/(42+PLAYER_R),(y-310)/(44+PLAYER_R))-1)*38;
  for(const h of HOUSES){const r=houseRect(h);
   const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
   m=Math.min(m,Math.hypot(x-cx,y-cy)-PLAYER_R);}
@@ -49,13 +66,13 @@ function townMargin(x:number,y:number):number{
 }
 /** 最近可站位置：身在碰撞內（出生/傳送/舊存檔）時環狀搜尋推到最近空位。 */
 export function nearestWalkableTown(x:number,y:number):{x:number;y:number}{
- const cx=clampTown(x,24,776),cy=clampTown(y,24,576);
+ const cx=clampTown(x,TOWN_BOUNDS.x0,TOWN_BOUNDS.x1),cy=clampTown(y,TOWN_BOUNDS.y0,TOWN_BOUNDS.y1);
  if(!blockedAtWorld(cx,cy))return {x:cx,y:cy};
  let fallback:{x:number;y:number}|null=null;
  for(let rad=4;rad<=220;rad+=4){
   let best:{x:number;y:number}|null=null,bd=1e9;
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2;
-   const px=clampTown(cx+Math.cos(a)*rad,24,776),py=clampTown(cy+Math.sin(a)*rad,24,576);
+   const px=clampTown(cx+Math.cos(a)*rad,TOWN_BOUNDS.x0,TOWN_BOUNDS.x1),py=clampTown(cy+Math.sin(a)*rad,TOWN_BOUNDS.y0,TOWN_BOUNDS.y1);
    if(blockedAtWorld(px,py))continue;
    if(!fallback)fallback={x:px,y:py};
    // 優先選邊距充足的空位，不落在建築與 NPC 之間的夾角口袋。
@@ -78,7 +95,7 @@ export function moveTownCollision(pos:{x:number;y:number},dx:number,dy:number,st
  const tries:[number,number][]=[[ux,uy],[ux,0],[0,uy]];
  // 偏轉方向依前方暢通程度選邊（探測 8/16/24px），避免左右振盪回原地。
  const clearance=([tx,ty]:[number,number])=>[8,16,24,36].reduce((n,d)=>
-  n+(blockedAtWorld(clampTown(p.x+tx*d,24,776),clampTown(p.y+ty*d,24,576))?0:1),0);
+  n+(blockedAtWorld(clampTown(p.x+tx*d,TOWN_BOUNDS.x0,TOWN_BOUNDS.x1),clampTown(p.y+ty*d,TOWN_BOUNDS.y0,TOWN_BOUNDS.y1))?0:1),0);
  // 偏轉角度由小到大（含 90° 純側滑貼牆繞角），同角度左右依暢通程度選邊。
  for(const deg of [35,60,80,90,115,140]){ // >90 僅在邊距改善時接受（夾角脫困）
   const pair:[number,number][]=[deg,-deg].map(d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
@@ -92,7 +109,7 @@ export function moveTownCollision(pos:{x:number;y:number},dx:number,dy:number,st
   for(let ti=0;ti<tries.length;ti++){
    const [tx,ty]=tries[ti];
    const tl=Math.hypot(tx,ty);if(tl<0.25)continue; // 微小分量不算移動，避免擋住偏轉滑行
-   const nx=clampTown(p.x+tx/tl*d,24,776),ny=clampTown(p.y+ty/tl*d,24,576);
+   const nx=clampTown(p.x+tx/tl*d,TOWN_BOUNDS.x0,TOWN_BOUNDS.x1),ny=clampTown(p.y+ty/tl*d,TOWN_BOUNDS.y0,TOWN_BOUNDS.y1);
    if(blockedAtWorld(nx,ny)||(Math.abs(nx-p.x)<=0.01&&Math.abs(ny-p.y)<=0.01))continue;
    // 偏轉滑行不得更貼近碰撞體（擦牆振盪來源）；全向/逐軸不受此限。
    if(ti>=3&&townMargin(nx,ny)<Math.min(townMargin(p.x,p.y),2)-0.5)continue;
@@ -109,7 +126,7 @@ export function moveTownCollision(pos:{x:number;y:number},dx:number,dy:number,st
  */
 export function townPath(from:{x:number;y:number},to:{x:number;y:number}):{x:number;y:number}[]{
  const start=nearestWalkableTown(from.x,from.y),goal=nearestWalkableTown(to.x,to.y);
- const cell=16,x0=24,y0=24,nx=Math.floor((776-x0)/cell)+1,ny=Math.floor((576-y0)/cell)+1;
+ const cell=16,x0=TOWN_BOUNDS.x0,y0=TOWN_BOUNDS.y0,nx=Math.floor((TOWN_BOUNDS.x1-x0)/cell)+1,ny=Math.floor((TOWN_BOUNDS.y1-y0)/cell)+1;
  const node=(i:number,j:number)=>({x:x0+i*cell,y:y0+j*cell});
  const si=Math.round((start.x-x0)/cell),sj=Math.round((start.y-y0)/cell);
  const gi=Math.round((goal.x-x0)/cell),gj=Math.round((goal.y-y0)/cell);

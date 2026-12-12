@@ -10,9 +10,10 @@ const S=1/28; // 世界座標 -> 3D 單位
 // 玩家/NPC 同高（±5%），所有物件依此表，不得忽大忽小。詳見 ART_STANDARD.md。
 export const SCALE={char:2.1,door:2.73,eave:5.6,roofPeak:6.6,buildingW:11,buildingD:6.5,lamp:3.78,tree:7.4,bush:1.3,rock:1.3};
 const wx=(x:number)=>(x-400)*S, wz=(y:number)=>(y-300)*S;
+const K=2.3; // 主城場景統一縮放：建築/噴泉/NPC/物件/相機目標全乘 K，視覺佔地=碰撞盒
 export class World3D{
  ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
- private town:Any;private dungeon:Any;private crowdSprites:Any[]=[];private dungeonId='';
+ private town:Any;private dungeon:Any;private buildingMats:{x:number;y:number;mats:Any[]}[]=[];private crowdSprites:Any[]=[];private dungeonId='';
  private groundMats:Record<string,Any>={};private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
  constructor(){void this.init();}
  private async init(){
@@ -149,7 +150,7 @@ export class World3D{
   overlay.rotation.x=-Math.PI/2;overlay.position.y=.025;overlay.receiveShadow=true;g.add(overlay);
   // 廣場中央圓環石紋（打破平鋪重複感）＋草地邊緣融合環
   const ring=new T.Mesh(new T.RingGeometry(7.9,8.35,48),new T.MeshStandardMaterial({color:0x9a8a68,roughness:1,transparent:true,opacity:.55}));
-  ring.rotation.x=-Math.PI/2;ring.position.set(0,.035,wz(310));ring.receiveShadow=true;g.add(ring);
+  ring.rotation.x=-Math.PI/2;ring.position.set(0,.035,wz(310)*K);ring.receiveShadow=true;g.add(ring);
   // 廣場邊緣灌木列（遮石板與草地接縫，留四面出入口）
   for(let i=0;i<44;i++){
    const t=i/44*Math.PI*2,x=Math.cos(t)*50,z=Math.sin(t)*38;
@@ -174,7 +175,7 @@ export class World3D{
    // 斜面屋頂：兩片屋面板＋屋脊＋兩端山牆三角，屋簷出挑 0.7。
    // 屋頂用程式瓦片貼圖：舊版裁立面圖上半貼屋頂，透明區 RGB 為黑，
    // 屋面板側面/底面與山牆變成大片純黑破面。瓦片貼圖全不透明、無黑面。
-   const roofMat=new T.MeshStandardMaterial({map:this.roofTexture(),roughness:.9,emissive:0x1c2733,emissiveIntensity:.35});
+   const roofMat=new T.MeshStandardMaterial({map:this.roofTexture(),roughness:.9,emissive:0x1c2733,emissiveIntensity:.35,transparent:true});
    const rise=SCALE.roofPeak-SCALE.eave,halfD=SCALE.buildingD/2+.38;
    const slopeLen=Math.hypot(rise,halfD),ang=Math.atan2(rise,halfD);
    for(const sgn of [1,-1]){
@@ -205,37 +206,39 @@ export class World3D{
    const base=new T.Mesh(new T.BoxGeometry(SCALE.buildingW+.8,.5,SCALE.buildingD+.8),new T.MeshStandardMaterial({color:0x9a8f78,roughness:1}));
    base.position.set(0,.25,0);base.receiveShadow=true;grp.add(base);
    grp.position.set(bx,0,bz);
+   const mats:Any[]=[];grp.traverse((o:Any)=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach((m:Any)=>{m.transparent=true;if(!mats.includes(m))mats.push(m);});}});
+   this.buildingMats.push({x,y,mats});
    if(y>300)grp.rotation.y=Math.PI; // 南側建築正門朝廣場（北）
    g.add(grp);
   }
   // 噴泉（立體）
   const stone=new T.MeshStandardMaterial({color:0xa79d86,roughness:.95,emissive:0x3a3428,emissiveIntensity:.22});
   const stoneDark=new T.MeshStandardMaterial({color:0x8a7f68,roughness:.95,emissive:0x2e2a20,emissiveIntensity:.22});
-  const pool=new T.Mesh(new T.CylinderGeometry(2.7,3.05,1,28),stoneDark);
-  pool.position.set(0,.5,wz(310));pool.castShadow=pool.receiveShadow=true;g.add(pool);
-  const rim=new T.Mesh(new T.TorusGeometry(2.72,.2,10,32),stone);
-  rim.rotation.x=Math.PI/2;rim.position.set(0,1.02,wz(310));rim.castShadow=true;g.add(rim);
-  const water=new T.Mesh(new T.CylinderGeometry(2.45,2.45,.22,28),
+  const pool=new T.Mesh(new T.CylinderGeometry(2.5,2.8,1,28),stoneDark);
+  pool.position.set(0,.5,wz(310)*K);pool.castShadow=pool.receiveShadow=true;g.add(pool);
+  const rim=new T.Mesh(new T.TorusGeometry(2.52,.2,10,32),stone);
+  rim.rotation.x=Math.PI/2;rim.position.set(0,1.02,wz(310)*K);rim.castShadow=true;g.add(rim);
+  const water=new T.Mesh(new T.CylinderGeometry(2.25,2.25,.22,28),
    new T.MeshStandardMaterial({color:0x63c2e8,transparent:true,opacity:.88,roughness:.12,metalness:.1,emissive:0x1a4a66,emissiveIntensity:.35}));
-  water.position.set(0,.96,wz(310));g.add(water);
+  water.position.set(0,.96,wz(310)*K);g.add(water);
   const pillar=new T.Mesh(new T.CylinderGeometry(.42,.68,2.2,12),stone);
-  pillar.position.set(0,2,wz(310));pillar.castShadow=true;g.add(pillar);
+  pillar.position.set(0,2,wz(310)*K);pillar.castShadow=true;g.add(pillar);
   const tier=new T.Mesh(new T.CylinderGeometry(1.25,.55,.5,20),stoneDark);
-  tier.position.set(0,3.15,wz(310));tier.castShadow=true;g.add(tier);
+  tier.position.set(0,3.15,wz(310)*K);tier.castShadow=true;g.add(tier);
   const tierWater=new T.Mesh(new T.CylinderGeometry(1.08,1.08,.16,20),
    new T.MeshStandardMaterial({color:0x7fd0f0,transparent:true,opacity:.9,roughness:.12,emissive:0x1a4a66,emissiveIntensity:.4}));
-  tierWater.position.set(0,3.42,wz(310));g.add(tierWater);
+  tierWater.position.set(0,3.42,wz(310)*K);g.add(tierWater);
   const spout=new T.Mesh(new T.CylinderGeometry(.16,.3,.9,10),stone);
-  spout.position.set(0,3.85,wz(310));spout.castShadow=true;g.add(spout);
+  spout.position.set(0,3.85,wz(310)*K);spout.castShadow=true;g.add(spout);
   const orb=new T.Mesh(new T.SphereGeometry(.34,14,12),
    new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
-  orb.position.set(0,4.5,wz(310));g.add(orb);
+  orb.position.set(0,4.5,wz(310)*K);g.add(orb);
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*2.3,wz(214)*2.3+5,3.13,4.65,.79));
-  g.add(this.sprite('assets/npcs/merchant/s/00.png',0,wz(142)*2.3+5,3.13,4.65,.79));
+  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650)*K,wz(246)*K,4.6,6.9,.79));
+  g.add(this.sprite('assets/npcs/merchant/s/00.png',wx(400)*K,wz(176)*K,4.6,6.9,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
-  for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x)*1.9,wz(y)*1.9,h*.78,h,.94));
+  for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x)*K,wz(y)*K,h*.78,h,.94));
   // 廣場外圍樹林邊界：旋轉/縮放任何角度只看到樹林與霧，不露地面切邊/虛空。
   // 立體樹林兩圈（樹幹＋樹冠體積、落地陰影），不用平面貼圖列；
   // 外圈漸入霧中，地面貼圖延伸融合，無綠帶切割/接縫。
@@ -249,7 +252,7 @@ export class World3D{
   }
   // 50 假人（?crowd=50）：共用兩張貼圖的 sprite，位置由主程式同步
   for(let i=0;i<50;i++){
-   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,3.13,4.65,.79);
+   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,4.6,6.9,.79);
    s.visible=false;g.add(s);this.crowdSprites.push(s);
   }
   return g;
@@ -260,7 +263,7 @@ export class World3D{
   const under=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:underTex,color:0x8aa87c,roughness:1}));
   under.rotation.x=-Math.PI/2;under.position.y=-.08;under.receiveShadow=true;g.add(under);
   for(const id of ['forest','mist','ruins','ember','abyss']){
-   const m=this.ground('assets/dungeons/'+id+'.jpg',110,84,2);
+   const m=this.ground('assets/dungeons/'+id+'.jpg',190,146,3);
    m.visible=id==='forest';this.groundMats[id]=m;g.add(m);
   }
   // 翠語森林立體物件：樹幹圓柱＋樹冠球體（真 3D 體積）＋GPT 物件 billboard 混排
@@ -305,14 +308,15 @@ export class World3D{
   if(isTown){this.scene.background.set(0x8fb8a4);this.scene.fog.color.set(0x8fb8a4);}
   this.crowdSprites.forEach((s,i)=>{
    const c=f.crowd[i];s.visible=isTown&&!!c;
-   if(c)s.position.set(wx(c.x)*1.7,0,wz(c.y)*1.7);
+   if(c)s.position.set(wx(c.x)*K,0,wz(c.y)*K);
   });
   // 相機軌道：繞角色旋轉（rot）＋縮放（zoom），平滑跟隨避免跳動。
-  const tx=wx(f.x),tz=wz(f.y);
+  const tx=wx(f.x)*(isTown?K:1),tz=wz(f.y)*(isTown?K:1);
+  if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<95&&f.y<b.y+46&&f.y>b.y-170;for(const m of b.mats)m.opacity=behind?.42:1;}
   // 傳送/切場景時直接吸附，避免相機慢慢追角色造成脫節飛出感。
   if(Math.hypot(tx-this.targetPos.x,tz-this.targetPos.z)>18){this.targetPos.x=tx;this.targetPos.z=tz;}
   else{this.targetPos.x+=(tx-this.targetPos.x)*.5;this.targetPos.z+=(tz-this.targetPos.z)*.5;}
-  const dist=Math.max(13,Math.min(78,(isTown?64:46)/Math.max(.35,f.zoom)));
+  const dist=Math.max(13,Math.min(78,(isTown?44:46)/Math.max(.35,f.zoom)));
   // yaw 取負：Phaser 相機 rotation 與 Three 軌道方向相反，同號會讓 2D 角色與
   // 3D 地面反向旋轉、移動方向與畫面不一致（角色飛出 bug 根因）。
   const yaw=-f.rot,pitch=.95;

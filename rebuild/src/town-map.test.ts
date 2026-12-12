@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {blockedAt,blockedAtWorld,mapToWorld,moveTownCollision,nearestNpc,nearestWalkableTown,npcs,townPath,townBlocked,worldToMap} from './town-map';
+import {blockedAt,blockedAtWorld,mapToWorld,moveTownCollision,nearestNpc,nearestNpcPoint,nearestWalkableTown,NPC_POINTS,npcs,TOWN_BOUNDS,townPath,townBlocked,worldToMap} from './town-map';
 import {validate,type Manifest} from './art';
 import manifestJson from '../public/assets/manifest.json';
 const manifest=manifestJson as unknown as Manifest;
@@ -61,16 +61,19 @@ describe('town map art',()=>{
   expect(blockedAtWorld(400,300)).toBe(true); // 噴泉
   expect(blockedAtWorld(400,412)).toBe(false);
   expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
-  expect(blockedAtWorld(162,222)).toBe(false); // 房子南側門口可站（基座南緣+玩家半徑外）
+  expect(blockedAtWorld(162,222)).toBe(true); // 完整佔地：南緣基座內不可站
+  expect(blockedAtWorld(150,252)).toBe(false); // 門前互動點可站
+  expect(blockedAtWorld(150,150)).toBe(true); // 北側完整佔地，不能走上屋頂
+  expect(blockedAtWorld(150,130)).toBe(false); // 建築北側空地可站（被遮擋/半透明）
   expect(blockedAtWorld(20,300)).toBe(false); // 世界放大，廣場外可走
   expect(blockedAtWorld(-600,-400)).toBe(false);
   expect(blockedAtWorld(1400,1000)).toBe(false);
   expect(blockedAtWorld(100,300)).toBe(false);
-  // 噴泉水池邊緣不可站入（視覺半徑約90px）、路燈/NPC 碰撞圈、出生點可站。
-  expect(blockedAtWorld(400,375)).toBe(true);
-  expect(blockedAtWorld(485,310)).toBe(true);
+  // 噴泉水池視覺半徑約42px，池內不可站、池緣外可站。
+  expect(blockedAtWorld(400,340)).toBe(true);
+  expect(blockedAtWorld(400,365)).toBe(false);
   expect(blockedAtWorld(300,250)).toBe(true); // 路燈
-  expect(blockedAtWorld(650,214)).toBe(true); // 鐵匠 NPC
+  expect(blockedAtWorld(650,246)).toBe(false); // NPC 本身不擋路
   expect(blockedAtWorld(400,448)).toBe(false); // 出生點
  });
  it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{
@@ -85,12 +88,12 @@ describe('town collision (2026-12-12 stuck fix)',()=>{
   let cur={...p};for(let i=0;i<steps;i++)cur=moveTownCollision(cur,dx,dy,3.5);return cur;};
  it('slides along building wall instead of stopping dead',()=>{
   // 旅館南牆外斜向往東北推：應沿牆往東滑行大幅前進。
-  const end=walk({x:110,y:222},1,-0.6);
+  const end=walk({x:110,y:252},1,-0.6);
   expect(end.x).toBeGreaterThan(230);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
  });
  it('slides around building corners',()=>{
-  const end=walk({x:60,y:222},1,-1);
+  const end=walk({x:60,y:252},1,-1);
   expect(end.x).toBeGreaterThan(200);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
  });
@@ -117,10 +120,24 @@ describe('town collision (2026-12-12 stuck fix)',()=>{
  it('fountain south edge and spawn are walkable, pool is not',()=>{
   expect(blockedAtWorld(400,448)).toBe(false);
   expect(blockedAtWorld(400,405)).toBe(false);
-  expect(blockedAtWorld(400,380)).toBe(true);
+  expect(blockedAtWorld(400,345)).toBe(true);
   const end=walk({x:400,y:448},0,-1,60); // 往北撞噴泉沿池緣滑行繞過，不進水不卡死
   expect(Math.hypot(end.x-400,end.y-448)).toBeGreaterThan(60);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
+ });
+ it('npc interaction points reachable from plaza center',()=>{
+  for(const n of NPC_POINTS){
+   expect(blockedAtWorld(n.x,n.y)).toBe(false);
+   expect(nearestNpcPoint(n.x,n.y)?.name).toBe(n.name);
+   const pts=townPath({x:400,y:448},n);let p={x:400,y:448};
+   for(const t of pts)for(let i=0;i<400&&Math.hypot(t.x-p.x,t.y-p.y)>5;i++)p=moveTownCollision(p,t.x-p.x,t.y-p.y,3.5);
+   expect(Math.hypot(n.x-p.x,n.y-p.y)).toBeLessThan(12);
+  }
+ });
+ it('expanded bounds: north-south range is large',()=>{
+  expect(TOWN_BOUNDS.y1-TOWN_BOUNDS.y0).toBeGreaterThanOrEqual(900);
+  const end=walk({x:400,y:448},0,-1,400);
+  expect(end.y).toBeLessThan(-100); // 繞噴泉/商店後可走到北邊樹林
  });
  it('no stuck point: every walkable grid point can move in some direction',()=>{
   for(let x=40;x<=760;x+=40)for(let y=40;y<=560;y+=40){

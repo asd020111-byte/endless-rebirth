@@ -2,6 +2,7 @@ import {mounted,AnimationState,poseRig} from './rig';
 import type {Layer} from './art';
 import Phaser from 'phaser';
 import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Direction,type Action} from './art';
+import hairAnchor from './hair-anchor.json';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
  private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};
@@ -115,7 +116,7 @@ export class ArtRenderer{
   for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}
   const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[frameIdx%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
  if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,32,10,0x1a2416,0.42);
- this.shadow.setPosition(x,y+1).setDepth(y*0.01-0.0015).setVisible(true);
+ this.shadow.setPosition(x,y+1).setRotation(this.upright).setDepth(y*0.01-0.0015).setVisible(true); // 影子保持螢幕水平，旋轉相機不拉長變形
  // 不加程式起伏/傾斜/擠壓/殘影：走路幀本身已有重心變化，疊加會造成腳底浮動、
  // 雙重人影與圖層重疊感。只保留攻擊前衝位移。
  let atkX=0;
@@ -124,14 +125,15 @@ export class ArtRenderer{
  // 正式髮型圖層（GPT）：與身體同畫布同錨點疊加，依方向取圖；未到貨款式不疊。
  const hairPath=this.manifest?.hair?.[body+'/'+hairIndex+'/'+clip.direction];
  if(hairPath&&!this.scene.textures.exists(hairPath))void this.queue([hairPath]);
+ const anchor=(hairAnchor as unknown as Record<string,[number,number][]>)[body+'/'+clip.direction+'/'+action]?.[frameIdx]??[0,0];
  const allFrames=hairPath&&this.scene.textures.exists(hairPath)
-  ?[...frames,{path:hairPath,x:0,y:33,depth:9,angle:0,scale:.4,tint:hairTint}]:frames;
+  ?[...frames,{path:hairPath,x:anchor[0],y:33+anchor[1],depth:9,angle:0,scale:.4,tint:hairTint}]:frames;
  allFrames.forEach((f,i)=>{const s=this.sprites[i]??(this.sprites[i]=this.scene.add.image(0,0,f.path));
   const sc=(f.scale??1)*0.66; // 比例標準：角色高=1單位=主城世界36px（內容136px*0.4*0.66），與門1.3/屋簷2.2單位一致
   // 腳底錨點：origin 對齊校正基線（192x288 畫布腳底 y=227），sprite 位置即
   // 世界腳底座標、與影子同點。舊版 origin=(.5,1)+位置 y+33，腳底偏離影子
   // 約15px，相機旋轉180度時偏移反向，角色與影子分離看起來浮空。
-  const px=x+atkX,py=y;
+  const px=x+atkX+((f as {x?:number}).x??0)*sc,py=y+(((f as {y?:number}).y??33)-33)*sc;
   // 圖層深度只用微間距（0.0001）：身體/衣服/武器永遠同組排序，不會被 1px 外的
   // 物件/NPC/怪物深度插進圖層之間造成穿插重疊（舊 i*0.01 等於 1px/層）。
   s.setTexture(f.path).setOrigin(.5,227/288).setScale(sc,sc).setFlipX(false)
