@@ -480,7 +480,7 @@ class Arena extends Phaser.Scene {
   if(r.phase==='finished'&&this.prevPhase!=='finished')audio.play('return');this.prevPhase=r.phase;
   const dx=b.player.x-oldPos.x,dy=b.player.y-oldPos.y;const moving=Math.hypot(dx,dy)>.1;
   if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
-  if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;pushFx({kind:'slash',x:b.player.x,y:b.player.y,t:0,ttl:.28,angle:ang});}
+  if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.28,angle:ang});} // 弧光與渲染腳底同點
   else this.attackT=Math.min(1,this.attackT+delta/750);
   for(const h of hits){if(h.n<=0)continue;this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:.25,color:h.crit?0xffa63d:0xffe08a});this.flashSpots.push({x:h.x,y:h.y,until:now+.15});}
   if(hits.some(h=>h.crit)){if(disp.shake)this.cameras.main.shake(50,.0016);this.hitStopMs=Math.max(this.hitStopMs,18);this.playHit(true);}
@@ -671,7 +671,7 @@ class Arena extends Phaser.Scene {
    if(this.townGround?.visible&&!r)this.townGround.setPosition(cx,cy);
   }
   {const mode:WorldMode=r?((b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest')) as WorldMode):'town';
-   this.world3d.update({mode,x:this.camPos.x,y:this.camPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap});} // 與 Phaser 相機共用同一平滑位置，2D角色與3D地面不相對抖動
+   this.world3d.update({mode,x:this.camPos.x,y:this.camPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap,phaserZoom:cam.zoom,viewW:cam.width,viewH:cam.height});} // 與 Phaser 相機共用同一平滑位置，2D角色與3D地面不相對抖動
   const setHidden=(el:HTMLElement|undefined,hidden:boolean)=>{if(el&&el.hidden!==hidden)el.hidden=hidden;};
   setHidden(this.town,!!r||!this.townOpen);setHidden(this.townToggle,true);
   setHidden(document.getElementById('save-controls')??undefined,!!r);

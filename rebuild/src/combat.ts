@@ -52,7 +52,9 @@ export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
 /** 把掉落／寶箱／傳送門夾回 HUD 安全區（暫停恢復舊局時也要呼叫）。 */
 export function clampBattleDrops(b:Battle):void{
  for(const d of b.drops){clampToArena(d);pushOutOfProps(d,6);}
- for(const c of b.chests??[]){clampToArena(c);pushOutOfProps(c,8);}
+ for(const c of b.chests??[]){clampToArena(c);pushOutOfProps(c,10);}
+ for(const d of b.bossDrops??[])if(d.x!==undefined&&d.y!==undefined){const pt={x:d.x,y:d.y};clampToArena(pt);pushOutOfProps(pt,8);d.x=pt.x;d.y=pt.y;}
+ for(const d of b.cardDrops??[]){clampToArena(d);pushOutOfProps(d,8);}
  if(b.portal)clampToArena(b.portal);
 }
 export type HitFx={x:number;y:number;n:number;crit:boolean};

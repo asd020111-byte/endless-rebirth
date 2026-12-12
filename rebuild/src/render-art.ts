@@ -120,7 +120,7 @@ export class ArtRenderer{
   const parts={...clip.frames[frameIdx]};
   for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}
   const base=this.manifest?.rigs?.[body];const rig=base&&clip.poses?poseRig(base,clip.poses[frameIdx%clip.poses.length]):base;const frames=Object.entries(parts).map(([layer,f])=>rig?mounted(f,layer as Layer,rig):{...f,angle:f.angle??0}).sort((a,b)=>a.depth-b.depth);if(!frames.length||frames.some(f=>!this.scene.textures.exists(f.path)))return false;
- if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,32,10,0x1a2416,0.42);
+ if(!this.shadow)this.shadow=this.scene.add.ellipse(0,0,20,7,0x1a2416,0.38);
  this.shadow.setPosition(x,y+1).setRotation(this.upright).setDepth(y*0.01-0.0015).setVisible(true); // 影子保持螢幕水平，旋轉相機不拉長變形
  // 不加程式起伏/傾斜/擠壓/殘影：走路幀本身已有重心變化，疊加會造成腳底浮動、
  // 雙重人影與圖層重疊感。只保留攻擊前衝位移。
@@ -129,7 +129,7 @@ export class ArtRenderer{
  let atkX=0,atkY=0,lean=0;
  if(action==='attack'){const t=Math.min(1,time/.75);const curve=Math.sin(t*Math.PI);
   const fv={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0],ne:[.7,-.7],nw:[-.7,-.7],se:[.7,.7],sw:[-.7,.7]}[this.facing]??[0,1];
-  atkX=curve*9*fv[0];atkY=curve*9*fv[1];lean=curve*.14*(fv[0]!==0?Math.sign(fv[0]):.6);}
+  atkX=curve*9*fv[0];atkY=curve*9*fv[1];lean=curve*.07*(fv[0]!==0?Math.sign(fv[0]):.6);}
  // 髮型與身體逐幀烘焙合成單一貼圖（2026-12-12 根治亂飄）：舊版髮型獨立
  // sprite＋錨點平滑滯後，走路/轉向時頭髮與頭分離。合成後同一個 sprite，
  // 物理上不可能分離；快取 key=圖層路徑+偏移+髮色，每幀只烘一次。
@@ -148,7 +148,9 @@ export class ArtRenderer{
 
  /** 把身體/裝備/髮型圖層合成一張 192x288 canvas 貼圖並快取。 */
  private bake(layers:{path:string;x?:number;y?:number;angle?:number;scale?:number;tint?:number}[]):string{
-  const key='bake-v2:' // 版本入 key，避免舊快取貼圖殘留+layers.map(f=>[f.path,f.x??0,f.y??33,f.angle??0,f.scale??.4,f.tint??0xffffff].join(',')).join('|');
+  // 版本入 key 避免舊快取殘留；key 必須含全部圖層參數（舊版註解吃掉後半段，
+  // 所有幀共用同一張烘焙圖，攻擊/走路幀全錯位、髮型看似亂飄）。
+  const key='bake-v3:'+layers.map(f=>[f.path,f.x??0,f.y??33,f.angle??0,f.scale??.4,f.tint??0xffffff].join(',')).join('|');
   const hit=this.baked.get(key);if(hit&&this.scene.textures.exists(hit))return hit;
   const tex=this.scene.textures.createCanvas(key,192,288);
   if(!tex)return layers[0].path;

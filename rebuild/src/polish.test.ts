@@ -124,7 +124,7 @@ describe('drawMonster', () => {
     const m = g();
     drawMonster(m, foe({boss: true}), 0, false);
     expect(m.count('fillTriangle')).toBeGreaterThanOrEqual(3);
-    expect(m.count('strokeCircle')).toBeGreaterThanOrEqual(1);
+    expect(m.count('strokeEllipse')).toBeGreaterThanOrEqual(1); // 光環改貼地橢圓（座標根治）
   });
   it('mark draws a gold target ring', () => {
     const m = g();

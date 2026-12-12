@@ -278,10 +278,10 @@ export function drawMonsterShadow(g: G, e: Enemy, pos?: {x:number;y:number}): vo
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   // 接觸影子貼地面（蝙蝠飛行時影子在正下方地面），夠大夠深才不顯浮空。
-  g.fillStyle(0x000000, 0.38);
-  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 34 * s, 10 * s);
-  g.fillStyle(0x000000, 0.25);
-  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 22 * s, 6 * s);
+  g.fillStyle(0x000000, 0.34);
+  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 24 * s, 7 * s);
+  g.fillStyle(0x000000, 0.22);
+  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 15 * s, 4.5 * s);
 }
 
 /** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */
@@ -292,17 +292,17 @@ export function drawMonsterOverlays(g: G, e: Enemy, time: number, pos?: {x:numbe
   const y = pos?.y??e.y;
   if (e.elite) {
     g.lineStyle(2, 0xffd700, 0.9);
-    g.strokeCircle(x, y, 24 * s);
+    g.strokeEllipse(x, y + 2, 28 * s, 10 * s);
   }
   if (e.boss && (e.phase ?? 0) === 2) {
     const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
     g.lineStyle(2, 0xff8a3d, pulse2);
-    g.strokeCircle(x, y, 34 * s);
+    g.strokeEllipse(x, y + 2, 52 * s, 18 * s);
   }
   if (e.boss) {
     const pulse = 0.3 + 0.15 * Math.sin(time * 4);
     g.lineStyle(2, 0xff5a4a, pulse);
-    g.strokeCircle(x, y, 28 * s);
+    g.strokeEllipse(x, y + 2, 44 * s, 15 * s);
     g.fillStyle(0xf4d06f, 1);
     g.fillTriangle(x - 9 * s, y - 12 * s, x - 5 * s, y - 21 * s, x - 1 * s, y - 12 * s);
     g.fillTriangle(x - 1 * s, y - 12 * s, x + 3 * s, y - 22 * s, x + 7 * s, y - 12 * s);
@@ -507,17 +507,26 @@ export function drawPortal(g: G, x: number, y: number, time: number): void {
   g.fillCircle(x, y + 26, 2.5);
 }
 
-/** Little treasure chest with a pulsing gold halo. */
+/** 正式寶箱：木箱身＋弧形箱蓋＋金屬包邊＋鎖扣，箱底壓在地面 y+8、接觸影貼腳。 */
 export function drawChest(g: G, x: number, y: number, time: number): void {
-  // 落地：接觸影子在地面、光圈貼地橢圓、箱底壓在 y+8，不浮空。
-  const halo = 0.42 + 0.06 * Math.sin(time * 2); // 寶箱落地靜止，只留微弱光圈呼吸，不飄移抖動
-  g.fillStyle(0x000000, 0.4); g.fillEllipse(x, y + 8, 30, 9);
-  g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 36, 13);
-  g.fillStyle(0xf4d06f, 0.10); g.fillTriangle(x - 10, y + 7, x + 10, y + 7, x, y - 34);
-  g.fillStyle(0x7a5230, 1); g.fillRoundedRect(x - 11, y - 8, 22, 16, 3);
-  g.fillStyle(0x5d3d22, 1); g.fillRoundedRect(x - 11, y - 13, 22, 7, 3);
-  g.fillStyle(0xe8cb65, 1); g.fillRect(x - 2, y - 13, 4, 21);
-  g.fillStyle(0x2b1d12, 1); g.fillCircle(x, y, 2.4);
+  const halo = 0.4 + 0.07 * Math.sin(time * 2); // 落地靜止，只留微弱光圈呼吸
+  g.fillStyle(0x000000, 0.36); g.fillEllipse(x, y + 8, 30, 8); // 接觸影
+  g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 38, 12);
+  g.fillStyle(0xf4d06f, 0.08); g.fillTriangle(x - 11, y + 7, x + 11, y + 7, x, y - 38);
+  // 箱身（木板紋）
+  g.fillStyle(0x8a5f36, 1); g.fillRoundedRect(x - 14, y - 6, 28, 14, 3);
+  g.fillStyle(0x744c28, 1); g.fillRect(x - 14, y - 1, 28, 2); g.fillRect(x - 14, y + 4, 28, 2);
+  g.lineStyle(1, 0x5d3d22, 0.8); g.lineBetween(x - 5, y - 6, x - 5, y + 8); g.lineBetween(x + 5, y - 6, x + 5, y + 8);
+  // 弧形箱蓋
+  g.fillStyle(0x9a6c3e, 1); g.fillEllipse(x, y - 6, 28, 13);
+  g.fillStyle(0x8a5f36, 1); g.fillRect(x - 14, y - 7, 28, 3);
+  g.fillStyle(0xb07f4a, 0.9); g.fillEllipse(x - 4, y - 10, 15, 5);
+  // 金屬包邊＋中央鎖扣
+  g.fillStyle(0xc9a24a, 1); g.fillRect(x - 14, y - 7, 3, 15); g.fillRect(x + 11, y - 7, 3, 15);
+  g.fillRect(x - 2.5, y - 12, 5, 20);
+  g.fillStyle(0xe8cb65, 1); g.fillRoundedRect(x - 4, y - 4, 8, 9, 2);
+  g.fillStyle(0x2b1d12, 1); g.fillCircle(x, y, 2.2); g.fillRect(x - 1, y, 2, 3);
+  g.fillStyle(0xffffff, 0.85); g.fillCircle(x - 9, y - 11, 1.4);
 }
 
 /** Gold coin drop with shine. */

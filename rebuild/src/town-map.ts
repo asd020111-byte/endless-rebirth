@@ -48,7 +48,7 @@ export function nearestNpcPoint(x:number,y:number,radius=78){
 }
 export function blockedAtWorld(x:number,y:number):boolean{
  // 噴泉水池碰撞橢圓涵蓋水池（南緣 310+82=392，出生點 448 明確在池外不壓邊）。
- if(Math.hypot((x-400)/(42+PLAYER_R),(y-310)/(44+PLAYER_R))<=1)return true; // 噴泉池視覺半徑約42px
+ if(Math.hypot((x-400)/(32+PLAYER_R),(y-310)/(34+PLAYER_R))<=1)return true; // 噴泉池視覺半徑約32px（與3D池體同尺度）
  for(const h of HOUSES){const r=houseRect(h);
   const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
   if(Math.hypot(x-cx,y-cy)<PLAYER_R)return true;}
@@ -57,7 +57,7 @@ export function blockedAtWorld(x:number,y:number):boolean{
 const clampTown=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 /** 到最近碰撞體的邊距（>0 可站，越大越空曠）。 */
 function townMargin(x:number,y:number):number{
- let m=(Math.hypot((x-400)/(42+PLAYER_R),(y-310)/(44+PLAYER_R))-1)*38;
+ let m=(Math.hypot((x-400)/(32+PLAYER_R),(y-310)/(34+PLAYER_R))-1)*38;
  for(const h of HOUSES){const r=houseRect(h);
   const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
   m=Math.min(m,Math.hypot(x-cx,y-cy)-PLAYER_R);}

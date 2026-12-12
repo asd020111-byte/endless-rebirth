@@ -26,6 +26,8 @@ export const DUNGEON_PROPS: DungeonProp[] = [
 /** 將點推離物件佔地（腳底圓形碰撞）；回傳是否推擠。生成/移動共用，不卡死：沿徑向推出。 */
 export function pushOutOfProps(pt:{x:number;y:number},bodyR=10):boolean{
   let moved=false;
+  // 多輪推擠：重疊物件推離其一可能落入另一佔地，迭代至穩定（座標一致性測試保證）。
+  for(let pass=0;pass<4;pass++){let any=false;
   for(const p of DUNGEON_PROPS){
     if(!p.r)continue;
     const dx=pt.x-p.x,dy=pt.y-p.y,min=p.r+bodyR,d2=dx*dx+dy*dy;
@@ -33,7 +35,8 @@ export function pushOutOfProps(pt:{x:number;y:number},bodyR=10):boolean{
     const d=Math.sqrt(d2);
     if(d<0.01){pt.y=p.y+min;}
     else{pt.x=p.x+dx/d*min;pt.y=p.y+dy/d*min;}
-    moved=true;
+    moved=true;any=true;
   }
+  if(!any)break;}
   return moved;
 }
