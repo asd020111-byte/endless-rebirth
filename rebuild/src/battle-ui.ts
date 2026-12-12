@@ -116,7 +116,7 @@ export class BattleUI{
   // 中央浮層：開寶箱/升級選技能顯示在畫面中央，遊戲畫面全螢幕不縮小不切塊。
   const hasChoices=labels.some(l=>l);
   if(this.choicesOverlay.hidden===hasChoices)this.choicesOverlay.hidden=!hasChoices;
-  if(hasChoices)this.setText('choicesTitle',this.choicesTitle,labels.includes('重抽')?'🎁 開寶箱・選擇獎勵':'⬆ 升級！選擇技能');
+  if(hasChoices){const remain=Math.max(1,r.progress.level-1-(r.chosen??0));this.setText('choicesTitle',this.choicesTitle,labels.includes('重抽')?'🎁 開寶箱・選擇獎勵':'⬆ 升級！選擇技能'+(remain>1?'（還有 '+remain+' 次）':''));}
   Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;
    if(button.dataset.label!==label){button.dataset.label=label;
     const sk=skills.find(x=>label.includes(x.name));const lt=(Object.entries(lootNames) as [Loot,string][]).find(([,n])=>label.includes(n));

@@ -198,7 +198,7 @@ button:hover{filter:none}
    半透明背景，遊戲畫面保持全螢幕不縮小、不切塊。 */
 .choices-overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,26,23,.45);backdrop-filter:blur(2px);pointer-events:auto;padding:16px;box-sizing:border-box}
 .choices-overlay[hidden]{display:none}
-.choices-card{background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:18px;width:min(94vw,600px);box-sizing:border-box;animation:choice-in .22s ease}
+.choices-card{max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:18px;width:min(94vw,600px);box-sizing:border-box;animation:choice-in .22s ease}
 @keyframes choice-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .choices-title{margin:0 0 14px;text-align:center;font-size:21px;color:#6b5636;text-shadow:none}
 .choices{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -377,6 +377,7 @@ body.show-save #save-controls{display:flex!important}
  .controls{top:204px;width:172px}
  #town-minimap{width:150px}
 }
+.choices{align-items:stretch}#battle-ui .choices button.choice-card{height:100%;min-height:132px;justify-content:flex-start}@media (orientation:portrait){.choices{grid-template-columns:1fr}#battle-ui .choices button.choice-card{min-height:92px}}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
