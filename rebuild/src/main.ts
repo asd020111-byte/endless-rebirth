@@ -7,7 +7,7 @@ import {derivedStats} from './stats';
 import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {pause,resume,finish,profile,type Profile} from './domain';
-import {difficulties,affixes,rollAffix,type Difficulty} from './content';
+import {difficulties,affixes,rollAffix,bossNameFor,type Difficulty} from './content';
 import {freshBattle,step,collectGroundDrops,clampToArena,clampBattleDrops,type Enemy,type Drop,type Battle,type HitFx} from './combat';
 import {resolveInput,classifyGesture,floatingVector,arrived,type Vec} from './movement';
 import {DUNGEON_PROPS} from './dungeon-props';
@@ -583,7 +583,7 @@ class Arena extends Phaser.Scene {
   else if(hits.length){if(fxOn)this.hitStopMs=Math.max(this.hitStopMs,hits.length>=4?14:8);this.playHit(false);} // 多目標命中只頓幀不震屏，避免移動中全物體晃動
   for(const ev of events)if(ev.startsWith('cast:')){const sid=ev.slice(5);pushFx({kind:'skill',skill:sid,x:b.player.x,y:b.player.y-14,t:0,ttl:.9,power:1.7});}
   if(events.has('miniBoss')){audio.play('boss');const mini=[...b.enemies].reverse().find(e=>e.boss&&!e.bigBoss&&!e.kingdomBoss);this.showBossToast('⚠ 小王出現！','小王・'+(monsterTypes[mini?.type??0]?.name??'守護者'),'#ff9a7a');}
-  if(events.has('bigBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','大王・森王','#f0b84a');if(disp.shake)this.cameras.main.shake(200,.006);}
+  if(events.has('bigBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','大王・'+bossNameFor(this.state.battle.dungeonId??this.state.profile.run?.dungeon),'#f0b84a');if(disp.shake)this.cameras.main.shake(200,.006);}
   if(events.has('bossWarn')){const boss=b.enemies.find(e=>e.boss);if(boss){audio.play('boss');if(!disp.hideWarn)pushFx({kind:'warn',x:boss.x,y:boss.y,t:0,ttl:.6});this.showNotice('BOSS 蓄力中，快離開紅圈！');}}
   for(const ev of events)if(ev.startsWith('matk:')){const k=ev.slice(5);
    if(k==='archer')audio.play('arrow');else if(k==='summoner'||k.startsWith('proj-magic')||k.startsWith('proj-aoe'))audio.play('magic');
@@ -638,7 +638,7 @@ class Arena extends Phaser.Scene {
      const t='Lv.'+(e.level??'');if(label.text!==t)label.setText(t);
      label.setColor('#e8e2cc').setFontSize(10).setPosition(this.screenUp(e.x,e.y,40).x,this.screenUp(e.x,e.y,40).y).setVisible(e.level!==undefined);li++;continue;}
     const hgt={elite:44,mini:60,big:80}[tier];const wdt={elite:44,mini:60,big:84}[tier];
-    const name=lv+(tier==='big'?'大王・森王':tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物'));
+    const name=lv+(tier==='big'?'大王・'+bossNameFor(b.dungeonId??p.run?.dungeon):tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物'));
     let label=this.tierLabels[li];
     if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6).setRotation(this.upright);this.tierLabels[li]=label;}
     if(label.text!==name)label.setText(name);

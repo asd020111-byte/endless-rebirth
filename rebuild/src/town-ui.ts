@@ -26,6 +26,7 @@ import {dungeonDropLines,monsterDropText,bossDropText} from './drop-info';
 import {miniBossTimes,bigBossTime} from './timed';
 import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,type Job} from './skills';
 import {JOB_LIST,jobInfo,performJobChange,SECOND_JOB_NOTE} from './job-change';
+import {jobPreviewArt,jobArtStatusText} from './job-art';
 import {skillInfoText} from './skill-info';
 import {assistOf,withAssist} from './assist';
 import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
@@ -146,6 +147,9 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    const ji=jobInfo(j);const card=document.createElement('div');card.className='job-card';
    const t=document.createElement('div');t.className='job-card-title';
    t.textContent=ji.name+'｜'+ji.weapon;card.append(t);
+   const art=jobPreviewArt(j,p.body);
+   if(art){const img=document.createElement('img');img.className='job-preview-art';img.alt=ji.name+'女角服裝預覽';img.src=import.meta.env.BASE_URL+art;card.append(img);}
+   const artNote=document.createElement('p');artNote.className='job-art-note';artNote.textContent=jobArtStatusText(p.body);card.append(artNote);
    const d=document.createElement('p');d.textContent=ji.preview;card.append(d);
    const b=document.createElement('button');b.type='button';
    b.textContent=armed===j?'確認轉職為'+ji.name+'？（初心者技能保留可用）':'選擇'+ji.name;

@@ -8,7 +8,7 @@
 // - 材料：每殺必得 mats[region][min(type,2)]×1，王星界印記×3（harvest）。
 // - 寶箱：每殺 BALANCE.chest.dropChance，地上上限 maxOnGround，開箱費階梯。
 import {BALANCE} from './balance';
-import {monsterTypes,monsterLevelRangeText} from './content';
+import {monsterTypes,monsterLevelRangeText,bossNameFor} from './content';
 import {sets,regionalSlots} from './forge';
 import {mats} from './supplies';
 import {QUALITY_IDS,QUALITY_NAMES,QUALITY_CHANCE} from './quality';
@@ -37,9 +37,9 @@ export function monsterDropText(type:number,region:number):string{
  return `${m.name}：裝備「${eq.name}」（${eq.slot}，普通 ${pct(BALANCE.boss.dropRate)}／精英 ${pct(BALANCE.boss.eliteDropRate)}）｜卡片「${cardName('m'+type+'-normal')}」${pct(BALANCE.cards.normalChance)}（精英 ${pct(BALANCE.cards.eliteChance)}，${cardEffectText('m'+type+'-normal')}）｜材料 ${monsterMaterialDrop(type,region)} 必得`;
 }
 /** 王（小王/大王）掉落說明。 */
-export function bossDropText(region:number):string{
+export function bossDropText(region:number,dungeonId?:string):string{
  const eq=monsterEquipDrop(0,region,true);
- return `小王／大王：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName('boss-big')}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
+ return `小王／大王（${bossNameFor(dungeonId)}）：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName('boss-big')}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
 }
 /** 每關掉落一覽（副本詳情顯示；dungeon 需含 id/region/monsters）。 */
 export function dungeonDropLines(d:{id:string;region:number;monsters:readonly number[];tier?:number}):string[]{
@@ -50,7 +50,7 @@ export function dungeonDropLines(d:{id:string;region:number;monsters:readonly nu
   '品質機率（基礎）：'+qualityChanceText+'（尋寶率提高高品質機率）',
   CARD_DROP_TEXT+'；'+CHEST_DROP_TEXT,
   ...d.monsters.map(t=>monsterDropText(t,d.region)),
-  bossDropText(d.region),
+  bossDropText(d.region,d.id),
   `通關獎勵：永久金幣 ${BALANCE.clear.gold}G（依難度倍率）＋「${sets[d.region][3]}」（${SLOT_NAMES[regionalSlots[d.region][3]]}・史詩）`,
  ];
 }

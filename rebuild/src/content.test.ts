@@ -70,3 +70,14 @@ describe('stage B content tables',()=>{
   expect(()=>enterRun(profile(),'r','forest','hard',null)).toThrow();
  });
 });
+import {bossNameFor,dungeonBossNames} from './content';
+describe('dungeon boss identity',()=>{
+ it('each stage has its own boss name',()=>{
+  expect(bossNameFor('forest')).toBe('森王');
+  expect(bossNameFor('mist')).toBe('霧沼女王');
+  expect(bossNameFor('ruins')).toBe('遺跡守衛');
+  expect(bossNameFor('ember')).toBe('餘燼魔像');
+  expect(bossNameFor('abyss')).toBe('星界守衛');
+  expect(new Set(Object.values(dungeonBossNames)).size).toBe(5);
+ });
+});

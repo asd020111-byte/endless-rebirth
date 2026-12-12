@@ -38,3 +38,11 @@ describe('delete current character restart',()=>{
   expect(deleteCurrentCharacter(next!)).toBeNull();
  });
 });
+import {jobPreviewArt,jobArtStatusText} from './job-art';
+describe('female job art line',()=>{
+ it('six female job previews ready, male not faked',()=>{
+  for(const j of JOB_LIST)expect(jobPreviewArt(j,'female')).toBe('assets/jobs/female/'+j+'.png');
+  for(const j of JOB_LIST)expect(jobPreviewArt(j,'male')).toBeNull();
+  expect(jobArtStatusText('female')).toContain('製作中');
+ });
+});
