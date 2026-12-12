@@ -297,7 +297,7 @@ export class World3D{
   if(!isTown&&this.dungeonId!==f.mode){
    this.dungeonId=f.mode;
    for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;
-   const theme:Record<string,[number,number]>={forest:[0x9fc8e8,0xffffff],mist:[0x9db8a8,0xcfe4da],ruins:[0xb8c4c8,0xf0e2c0],ember:[0x8a5a4a,0xf2b28c],abyss:[0x3a3a5e,0xa79ae0]};
+   const theme:Record<string,[number,number]>={forest:[0x9fc8e8,0xffffff],mist:[0x9db8a8,0xffffff],ruins:[0xb8c4c8,0xffffff],ember:[0x8a5a4a,0xffffff],abyss:[0x3a3a5e,0xa79ae0]};
    const th=theme[f.mode]??theme.forest;
    this.scene.background.set(th[0]);this.scene.fog.color.set(th[0]);
    const gm=this.groundMats[f.mode];if(gm)gm.material.color.set(th[1]);
