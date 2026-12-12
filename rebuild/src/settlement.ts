@@ -73,7 +73,7 @@ export function settlement(p:Profile,b:Battle):Settlement|null{
   characterXp:r.durationSec===undefined?r.characterXp:permanentXpForDuration(r.durationSec,r.dungeon),
   skillXp:r.skillXp,
   durationSec:r.durationSec??Math.floor(Math.min(900,b.time)),
-  xpText:'存活 '+Math.floor((r.durationSec??Math.min(900,b.time))/60)+' 分 '+Math.floor((r.durationSec??Math.min(900,b.time))%60)+' 秒｜T'+(DUNGEON_EQUIP_TIER[r.dungeon??'forest']??1)+' 階｜每 90 秒 1 點×T階倍率（15 分鐘通關 T1=10 點）',
+  xpText:'存活 '+Math.floor((r.durationSec??Math.min(900,b.time))/60)+' 分 '+Math.floor((r.durationSec??Math.min(900,b.time))%60)+' 秒｜T'+(DUNGEON_EQUIP_TIER[r.dungeon??'forest']??1)+' 階｜每 90 秒 4.5 點×T階倍率無條件捨去（15 分鐘通關 T1=45 點，7.5 分鐘=22 點）',
   dungeonGold:r.gold,
   runLoot:Object.entries(b.loot?.owned??{}).filter(([,n])=>n>0).map(([k,n])=>[lootNames[k as Loot]??k,n] as [string,number]),
   runLevel:r.progress.level,

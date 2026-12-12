@@ -113,12 +113,12 @@ describe('equipment tier by dungeon',()=>{
 describe('permanent xp by duration + job change king gate',()=>{
  it('15min=10pts, 7.5min=5pts, tier multiplier, cap 15min', async ()=>{
   const {permanentXpForDuration}=await import('./domain');
-  expect(permanentXpForDuration(900,'forest')).toBe(10);
-  expect(permanentXpForDuration(450,'forest')).toBe(5);
-  expect(permanentXpForDuration(89,'forest')).toBe(0);
-  expect(permanentXpForDuration(900,'mist')).toBe(15);
-  expect(permanentXpForDuration(900,'abyss')).toBe(30);
-  expect(permanentXpForDuration(3600,'forest')).toBe(10);
+  expect(permanentXpForDuration(900,'forest')).toBe(45);
+  expect(permanentXpForDuration(450,'forest')).toBe(22);
+  expect(permanentXpForDuration(89,'forest')).toBe(4);
+  expect(permanentXpForDuration(900,'mist')).toBe(67);
+  expect(permanentXpForDuration(900,'abyss')).toBe(135);
+  expect(permanentXpForDuration(3600,'forest')).toBe(45);
   // Lv1->10 cumulative threshold 450 => 45 T1 clears at 10pts
   expect([1,2,3,4,5,6,7,8,9].reduce((a,l)=>a+l*10,0)).toBe(450);
  });

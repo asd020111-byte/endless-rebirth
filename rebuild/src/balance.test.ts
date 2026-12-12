@@ -103,7 +103,7 @@ describe('economy curve',()=>{
   const spy=seededRun();
   try{
    let p:import('./domain').Profile={...profile(),skillLoadout:['burst','power','haste','crit'] as import('./skills').SkillId[],itemLoadout:['damage','haste','heal','guard','vitality'] as import('./loot').Loot[],assist:{autoSkill:true,autoChest:true,skillPriority:[],lootPriority:[],focusSkills:['burst','power','haste','crit'],banishSkills:[],focusLoot:[],banishLoot:[],autoMove:true,dodgeBoss:true,lowHpDodge:true,pickup:true,openChests:true,autoSell:false,sellMaxQuality:0,keepQuality:3,stats:{runs:0,deaths:0,goldEarned:0,itemsSold:0}}};
-   p={...accept(accept(accept(p,'hunt'),'boss'),'clear'),character:{level:10,xp:0},records:{clears:{'forest:normal':1},forestKingKills:1}}; // 模擬已達 Lv10 並擊殺森王（時長經驗 10點/場，Lv1→10 需 450 點=45 場）
+   p={...accept(accept(accept(p,'hunt'),'boss'),'clear'),character:{level:10,xp:0},records:{clears:{'forest:normal':1},forestKingKills:1}}; // 模擬已達 Lv10 並擊殺森王（時長經驗 45點/場，Lv1→10 需 450 點=10 場）
    let jobChanged=false;
    for(let run=1;run<=10;run++){
     p=enterRun(p,`sim-${run}`,'forest','normal',null);
@@ -123,7 +123,7 @@ describe('economy curve',()=>{
    expect(jobChanged).toBe(true);
    expect(p.job).toBe('sword');
    expect(p.character.level).toBeGreaterThanOrEqual(10);
-   expect(p.character.level).toBeLessThanOrEqual(12); // 時長經驗 10 點/場，10 場 +100 點，Lv10→11
+   expect(p.character.level).toBeLessThanOrEqual(14); // 時長經驗 45 點/場，10 場 +450 點，Lv10→約13
    expect(p.skill.level).toBeGreaterThanOrEqual(1);
    expect(p.skill.level).toBeLessThanOrEqual(6); // 技能經驗依副本經驗 1% 累積
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。

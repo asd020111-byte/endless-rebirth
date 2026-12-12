@@ -44,7 +44,7 @@ export const BALANCE_VERSION = 7;
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 2, gold: 2, skillXp: 2, skillRate: 0.01 }, // 副本經驗（局內等級）；永久經驗改依時長（xpByDuration）
-  xpByDuration: { basePer15Min: 10, tierMul: [1, 1.5, 2, 2.5, 3] }, // 15分鐘通關T1=10點、7.5分鐘=5點，T階倍率遞增
+  xpByDuration: { basePer15Min: 45, tierMul: [1, 1.5, 2, 2.5, 3] }, // 15分鐘通關T1=45點、7.5分鐘=22點（無條件捨去），T階倍率遞增，10場通關到Lv10
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
   clear: { gold: 60, guildXp: 5 },
   boss: { dropRate: 0.004, eliteDropRate: 0.025, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },

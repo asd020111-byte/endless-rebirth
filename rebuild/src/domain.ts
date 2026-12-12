@@ -37,9 +37,9 @@ export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.incl
 function active(p:Profile):Run{if(!p.run||p.run.phase!=='active')throw Error('Run not active');return p.run;}
 export function pause(p:Profile):Profile{return {...p,run:{...active(p),phase:'paused'}};}
 export function resume(p:Profile):Profile{if(p.run?.phase!=='paused')throw Error('Not paused');return {...p,run:{...p.run,phase:'active'}};}
-// 永久經驗依副本存活時長（2026-12-12 定版）：15 分鐘=10 點（T1 基準），
-// 每 90 秒 1 點線性取整（7.5 分鐘=5 點），T 階倍率遞增，上限以 15 分鐘計。
-// Lv1→10 門檻總和 450（level*10），T1 通關 10 點/場需 45 場到 Lv10（時長規則為準）。
+// 永久經驗依副本存活時長（2026-12-12 定版）：15 分鐘=45 點（T1 基準），
+// 每 90 秒 4.5 點線性無條件捨去（7.5 分鐘=22 點），T 階倍率遞增，上限以 15 分鐘計。
+// Lv1→10 門檻總和 450（level*10），T1 通關 45 點/場，10 場到 Lv10。
 export function permanentXpForDuration(durationSec:number,dungeon?:string):number{
  const tier=DUNGEON_EQUIP_TIER[dungeon??'forest']??1;
  const capped=Math.max(0,Math.min(900,Math.floor(durationSec)));
