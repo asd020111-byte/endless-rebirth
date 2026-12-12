@@ -281,7 +281,10 @@ export class World3D{
   const now=performance.now();
   // 幀數上限依設定 60/90/120（舊版寫死約30fps已移除）；高幀數略降 pixelRatio 保流暢。
   const cap=f.fpsCap??60;
-  if(now-this.lastRender<1000/cap-2)return;this.lastRender=now;
+  // 旋轉/移動中地面必須與 Phaser sprite 同幀，幀率上限不得讓地面落後造成相對旋轉。
+  const moved=Math.abs(f.rot-((this as any)._lastRot??f.rot))>.0005||Math.abs(f.x-((this as any)._lastX??f.x))>.01||Math.abs(f.y-((this as any)._lastY??f.y))>.01;
+  (this as any)._lastRot=f.rot;(this as any)._lastX=f.x;(this as any)._lastY=f.y;
+  if(!moved&&now-this.lastRender<1000/cap-2)return;this.lastRender=now;
   const pr=Math.min(devicePixelRatio||1,cap>=120?1:cap>=90?1.25:1.5);
   if(Math.abs(this.renderer.getPixelRatio()-pr)>.01)this.renderer.setPixelRatio(pr);
   const isTown=f.mode==='town';

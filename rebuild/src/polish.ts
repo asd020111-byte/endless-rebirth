@@ -344,7 +344,11 @@ function drawMonsterOverlaysInner(g: G, e: Enemy, time: number, pos?: {x:number;
 }
 
 /** Draw one monster by type: 0 slime, 1 bat, 2 skeleton. Boss gets crown + aura. */
-export function drawMonster(g: G, e: Enemy, time: number, flash: boolean): void {
+export function drawMonster(g: G, e: Enemy, time: number, flash: boolean, upright=0): void {
+  if(upright){billboard(g,e.x,e.y,upright,(bx,by)=>drawMonsterInner(g,{...e,x:bx,y:by},time,flash));return;}
+  drawMonsterInner(g,e,time,flash);
+}
+function drawMonsterInner(g: G, e: Enemy, time: number, flash: boolean): void {
   // 小精靈／精靈國度怪：背大袋子的小精靈（彩色依 elfColor），其餘覆蓋層（精英圈／BOSS 皇冠）照常。
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) {
     const s = (e.boss ? 1.7 : e.kingdomMini ? 1.25 : 1);
@@ -573,7 +577,11 @@ export function updateFx(fx: Fx[], dt: number): Fx[] {
 }
 
 /** Draw one transient effect; alpha fades with its remaining life. */
-export function drawFx(g: G, f: Fx): void {
+export function drawFx(g: G, f: Fx, upright=0): void {
+  if(upright){billboard(g,f.x,f.y,upright,(bx,by)=>drawFxInner(g,{...f,x:bx,y:by}));return;}
+  drawFxInner(g,f);
+}
+function drawFxInner(g: G, f: Fx): void {
   const k = 1 - f.t / f.ttl;
   if (f.kind === 'slash') {
     // R2 打擊感：揮砍弧光隨進度掃過（方向正確），外白內金、帶殘影。

@@ -156,12 +156,12 @@ class Arena extends Phaser.Scene {
   // 相機：手機雙指捏合縮放＋雙指旋轉；電腦滾輪縮放＋右鍵拖曳旋轉。UI 為 DOM 不跟著轉。
   const canvas=this.game.canvas;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.userZoom=Math.max(.45,Math.min(2.6,this.userZoom*(e.deltaY<0?1.12:.89)));},{passive:false});
-  const touches=new Map<number,{x:number;y:number}>();let pinch:{d:number;a:number;z:number;r:number}|null=null;let rightDrag:{x:number;r:number}|null=null;
+  const touches=new Map<number,{x:number;y:number}>();let pinch:{d:number;a:number;z:number;r:number;last:number}|null=null;let rightDrag:{x:number;r:number}|null=null;
   canvas.addEventListener('pointerdown',e=>{
    if(e.button===2){rightDrag={x:e.clientX,r:this.userRot};this.gesture=null;this.holdVec={x:0,y:0};this.hideFloatingJoystick();}
    if(e.pointerType==='touch'){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size===2){const [a,b]=[...touches.values()];
-     pinch={d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),z:this.userZoom,r:this.userRot};
+     const pa=Math.atan2(b.y-a.y,b.x-a.x);pinch={d:Math.hypot(a.x-b.x,a.y-b.y),a:pa,z:this.userZoom,r:this.userRot,last:pa};
      this.gesture=null;this.holdVec={x:0,y:0};this.pendingTap=null;this.hideFloatingJoystick();}}
   });
   canvas.addEventListener('pointermove',e=>{
@@ -170,7 +170,7 @@ class Arena extends Phaser.Scene {
     if(pinch&&touches.size===2){const [a,b]=[...touches.values()];
      const d=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x);
      this.userZoom=Math.max(.45,Math.min(2.6,pinch.z*d/Math.max(1,pinch.d)));
-     this.userRot=pinch.r+(ang-pinch.a);}}
+     let da=ang-pinch.last;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;pinch.last=ang;pinch.r+=da;this.userRot=pinch.r;}}
   });
   const endTouch=(e:PointerEvent)=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(e.button===2)rightDrag=null;};
   canvas.addEventListener('pointerup',endTouch);canvas.addEventListener('pointercancel',endTouch);
@@ -519,7 +519,7 @@ class Arena extends Phaser.Scene {
   for(const d of m.died)pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
-  this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000);if(rp){drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}else drawMonster(g,e,now,flash);}
+  this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000);if(rp){drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}else drawMonster(g,e,now,flash,this.upright);}
   this.monsterArt.endFrame(b.enemies.length);
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
@@ -527,7 +527,7 @@ class Arena extends Phaser.Scene {
     const hgt={elite:44,mini:60,big:80}[tier];const wdt={elite:44,mini:60,big:84}[tier];
     const name=tier==='big'?'大王・森王':tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物');
     let label=this.tierLabels[li];
-    if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6);this.tierLabels[li]=label;}
+    if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6).setRotation(this.upright);this.tierLabels[li]=label;}
     if(label.text!==name)label.setText(name);
     label.setColor(tier==='big'?'#f0b84a':tier==='mini'?'#ff9a7a':'#ffe08a').setFontSize(tier==='big'?15:12)
       .setPosition(this.screenUp(e.x,e.y,hgt+12).x,this.screenUp(e.x,e.y,hgt+12).y).setVisible(true);li++;
@@ -539,7 +539,7 @@ class Arena extends Phaser.Scene {
     });
    }
    for(let i=li;i<this.tierLabels.length;i++)this.tierLabels[i].setVisible(false);}
-  for(const a of b.allies??[]){billboard(g,a.x,a.y+2,this.upright,(bx,by)=>{g.fillStyle(0x000000,.3);g.fillEllipse(bx,by,18,5);});if(a.hp>0)drawChibi(g,a.x,a.y,{face:'front',action:'walk',phase:this.walkPhase,attackT:1,flash:false,body:'male',scale:1.1,tunic:0xc9a24a,hair:0x3a2a1a});else drawChibi(g,a.x,a.y,{face:'front',action:'death',phase:0,attackT:1,flash:false,body:'male',scale:1.1,tunic:0x8a8a8a,hair:0x3a2a1a});billboard(g,a.x,a.y,this.upright,(bx,by)=>{g.fillStyle(0x222222).fillRect(bx-15,by-20,30,4);g.fillStyle(0x79c990).fillRect(bx-15,by-20,30*a.hp/100,4);});}
+  for(const a of b.allies??[]){billboard(g,a.x,a.y+2,this.upright,(bx,by)=>{g.fillStyle(0x000000,.3);g.fillEllipse(bx,by,18,5);});if(a.hp>0)billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'walk',phase:this.walkPhase,attackT:1,flash:false,body:'male',scale:1.1,tunic:0xc9a24a,hair:0x3a2a1a}));else billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'death',phase:0,attackT:1,flash:false,body:'male',scale:1.1,tunic:0x8a8a8a,hair:0x3a2a1a}));billboard(g,a.x,a.y,this.upright,(bx,by)=>{g.fillStyle(0x222222).fillRect(bx-15,by-20,30,4);g.fillStyle(0x79c990).fillRect(bx-15,by-20,30*a.hp/100,4);});}
   for(const d of b.drops)drawDrop(this.groundG(d.y),d.x,d.y,now,this.upright);
   // 地上裝備掉落：稀有度光圈/光柱/粒子/名稱標籤逐階加強，最高階醒目光柱。
   const groundDrops=(b.bossDrops??[]).filter(d=>d.x!==undefined);
@@ -554,7 +554,7 @@ class Arena extends Phaser.Scene {
    for(let k=0;k<rar.tier*3;k++){const a=now*2+k*2.1;g.fillStyle(rar.hex,.85);g.fillCircle(bx+Math.cos(a)*(13+rar.tier*2),by-6-((now*22+k*13)%(18+rar.tier*14)),1.8);}
    });
    let label=this.dropLabels[i];
-   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5);this.dropLabels[i]=label;}
+   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5).setRotation(this.upright);this.dropLabels[i]=label;}
    const text=(SLOT_ICONS[d.slot??'']??'◆')+' '+rar.name+' '+d.name;
    if(label.text!==text)label.setText(text);
    label.setColor(rar.color).setPosition(this.screenUp(x,y,16+rar.tier*7).x,this.screenUp(x,y,16+rar.tier*7).y).setDepth(y*0.01+0.01).setVisible(!disp.simpleDrops);
@@ -580,7 +580,7 @@ class Arena extends Phaser.Scene {
    g.fillStyle(0xf7efdb,.95);g.fillRect(bx-6,by-4+bob,12,1.6);
    });
    let label=this.cardLabels[i];
-   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5);this.cardLabels[i]=label;}
+   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5).setRotation(this.upright);this.cardLabels[i]=label;}
    const text='🃏 '+cardName(d.id);
    if(label.text!==text)label.setText(text);
    label.setColor(rar.color).setPosition(this.screenUp(d.x,d.y,34-bob).x,this.screenUp(d.x,d.y,34-bob).y).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
@@ -592,16 +592,16 @@ class Arena extends Phaser.Scene {
   const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
   for(const k of this.prevDropKeys)if(!curDropKeys.has(k)){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
   this.prevDropKeys=curDropKeys;
-  this.fx=updateFx(this.fx,delta/1000);g.setAlpha(disp.fxOpacity);for(const f of this.fx)drawFx(g,f);g.setAlpha(1);
+  this.fx=updateFx(this.fx,delta/1000);g.setAlpha(disp.fxOpacity);for(const f of this.fx)drawFx(g,f,this.upright);g.setAlpha(1);
   if(r.phase==='active'&&r.hp/r.maxHp<.3){const vw=this.cameras.main.worldView;const a=.16+.1*Math.sin(now*6);g.lineStyle(6,0xff4444,a);g.strokeRect(vw.x+3,vw.y+3,vw.width-6,vw.height-6);}this.endGroundPool();
  }
  private endGroundPool(){for(let i=this.groundIdx;i<this.groundPool.length;i++)this.groundPool[i].setVisible(false);}
  private spawnDamage(x:number,y:number,n:number,crit:boolean){
   if(n<0.5||!displaySettings().damageNumbers)return;
   let t=this.dmgPool.find(v=>!v.visible);
-  if(!t){if(this.dmgPool.length>=24)return;t=this.add.text(0,0,'',{fontFamily:'system-ui',fontStyle:'bold',stroke:'#1a1a1a',strokeThickness:4}).setDepth(6).setOrigin(.5,1);this.dmgPool.push(t);}
+  if(!t){if(this.dmgPool.length>=24)return;t=this.add.text(0,0,'',{fontFamily:'system-ui',fontStyle:'bold',stroke:'#1a1a1a',strokeThickness:4}).setDepth(6).setOrigin(.5,1).setRotation(this.upright);this.dmgPool.push(t);}
   this.tweens.killTweensOf(t);
-  t.setPosition(x+(Math.random()-.5)*14,y).setText(crit?'暴擊 -'+Math.round(n):'-'+Math.round(n))
+  t.setRotation(this.upright).setPosition(x+(Math.random()-.5)*14,y).setText(crit?'暴擊 -'+Math.round(n):'-'+Math.round(n))
    .setFontSize(crit?21:16).setColor(crit?'#ffa63d':'#ffe08a').setAlpha(1).setScale(crit?.6:1).setVisible(true);
   this.tweens.add({targets:t,scaleX:crit?1.15:1,scaleY:crit?1.15:1,duration:110,ease:'Back.easeOut'});
   const up=this.screenUp(t.x,t.y,34);this.tweens.add({targets:t,x:up.x,y:up.y,alpha:0,duration:700,delay:80,onComplete:()=>t.setVisible(false)});
@@ -664,7 +664,7 @@ class Arena extends Phaser.Scene {
   const lerp=choicePaused?0:1-Math.exp(-frameDelta/1000*9);
   this.camPos.x+=(desired.x-this.camPos.x)*lerp;this.camPos.y+=(desired.y-this.camPos.y)*lerp;
   if(Math.hypot(desired.x-this.camPos.x,desired.y-this.camPos.y)>520)this.camPos={...desired};
-  cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.58:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*14));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);
+  cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.58:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*40));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);
   const upright=-this.camRot;this.upright=upright;
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
   for(const n of this.npcSprites){n.img?.setRotation(upright);n.label?.setRotation(upright);}
