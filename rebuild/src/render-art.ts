@@ -111,11 +111,15 @@ export class ArtRenderer{
   this.hide();if(!clip)return false;const action=clip.action;const time=this.animation.update(action,dt);const fps=action==='attack'?9:action==='idle'?6:8;
   // 走路幀依實際移動距離推進（每 15px 一幀），與速度同步不滑步/不飄移
   const distNow=Math.hypot(dx,dy);if(action==='walk'||action==='run')this.walkDist+=distNow;
-  // 步距 14px/幀：一循環 112px 約 3 倍身高，主城 210px/s 約 15fps（1.9 循環/秒）接近真人步頻，不滑步
-  // （舊 15px/幀達 14fps，腿速過快像飄移）。裝備層/骨架姿勢共用同一幀序號，
+  // 步距 7px/幀（2026-12-12 量測修正）：走路幀腳掌前後距最大約 69 畫布px
+  // ×顯示縮放 .264 ≈ 18 世界px，一循環（兩步）地面距離應約 36–56px；
+  // 舊 14px/幀一循環 112px 約 3 倍身高，腳掌著地時地面滑過約 2 倍步幅
+  // ＝明顯滑步。7px/幀一循環 56px，主城 210px/s 約 30 幀/秒（3.75 循環）、
+  // 副本 150px/s 約 21 幀/秒，步頻與速度成正比、腳掌相對地面近靜止。
+  // 依實際移動距離推進，60/90/120 幀率設定下步距一致。裝備層共用同一幀序號，
   // 不再各自用 time*8 造成身體與衣服/武器錯幀重疊。
   const frameIdx=(action==='walk'||action==='run')
-   ?Math.floor(this.walkDist/14)%clip.frames.length
+   ?Math.floor(this.walkDist/7)%clip.frames.length
    :Math.floor(Math.max(0,time)*fps)%clip.frames.length;
   const parts={...clip.frames[frameIdx]};
   for(const item of gear){const g=this.manifest?.gear?.find(g=>g.asset===item.asset&&g.body===body&&g.direction===clip.direction&&g.action===action&&g.layer===(item.layer??item.slot));if(g){const gf=g.frames[frameIdx%g.frames.length];if(this.scene.textures.exists(gf.path))parts[g.layer]=gf;}}

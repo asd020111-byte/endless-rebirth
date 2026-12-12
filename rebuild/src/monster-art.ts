@@ -122,7 +122,7 @@ export class MonsterRenderer {
     }
     const fly=(e.type??0)===1&&!e.boss;
     // 地面怪腳底貼地不加起伏/擠壓/呼吸（靜態圖脈動=浮空感）；蝙蝠固定高度小幅上下。
-    const bob=fly?-16+Math.sin(time*6+t.dist*0.05)*1.2:0;
+    const bob=fly?-16+Math.sin(t.dist/9)*1.2:0; // 振翅依移動距離推進，速度快慢節奏同步、停下不亂拍
     s.setTexture(path).setOrigin(0.5,156/160)
       .setScale(monsterScale(e),monsterScale(e))
       .setRotation(this.upright)
