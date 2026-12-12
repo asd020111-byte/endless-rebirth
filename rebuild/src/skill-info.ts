@@ -4,7 +4,7 @@ import type {Loot} from './loot';
 import {lootNames} from './loot';
 // 技能/道具說明：數值依現有公式（combat.ts / skills.ts / stats.ts），不編造。
 // 圖示為程式佔位符號，GPT 圖示美術到貨後替換（見交接清單）。
-export const skillIcons:Record<SkillId,string>={strike:'⚔',cleave:'🌀',fireball:'🔥',frost:'❄',multishot:'🏹',quake:'💥',spark:'⚡',backstab:'🗡',venom:'☠',power:'💪',haste:'⏩',guard:'🛡',aim:'🎯',ward:'✨',regen:'🌿',swift:'🍃',crit:'💢',leech:'🩸',vitality:'❤',burst:'🔆',brave:'💥',whirl:'🌪',stone:'🪨',mend:'💚',training:'🏃',tough:'🧱'};
+export const skillIcons:Record<SkillId,string>={bladewave:'🌊',cyclone:'🌀',swordmaster:'⚔',ironwill:'🩸',thunder:'🌩',missile:'🔮',focus:'🧠',manashield:'🔷',pierce:'➶',arrowrain2:'🌧',trap:'💣',windrunner:'🍃',shieldbash:'🛡',holysmash:'✨',bulwark:'💚',thorns:'🌵',soulbolt:'👻',spiritnova:'💫',bloom:'🌸',spiritbond:'🦋',shadowstrike:'🌑',fan:'🔪',assassination:'🎯',shadowstep:'👣',strike:'⚔',cleave:'🌀',fireball:'🔥',frost:'❄',multishot:'🏹',quake:'💥',spark:'⚡',backstab:'🗡',venom:'☠',power:'💪',haste:'⏩',guard:'🛡',aim:'🎯',ward:'✨',regen:'🌿',swift:'🍃',crit:'💢',leech:'🩸',vitality:'❤',burst:'🔆',brave:'💥',whirl:'🌪',stone:'🪨',mend:'💚',training:'🏃',tough:'🧱'};
 export const lootIcons:Record<Loot,string>={damage:'🧪',haste:'⏱',heal:'💚',guard:'🔷',fortune:'🍀',vitality:'🍖'};
 const effectName:Record<string,string>={burn:'燃燒',wet:'潮濕',slow:'緩速',mark:'標記',poison:'中毒'};
 function passiveLine(id:SkillId,rank:number):string{
@@ -21,6 +21,15 @@ function passiveLine(id:SkillId,rank:number):string{
   case 'vitality':return '臨時最大 HP +'+(15*rank)+'（觸發時同時回復同量）';
   case 'training':return '攻擊力 +'+(2*rank*1.4).toFixed(1);
   case 'tough':return '受擊傷害 -'+(0.8*rank*1.4).toFixed(1);
+  case 'swordmaster':return '攻擊力 +'+(3.5*rank*1.4).toFixed(1);
+  case 'focus':return '攻擊力 +'+(3*rank*1.4).toFixed(1);
+  case 'spiritbond':return '攻擊力 +'+(2.5*rank*1.4).toFixed(1);
+  case 'ironwill':return '受擊傷害 -'+(1.2*rank*1.4).toFixed(1);
+  case 'manashield':return '受擊傷害 -'+(rank*1.4).toFixed(1);
+  case 'thorns':return '受擊傷害 -'+(1.4*rank*1.4).toFixed(1);
+  case 'windrunner':return '移動速度 +'+Math.round(12*rank*1.4);
+  case 'shadowstep':return '移動速度 +'+Math.round(10*rank*1.4);
+  case 'assassination':return '暴擊率 +'+(6*rank*1.4).toFixed(0)+'%';
   default:return '';
  }
 }

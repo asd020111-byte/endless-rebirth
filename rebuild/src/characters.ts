@@ -47,7 +47,7 @@ export function switchCharacter(p:Profile,id:string):Profile{town(p);const roste
 export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('請先確認刪除');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('找不到這個角色');return {...p,roster:roster.filter(r=>r.id!==id)};}
 
 // 正式髮型圖層到貨款式（GPT 圖層，非向量）：男第1款蓬鬆短髮已整合（無耳朵版），第2款刺蝟頭已整合，其餘製作中。
-export function hairLayerAvailable(body:'male'|'female',index:number){return (body==='male'&&(index===0||index===1))||(body==='female'&&index===0);}
+export function hairLayerAvailable(body:'male'|'female',index:number){return body==='male'?[0,1,2,4].includes(index):[0,1,3].includes(index);} // 2026-12-12 新增男長髮/側分、女長髮/雙馬尾正式圖層；其餘製作中
 
 // 刪除目前角色（重來）：輸入名字確認防誤刪。名冊還有其他角色時由第一名接替為目前角色；
 // 只剩最後一個時回傳 null，呼叫端清除該帳號存檔並回創角畫面（帳號本身保留）。

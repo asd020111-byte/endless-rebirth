@@ -21,7 +21,7 @@ export function derivedStats(p:Profile,b?:BuffState):DerivedStats{
  const crit=supportStat(p,'crit')+talentStat(p,'crit')+awakeningStat(p,'crit')+forgeStat(p,'crit');
  const k=keystoneEffects(p);const fx=talentFx(p);
  // 階段 B 副本被動：瞄準（暴傷 +0.2／級）、疾風步（移速 +10／級）、暴擊精通（暴擊率 +5%／級）。
- const run={swift:buffRank(p,b,'swift'),crit:buffRank(p,b,'crit'),aim:buffRank(p,b,'aim')}; // 被動增益持續期間才生效
+ const run={swift:buffRank(p,b,'swift')+1.2*buffRank(p,b,'windrunner')+buffRank(p,b,'shadowstep'),crit:buffRank(p,b,'crit')+1.2*buffRank(p,b,'assassination'),aim:buffRank(p,b,'aim')}; // 被動增益持續期間才生效
  return {
   attackSpeed:1+(haste+e.agi*2)/100,
   moveSpeed:(150+(fx.move??0)*1.5)+forgeStat(p,'move')+awakeningStat(p,'move')+e.agi*1.5+(run.swift??0)*10,

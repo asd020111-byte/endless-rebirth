@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+test.setTimeout(240000);
+const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/continue-dev-2026-12-12/';
+test('continue dev: female long hair creation + town',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',x=>errors.push(x.message));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173/');
+ await page.waitForTimeout(2500);
+ const name=page.getByLabel('角色名字');
+ await expect(name).toBeVisible();
+ await page.getByRole('button',{name:'女性',exact:true}).click();
+ await page.getByRole('button',{name:'長髮',exact:true}).click();
+ await page.waitForTimeout(1500);
+ await expect(page.locator('text=正式髮型圖層').first()).toBeVisible();
+ await page.screenshot({path:SHOTS+'qa-creation-female-long.png'});
+ await name.fill('長髮驗收');
+ await page.getByRole('button',{name:'建立角色'}).click();
+ await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
+ await page.waitForTimeout(3500);
+ await page.screenshot({path:SHOTS+'qa-town-longhair.png'});
+ expect(errors).toEqual([]);
+});

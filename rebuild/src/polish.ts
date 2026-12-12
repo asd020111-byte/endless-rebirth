@@ -711,6 +711,18 @@ function drawFxInner(g: G, f: Fx): void {
       brave:{c:0xff8844,c2:0xffe08a,shape:'slash'}, whirl:{c:0x9ad8e8,c2:0xffffff,shape:'arc'},
       stone:{c:0xb8a888,c2:0xe8dcc0,shape:'arrows'}, mend:{c:0x66dd88,c2:0xccffdd,shape:'rise'},
       training:{c:0xf0a84a,c2:0xffffff,shape:'rise'}, tough:{c:0xc8b088,c2:0xffffff,shape:'shield'},
+      bladewave:{c:0x7fd4ff,c2:0xffffff,shape:'arc'}, cyclone:{c:0x9ad8e8,c2:0xffffff,shape:'arc'},
+      thunder:{c:0xffe14a,c2:0xffffff,shape:'bolt'}, missile:{c:0xb07fe8,c2:0xffd8ff,shape:'flame'},
+      pierce:{c:0xd8c9a3,c2:0xffffff,shape:'arrows'}, arrowrain2:{c:0xa8c686,c2:0xffffff,shape:'arrows'},
+      trap:{c:0xff7722,c2:0xffcc33,shape:'flame'}, shieldbash:{c:0xf0d88a,c2:0xffffff,shape:'shield'},
+      holysmash:{c:0xfff2a8,c2:0xffffff,shape:'ring'}, bulwark:{c:0x66dd88,c2:0xccffdd,shape:'rise'},
+      soulbolt:{c:0x9ad8ff,c2:0xffffff,shape:'flame'}, spiritnova:{c:0xffb8d8,c2:0xffffff,shape:'ring'},
+      bloom:{c:0xff9ac6,c2:0xccffdd,shape:'rise'}, shadowstrike:{c:0x3a2a5a,c2:0xb07fe8,shape:'slash'},
+      fan:{c:0x8a8aa8,c2:0xffffff,shape:'arrows'}, swordmaster:{c:0xffcc66,c2:0xffffff,shape:'rise'},
+      ironwill:{c:0xcc3355,c2:0xff8ab1,shape:'shield'}, focus:{c:0x7fd4ff,c2:0xffffff,shape:'rise'},
+      manashield:{c:0x5aa9e6,c2:0xffffff,shape:'shield'}, windrunner:{c:0x8affc9,c2:0xffffff,shape:'lines'},
+      thorns:{c:0x66aa44,c2:0xaaff88,shape:'shield'}, spiritbond:{c:0xffb8d8,c2:0xffffff,shape:'rise'},
+      assassination:{c:0xff4444,c2:0xffffff,shape:'target'}, shadowstep:{c:0x5a3a7a,c2:0xffffff,shape:'lines'},
       regen:{c:0x66cc88,c2:0xaaffcc,shape:'rise'}, leech:{c:0xcc3355,c2:0xff8ab1,shape:'bubbles'},
     };
     const cfg = P[f.skill ?? 'burst'] ?? P.burst;

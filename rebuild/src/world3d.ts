@@ -16,7 +16,7 @@ const K=TOWN_K;
 export class World3D{
  ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
  private town:Any;private dungeon:Any;private buildingMats:{x:number;y:number;mats:Any[]}[]=[];private crowdSprites:Any[]=[];private dungeonId='';
- private groundMats:Record<string,Any>={};private dungeonPropMats:{x:number;y:number;h:number;mat:Any}[]=[];private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
+ private groundMats:Record<string,Any>={};private dungeonPropMats:{x:number;y:number;h:number;name:string;mat:Any}[]=[];private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
  constructor(){void this.init();}
  private async init(){
   try{
@@ -254,7 +254,7 @@ export class World3D{
   // 與 2D/碰撞共用 DUNGEON_PROPS：視覺佔地=碰撞，不站上石柱樹冠。
   const h3:Record<string,number>={tree:2.6,pine:2.6,pillar:2.1,lamp:1.5,rock:.85,bush:.8,stump:.8,fence:.75}; // 真實世界單位（舊值為相機距離寫死時的假尺寸）
   for(const pr of DUNGEON_PROPS){const h=h3[pr.name]??3;const grp=this.sprite('assets/props/'+pr.name+'.png',wx(pr.x,DUNGEON_K),wz(pr.y,DUNGEON_K),h*.78,h,.94);
-   g.add(grp);const sp=grp.children.find((c:Any)=>c.isSprite);if(sp)this.dungeonPropMats.push({x:pr.x,y:pr.y,h:pr.h,mat:sp.material});}
+   g.add(grp);const sp=grp.children.find((c:Any)=>c.isSprite);if(sp)this.dungeonPropMats.push({x:pr.x,y:pr.y,h:pr.h,name:pr.name,mat:sp.material});}
   return g;
  }
  update(f:WorldFrame){
@@ -282,6 +282,8 @@ export class World3D{
    const th=theme[f.mode]??theme.forest;
    this.scene.background.set(th[0]);this.scene.fog.color.set(th[0]);
    const gm=this.groundMats[f.mode];if(gm)gm.material.color.set(th[1]);
+   // 主題物件（2026-12-12）：沼澤苔綠/遺跡石灰/火山焦黑/深淵紫暗變體貼圖，森林用原圖。
+   for(const pm of this.dungeonPropMats){pm.mat.map=this.tex(f.mode==='forest'?'assets/props/'+pm.name+'.png':'assets/props/'+f.mode+'/'+pm.name+'.png');pm.mat.needsUpdate=true;}
   }
   if(isTown){this.scene.background.set(0x8fb8a4);this.scene.fog.color.set(0x8fb8a4);}
   this.crowdSprites.forEach((s,i)=>{

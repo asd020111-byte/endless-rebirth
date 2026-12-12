@@ -300,7 +300,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   // 髮型正式圖層與素體同框對齊（同尺寸絕對定位），不再光頭怪異；裝備疊圖已移除避免錯位重疊。
   if(hairLayerAvailable(p.body??'male',p.appearance?.hair??0)){
    const hairImg=document.createElement('img');hairImg.alt='髮型';hairImg.className='doll-hair';
-   const dir=(p.body??'male')==='male'?((p.appearance?.hair??0)===1?'male-02':'male-01'):'female-01';
+   const dir=(p.body??'male')+'-0'+((p.appearance?.hair??0)+1);
    hairImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/hair/'+dir+'/s.png';center.append(hairImg);}
   const worn=document.createElement('div');worn.className='doll-worn';
   worn.textContent=slots.filter(sl=>p.inventory?.equipped[sl]).map(sl=>SLOT_ICONS[sl]).join(' ')||'尚未穿戴裝備';
@@ -357,7 +357,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   button(panel,'恢復新手裝',()=>apply(resetToNovice(p)));
   const note=document.createElement('p');panel.append(note);
   const row0=document.createElement('div');row0.textContent='新手裝 NOVICE-001（預設外觀）';panel.append(row0);button(row0,'穿上',()=>apply(resetToNovice(p)));
-  const appHead=document.createElement('h4');appHead.textContent='更換外觀（男蓬鬆短髮/刺蝟頭正式圖層，其餘製作中；選擇會保存）';panel.append(appHead);
+  const appHead=document.createElement('h4');appHead.textContent='更換外觀（正式髮型圖層已實裝多款，其餘製作中；選擇會保存）';panel.append(appHead);
   const cur=p.appearance??defaultAppearance();
   const appRow=(title:string,labels:readonly string[],value:number,pick:(i:number)=>void,lockReason?:(i:number)=>string|null)=>{
    const row=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';row.append(t);
@@ -378,7 +378,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    button(row,'試穿',()=>{renderPreview(panel,tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
    button(row,'穿上',()=>apply(wearOutfit(p,o.id)));
    const del=document.createElement('button');del.textContent=armedDel===o.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===o.id){try{apply(removeOutfit(p,o.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=o.id;del.textContent='確認刪除？';}};row.append(del);}});
- section('鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=(SLOT_NAMES[item.slot]??item.slot)+' '+rarityOf(item.quality).name+'｜'+itemEffectText(item);panel.append(row);if(item.legacyData){for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+(AFFIX_NAMES[a.key]??a.key)+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));if(!Object.values(p.inventory?.equipped??{}).includes(item.id))button(row,'分解（得精煉粉末）',()=>apply(remove(p,item.id,'salvage')));}});
+ section('鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=(SLOT_ICONS[item.slot]??'')+' '+(SLOT_NAMES[item.slot]??item.slot)+' '+rarityOf(item.quality).name+'品質｜T'+(item.equipTier??1)+' 階｜'+itemEffectText(item);panel.append(row);if(item.legacyData){for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+(AFFIX_NAMES[a.key]??a.key)+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));if(!Object.values(p.inventory?.equipped??{}).includes(item.id))button(row,'分解（得精煉粉末）',()=>apply(remove(p,item.id,'salvage')));}});
  section('商店',()=>{show('商店｜🪙 永久金幣 '+p.gold);
   const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
   for(const t of ['購買','販賣','裝備']){
@@ -390,7 +390,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }
   if(shopTab==='購買'){
    const goods:{icon:string;name:string;desc:string;price:number;quality:string;fn:()=>void}[]=[
-    {icon:'⚔',name:'武器',desc:'隨機品質武器（力量詞綴依品質 1/2/4/6/9），放入背包',price:BALANCE.weapon.buyPrice,quality:'normal',fn:()=>apply(buy(p,crypto.randomUUID()))},
+    {icon:'⚔',name:'武器',desc:'隨機品質武器（詞綴數依品質 1/2/3/4/5，傳說第 5 詞條強化職業技能），放入背包',price:BALANCE.weapon.buyPrice,quality:'normal',fn:()=>apply(buy(p,crypto.randomUUID()))},
     {icon:'🧪',name:'生命藥水',desc:'戰鬥中回復 35 HP，冷卻 8 秒',price:BALANCE.supplies.potionPrice,quality:'fine',fn:()=>apply(purchase(p,'potions'))},
     {icon:'🍖',name:'冒險餐',desc:'下次副本 HP +20',price:BALANCE.supplies.rationPrice,quality:'rare',fn:()=>apply(purchase(p,'ration'))},
    ];
@@ -421,7 +421,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     cell.setAttribute('aria-label','販賣 '+rar.name+' '+(SLOT_NAMES[item.slot]??item.slot));
     cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
     cell.querySelector('.cell-icon')!.textContent=item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).icon:(SLOT_ICONS[item.slot]??'◆');
-    const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
+    const nm=cell.querySelector('.cell-name')!;nm.textContent='T'+(item.equipTier??1)+' '+(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
     cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G'+(eq?' 穿':'')+(isLocked(p,item.id)?' 🔒':'');
     let armed=false;
     cell.onclick=()=>{
@@ -436,7 +436,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    for(const sl of slots){
     const item=p.inventory?.items.find(x=>x.id===p.inventory?.equipped[sl]);
     const row=document.createElement('div');row.className='shop-row';
-    row.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'：'+(item?rarityOf(item.quality).name+(item.upgrade?' +'+item.upgrade:'')+'｜'+itemEffectText(item):'（空）');
+    row.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'：'+(item?rarityOf(item.quality).name+'品質｜T'+(item.equipTier??1)+' 階'+(item.upgrade?' +'+item.upgrade:'')+'｜'+itemEffectText(item):'（空）');
     if(item)(row as HTMLElement).style.color=rarityOf(item.quality).color;
     panel.append(row);
    }
@@ -448,7 +448,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     cell.style.borderColor=rar.color;
     cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
     cell.querySelector('.cell-icon')!.textContent=item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).icon:(SLOT_ICONS[item.slot]??'◆');
-    const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
+    const nm=cell.querySelector('.cell-name')!;nm.textContent='T'+(item.equipTier??1)+' '+(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
     cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+(equippedSlot(p,item)?'穿':'');
     cell.onclick=()=>apply(equip(p,item.id));
     grid.append(cell);
@@ -648,7 +648,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   panel.append(slider);
   head('結算自動販售裝備');
   toggle('結算自動販售本局低品質裝備','autoSell');
-  const qualityNames=['普通','精良','稀有','史詩','傳奇'];
+  const qualityNames=['一般','優良','稀有','史詩','傳說'];
   const sellRow=document.createElement('div');
   sellRow.textContent='販售品質上限：'+qualityNames[a.sellMaxQuality]+'｜保留品質：'+qualityNames[a.keepQuality]+' 以上（穿戴中與鎖定裝備永遠保留）';
   panel.append(sellRow);

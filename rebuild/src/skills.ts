@@ -11,7 +11,7 @@ export const jobs:Record<Job,string>={novice:'初心者',sword:'劍士',mage:'�
 // 階段 B：技能池 5 → 20 個。每職業至少 1 個專屬主動技能；
 // range 為主動技能半徑（預設 100），effect 為命中附加狀態（秒），
 // chain 為額外連鎖目標數（50% 傷害）。
-export type SkillId='strike'|'cleave'|'fireball'|'frost'|'multishot'|'quake'|'spark'|'backstab'|'venom'|'power'|'haste'|'guard'|'aim'|'ward'|'regen'|'swift'|'crit'|'leech'|'vitality'|'burst'|'brave'|'whirl'|'stone'|'mend'|'training'|'tough';
+export type SkillId='bladewave'|'cyclone'|'swordmaster'|'ironwill'|'thunder'|'missile'|'focus'|'manashield'|'pierce'|'arrowrain2'|'trap'|'windrunner'|'shieldbash'|'holysmash'|'bulwark'|'thorns'|'soulbolt'|'spiritnova'|'bloom'|'spiritbond'|'shadowstrike'|'fan'|'assassination'|'shadowstep'|'strike'|'cleave'|'fireball'|'frost'|'multishot'|'quake'|'spark'|'backstab'|'venom'|'power'|'haste'|'guard'|'aim'|'ward'|'regen'|'swift'|'crit'|'leech'|'vitality'|'burst'|'brave'|'whirl'|'stone'|'mend'|'training'|'tough';
 export interface SkillDef{id:SkillId;name:string;job:Job|'all';kind:'active'|'passive';cd:number;power:number;range?:number;effect?:Partial<Record<'burn'|'wet'|'slow'|'mark'|'poison',number>>;chain?:number;buffCd?:number;buffDur?:number;target?:'aoe'|'single'|'ranged'|'heal'}
 export const skills:readonly SkillDef[]=[
  {id:'strike',name:'狂擊',job:'sword',kind:'active',cd:2,power:2},
@@ -43,6 +43,32 @@ export const skills:readonly SkillDef[]=[
  {id:'mend',name:'回復',job:'novice',kind:'active',cd:10,power:1,target:'heal'},
  {id:'training',name:'體力訓練',job:'novice',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
  {id:'tough',name:'堅韌',job:'novice',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
+ // 六職業技能擴充（2026-12-12）：每職業 4 主動＋2 被動專屬技能，
+ // 分支/品質/冷卻持續沿用通用管線；初心者技能轉職後保留可用。
+ {id:'bladewave',name:'劍氣波',job:'sword',kind:'active',cd:3.5,power:1.8,range:260,target:'ranged'},
+ {id:'cyclone',name:'迴旋斬',job:'sword',kind:'active',cd:6,power:1.1,range:150,target:'aoe',effect:{slow:2}},
+ {id:'swordmaster',name:'劍術精通',job:'sword',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'ironwill',name:'鐵血意志',job:'sword',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
+ {id:'thunder',name:'雷霆落',job:'mage',kind:'active',cd:5,power:1.6,range:170,target:'aoe',effect:{slow:2},chain:2},
+ {id:'missile',name:'奧術飛彈',job:'mage',kind:'active',cd:3,power:2,range:280,target:'ranged',effect:{mark:4}},
+ {id:'focus',name:'專注',job:'mage',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'manashield',name:'魔力護盾',job:'mage',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
+ {id:'pierce',name:'貫穿箭',job:'ranger',kind:'active',cd:4,power:2.2,range:300,target:'ranged'},
+ {id:'arrowrain2',name:'箭雨',job:'ranger',kind:'active',cd:6,power:1.2,range:180,target:'aoe'},
+ {id:'trap',name:'爆裂陷阱',job:'ranger',kind:'active',cd:5,power:1.5,range:150,target:'aoe',effect:{burn:3}},
+ {id:'windrunner',name:'疾風獵手',job:'ranger',kind:'passive',cd:0,power:1,buffCd:12,buffDur:7},
+ {id:'shieldbash',name:'盾擊',job:'guardian',kind:'active',cd:3,power:1.8,range:110,target:'single',effect:{slow:3}},
+ {id:'holysmash',name:'聖光衝擊',job:'guardian',kind:'active',cd:6,power:1.3,range:150,target:'aoe',effect:{mark:4}},
+ {id:'bulwark',name:'堅守回復',job:'guardian',kind:'active',cd:12,power:1,target:'heal'},
+ {id:'thorns',name:'荊棘甲',job:'guardian',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
+ {id:'soulbolt',name:'靈魂彈',job:'summoner',kind:'active',cd:3,power:1.9,range:260,target:'ranged',effect:{mark:4},chain:1},
+ {id:'spiritnova',name:'精靈新星',job:'summoner',kind:'active',cd:5,power:1.2,range:160,target:'aoe',effect:{slow:3}},
+ {id:'bloom',name:'生命綻放',job:'summoner',kind:'active',cd:11,power:1,target:'heal'},
+ {id:'spiritbond',name:'精靈羈絆',job:'summoner',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'shadowstrike',name:'影襲',job:'shadow',kind:'active',cd:4,power:2.4,range:160,target:'single'},
+ {id:'fan',name:'飛刀亂舞',job:'shadow',kind:'active',cd:5,power:1.1,range:160,target:'aoe',effect:{poison:4}},
+ {id:'assassination',name:'暗殺術',job:'shadow',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'shadowstep',name:'影步',job:'shadow',kind:'passive',cd:0,power:1,buffCd:12,buffDur:7},
 ];
 export const MAX_SKILL_RANK=5;
 // 轉職條件定版（2026-12-12）：永久 Lv10 ＋ 擊殺過森王（第一關大王，防刷）。
@@ -82,7 +108,7 @@ export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.ru
 export function choose(p:Profile,id:SkillId,branch:BranchKind='damage',quality:QualityId='normal'):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const branches={...(p.run.branches??{}),[id]:{...(p.run.branches?.[id]??{}),[branch]:((p.run.branches?.[id]?.[branch]??0)+QUALITY_MUL[quality])}};const run={...p.run,branches,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};
  const lo=loadoutOf(p);const skillLoadout=lo.includes(id)||lo.length>=LOADOUT_MAX?lo:[...lo,id]; // 未選滿時選新技能即加入配置
  return {...p,run,skillLoadout};} // 生命強化改觸發式增益：持續期間臨時最大 HP（combat buff tick），不再永久疊加
-export function attackPower(p:Profile,b?:BuffState){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*buffRank(p,b,'power')+2*buffRank(p,b,'training'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
+export function attackPower(p:Profile,b?:BuffState){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*buffRank(p,b,'power')+2*buffRank(p,b,'training')+3.5*buffRank(p,b,'swordmaster')+3*buffRank(p,b,'focus')+2.5*buffRank(p,b,'spiritbond'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
 // 階段 A：AGI 接入攻速（每點 +2%，與 haste 同池折算）。
 export function attackCooldown(p:Profile,b?:BuffState){return Math.max(.35,.95/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste')+effective(p).agi*2)/100)-.06*buffRank(p,b,'haste'))} // 普攻放慢（2026-12-12）：基礎間隔 0.6→0.95 秒，攻速屬性與快速攻擊增益仍有效；普攻傷害在 combat 補償 x1.4，DPS 不崩
 // 被動觸發式增益（2026-12-12）：冷卻 buffCd 秒觸發一次、持續 buffDur 秒，
