@@ -50,7 +50,7 @@ class Arena extends Phaser.Scene {
  private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
  // 渲染位置平滑插值（幀率獨立）：固定步模擬在 90/120Hz 螢幕上逐格跳，插值後連貫不抖。
- private smoothRender(pos:{x:number;y:number},frameDelta:number){if(!this.renderPos||Math.hypot(pos.x-this.renderPos.x,pos.y-this.renderPos.y)>90)this.renderPos={...pos};const k=1-Math.exp(-frameDelta/1000*20);this.renderPos.x+=(pos.x-this.renderPos.x)*k;this.renderPos.y+=(pos.y-this.renderPos.y)*k;return this.renderPos;}
+ private smoothRender(pos:{x:number;y:number},_frameDelta:number){this.renderPos={x:pos.x,y:pos.y};return this.renderPos;} // 渲染位置=世界座標，禁止平滑偏移造成物體相對地面漂移
  // 螢幕上方偏移換算世界座標：標籤永遠在物件螢幕上方，不隨相機旋轉繞圈。
  private screenUp(x:number,y:number,d:number){return{x:x-Math.sin(this.camRot)*d,y:y-Math.cos(this.camRot)*d};}
  // scrollFactor(0) 文字仍被相機旋轉：反旋轉＋位置補償，橫幅/提示永遠水平置中。
@@ -546,44 +546,44 @@ class Arena extends Phaser.Scene {
   groundDrops.forEach((d,i)=>{
    const rar=rarityOf(d.quality);const x=d.x!,y=d.y!;const pulse=.75+.25*Math.sin(now*4+i);const g=this.groundG(y);
    billboard(g,x,y,this.upright,(bx,by)=>{
-   g.fillStyle(0x000000,.4);g.fillEllipse(bx,by+4,34,10);
-   g.lineStyle(2,rar.hex,.9*pulse);g.strokeEllipse(bx,by+3,34+rar.tier*5,13+rar.tier*2);
-   if(rar.tier>=1){const beamH=[0,34,58,88,132][rar.tier];
-    g.fillStyle(rar.hex,.10+.05*rar.tier);g.fillTriangle(bx-11,by,bx+11,by,bx,by-beamH);
-    g.fillStyle(rar.hex,.16+.05*rar.tier);g.fillTriangle(bx-5,by,bx+5,by,bx,by-beamH);}
-   for(let k=0;k<rar.tier*3;k++){const a=now*2+k*2.1;g.fillStyle(rar.hex,.85);g.fillCircle(bx+Math.cos(a)*(13+rar.tier*2),by-6-((now*22+k*13)%(18+rar.tier*14)),1.8);}
+   g.fillStyle(0x000000,.4);g.fillEllipse(bx,by+3,18,6);
+   g.lineStyle(1.5,rar.hex,.9*pulse);g.strokeEllipse(bx,by+2,18+rar.tier*3,7+rar.tier);
+   if(rar.tier>=1){const beamH=[0,20,32,48,72][rar.tier];
+    g.fillStyle(rar.hex,.10+.05*rar.tier);g.fillTriangle(bx-6,by,bx+6,by,bx,by-beamH);
+    g.fillStyle(rar.hex,.16+.05*rar.tier);g.fillTriangle(bx-3,by,bx+3,by,bx,by-beamH);}
+   for(let k=0;k<rar.tier*3;k++){const a=now*2+k*2.1;g.fillStyle(rar.hex,.85);g.fillCircle(bx+Math.cos(a)*(8+rar.tier),by-4-((now*22+k*13)%(12+rar.tier*8)),1.3);}
    });
    let label=this.dropLabels[i];
    if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5).setRotation(this.upright);this.dropLabels[i]=label;}
    const text=(SLOT_ICONS[d.slot??'']??'◆')+' '+rar.name+' '+d.name;
    if(label.text!==text)label.setText(text);
-   label.setColor(rar.color).setPosition(this.screenUp(x,y,16+rar.tier*7).x,this.screenUp(x,y,16+rar.tier*7).y).setDepth(y*0.01+0.01).setVisible(!disp.simpleDrops);
+   label.setColor(rar.color).setFontSize(7).setPosition(this.screenUp(x,y,10+rar.tier*4).x,this.screenUp(x,y,10+rar.tier*4).y).setDepth(y*0.01+0.01).setVisible(!disp.simpleDrops);
   });
   for(let i=groundDrops.length;i<this.dropLabels.length;i++)this.dropLabels[i].setVisible(false);
   // 地上怪物卡片：卡片圖形＋稀有度光圈/光柱＋名稱，拾取進本局清單。
   const cardDrops=b.cardDrops??[];
   cardDrops.forEach((d,i)=>{
-   const rar=rarityOf(cardTierQuality[cardTierOf(d.id)]);const bob=Math.sin(now*3+i*1.7)*1.5;const g=this.groundG(d.y);
+   const rar=rarityOf(cardTierQuality[cardTierOf(d.id)]);const bob=0; // 卡片 X/Y 定住貼地，不上下浮動const g=this.groundG(d.y);
    billboard(g,d.x,d.y,this.upright,(bx,by)=>{
-   g.fillStyle(0x000000,.4);g.fillEllipse(bx,by+4,30,9);
-   g.lineStyle(2,rar.hex,.9);g.strokeEllipse(bx,by+3,32+rar.tier*5,12+rar.tier*2);
-   if(rar.tier>=2){g.fillStyle(rar.hex,.14);g.fillTriangle(bx-9,by,bx+9,by,bx,by-70);}
+   g.fillStyle(0x000000,.4);g.fillEllipse(bx,by+3,16,5);
+   g.lineStyle(1.5,rar.hex,.9);g.strokeEllipse(bx,by+2,17+rar.tier*3,7+rar.tier);
+   if(rar.tier>=2){g.fillStyle(rar.hex,.14);g.fillTriangle(bx-5,by,bx+5,by,bx,by-42);}
    // 正式卡片圖形：稀有度框＋深色卡面＋怪物代表色肖像圓＋星標，不得灰白佔位。
    const cardColors:Record<string,number>={slime:0x57c46a,bat:0x8a6fd8,skeleton:0xd8d3c8,archer:0xf0a13c,charger:0xe07a5f,summoner:0x9a7fd0,splitter:0x4fc4b5,boss:0xf0b84a};
    const ci=cardColors[d.id]??0xb48be5;
-   g.fillStyle(rar.hex,1);g.fillRoundedRect(bx-11,by-30+bob,22,30,4);
-   g.fillStyle(0x2e2a3d,1);g.fillRoundedRect(bx-9,by-28+bob,18,26,3);
-   g.fillStyle(ci,1);g.fillCircle(bx,by-19+bob,6.5);
-   g.fillStyle(0xffffff,.9);g.fillCircle(bx-2.2,by-20.5+bob,1.4);g.fillCircle(bx+2.2,by-20.5+bob,1.4);
-   g.fillStyle(0x2e2a3d,1);g.fillCircle(bx-2.2,by-20.5+bob,.7);g.fillCircle(bx+2.2,by-20.5+bob,.7);
-   g.fillStyle(rar.hex,1);g.fillTriangle(bx,by-11+bob,bx-3,by-5+bob,bx+3,by-5+bob);
-   g.fillStyle(0xf7efdb,.95);g.fillRect(bx-6,by-4+bob,12,1.6);
+   g.fillStyle(rar.hex,1);g.fillRoundedRect(bx-7,by-19+bob,14,19,3);
+   g.fillStyle(0x2e2a3d,1);g.fillRoundedRect(bx-5.5,by-17.5+bob,11,16,2);
+   g.fillStyle(ci,1);g.fillCircle(bx,by-12+bob,4);
+   g.fillStyle(0xffffff,.9);g.fillCircle(bx-1.4,by-13+bob,.9);g.fillCircle(bx+1.4,by-13+bob,.9);
+   g.fillStyle(0x2e2a3d,1);g.fillCircle(bx-1.4,by-13+bob,.45);g.fillCircle(bx+1.4,by-13+bob,.45);
+   g.fillStyle(rar.hex,1);g.fillTriangle(bx,by-7+bob,bx-2,by-3+bob,bx+2,by-3+bob);
+   g.fillStyle(0xf7efdb,.95);g.fillRect(bx-4,by-2.5+bob,8,1.2);
    });
    let label=this.cardLabels[i];
    if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5).setRotation(this.upright);this.cardLabels[i]=label;}
    const text='🃏 '+cardName(d.id);
    if(label.text!==text)label.setText(text);
-   label.setColor(rar.color).setPosition(this.screenUp(d.x,d.y,34-bob).x,this.screenUp(d.x,d.y,34-bob).y).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
+   label.setColor(rar.color).setFontSize(7).setPosition(this.screenUp(d.x,d.y,22-bob).x,this.screenUp(d.x,d.y,22-bob).y).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
   });
   for(let i=cardDrops.length;i<this.cardLabels.length;i++)this.cardLabels[i].setVisible(false);
   const carryCards=Object.values(r.carryCards??{}).reduce((a,n)=>a+n,0);
@@ -661,8 +661,7 @@ class Arena extends Phaser.Scene {
   const targetPos=r?b.player:this.townPos;
   const v=cameraView(cam.width,cam.height,targetPos.x,targetPos.y);
   const desired=r?(this.renderPos?{x:this.renderPos.x,y:this.renderPos.y}:{x:v.x,y:v.y}):{x:this.townPos.x,y:this.townPos.y};
-  const lerp=choicePaused?0:1-Math.exp(-frameDelta/1000*9);
-  this.camPos.x+=(desired.x-this.camPos.x)*lerp;this.camPos.y+=(desired.y-this.camPos.y)*lerp;
+  this.camPos={x:desired.x,y:desired.y}; // 相機與世界座標同幀直達，不平滑落後（落後=所有物體相對地面飄移）
   if(Math.hypot(desired.x-this.camPos.x,desired.y-this.camPos.y)>520)this.camPos={...desired};
   if(r)this.userRot=0; // 副本固定視角根治：3D地面旋轉與2D sprite投影兩套系統，旋轉時怪物/掉落/寶箱必然錯位浮空；副本取消旋轉保留縮放，主城保留旋轉
   cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.58:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*40));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);

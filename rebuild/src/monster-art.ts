@@ -115,11 +115,7 @@ export class MonsterRenderer {
     if(!path||!this.scene.textures.exists(path))return null;
     const s=this.sprites[index]??(this.sprites[index]=this.scene.add.image(0,0,path));
     // 渲染位置以固定上限速度趨近邏輯位置：擊退滑行連續、永不瞬移。
-    const dist=Math.hypot(dx,dy);
-    if(dist>0.01){
-      const maxStep=Math.max(dist*(1-Math.exp(-dt*18)),Math.min(dist,dt*420));
-      t.rp.x+=dx/dist*Math.min(dist,maxStep);t.rp.y+=dy/dist*Math.min(dist,maxStep);
-    }
+    t.rp.x=e.x;t.rp.y=e.y; // 渲染位置=世界座標，禁止平滑偏移（相對地面漂移）
     const fly=(e.type??0)===1&&!e.boss;
     // 地面怪腳底貼地不加起伏/擠壓/呼吸（靜態圖脈動=浮空感）；蝙蝠固定高度小幅上下。
     const bob=fly?-16+Math.sin(t.dist/9)*1.2:0; // 振翅依移動距離推進，速度快慢節奏同步、停下不亂拍

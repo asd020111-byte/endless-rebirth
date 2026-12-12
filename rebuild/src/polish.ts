@@ -583,9 +583,9 @@ export function drawDrop(g: G, x: number, y: number, time: number, upright=0): v
 function drawDropInner(g: G, x: number, y: number, time: number): void {
   // 金幣/經驗落地：地面接觸影子＋貼地橢圓幣面，磁吸時整體移動不飄。
   const shimmer = 0.85 + 0.15 * Math.sin(time * 5 + x);
-  g.fillStyle(0x000000, 0.38); g.fillEllipse(x, y + 3, 16, 5);
-  g.fillStyle(0xc9a24a, shimmer); g.fillEllipse(x, y, 13, 9);
-  g.fillStyle(0xe8cb65, shimmer); g.fillEllipse(x, y - 1, 11, 7);
+  g.fillStyle(0x000000, 0.38); g.fillEllipse(x, y + 2, 11, 4);
+  g.fillStyle(0xc9a24a, shimmer); g.fillEllipse(x, y, 9, 6);
+  g.fillStyle(0xe8cb65, shimmer); g.fillEllipse(x, y - 1, 7.5, 5);
   g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 2, y - 2.5, 1.2);
 }
 
