@@ -15,7 +15,7 @@ import {REBUILD_KEY,previewMigration} from './save';
 import {createCharacter,HAIR_COLORS,HAIR_TINTS} from './characters';
 import {creationForm} from './town-ui';
 import {changeJob,choices,choose,pending,jobs,loadoutOf,BRANCH_NAMES,branchEffectText,type Job} from './skills';
-import {QUALITY_NAMES} from './quality';
+import {QUALITY_NAMES,QUALITY_MUL} from './quality';
 import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance} from './equipment';
 import type {Stats} from './domain';
 import {pick,reroll,banish,lootNames} from './loot';
@@ -546,9 +546,14 @@ class Arena extends Phaser.Scene {
 
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
-   for(const e of b.enemies){const tier=monsterTier(e);if(tier==='normal'||e.hp<=0)continue;
+   for(const e of b.enemies){const tier=monsterTier(e);if(e.hp<=0||e.elf)continue;
+    const lv=e.level!==undefined?'Lv.'+e.level+' ':'';
+    if(tier==='normal'){let label=this.tierLabels[li];
+     if(!label){label=this.add.text(0,0,'',{fontSize:'10px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6).setRotation(this.upright);this.tierLabels[li]=label;}
+     const t='Lv.'+(e.level??'');if(label.text!==t)label.setText(t);
+     label.setColor('#e8e2cc').setFontSize(10).setPosition(this.screenUp(e.x,e.y,40).x,this.screenUp(e.x,e.y,40).y).setVisible(e.level!==undefined);li++;continue;}
     const hgt={elite:44,mini:60,big:80}[tier];const wdt={elite:44,mini:60,big:84}[tier];
-    const name=tier==='big'?'大王・森王':tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物');
+    const name=lv+(tier==='big'?'大王・森王':tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物'));
     let label=this.tierLabels[li];
     if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6).setRotation(this.upright);this.tierLabels[li]=label;}
     if(label.text!==name)label.setText(name);
@@ -737,7 +742,7 @@ class Arena extends Phaser.Scene {
   // 主城狀態條：只在內容變了才寫 DOM（原每幀 textContent 是卡頓來源）。
   this.setDomText('townStatus',this.townStatusEl,(p.name??'冒險者')+'  Lv.'+p.character.level+'\n'+jobs[p.job??'novice']+'・技能 Lv.'+p.skill.level+'   🪙 '+p.gold);
   if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;const checked=checkAchievements(next);this.state.profile=checked.profile;this.showUnlocks(before,this.state.profile);this.save();},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),dungeonId:d.id,region:d.region,difficulty,affix}};this.battleTarget=null;this.camPos={x:400,y:300};this.userRot=0;this.camRot=0;this.userZoom=1;this.save();},()=>{this.townOpen=false;});}
-  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+1)),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];
+  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal'])),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
   if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');

@@ -36,10 +36,10 @@ export interface Balance {
   affix: { swiftSpeedMul: number; richGoldMul: number; timedGoldMul: number; timedBigBossSec: number; timedMiniAtSec: number[]; normalNoAffixChance: number };
   elite: { chance: number; hpMul: number; goldMul: number };
   cards: { normalChance: number; eliteChance: number; miniChance: number; bigChance: number; bonusPerCard: number; bonusCapPerType: number };
-  monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
+  monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; levelHpPerLevel: number; levelDmgPerLevel: number; levelXpPerLevel: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
 }
 
-export const BALANCE_VERSION = 5;
+export const BALANCE_VERSION = 6;
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 5, gold: 2, skillXp: 2 },
@@ -69,7 +69,7 @@ export const BALANCE: Balance = {
   // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
   // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
   // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。
-  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.55, spawnRampSec: 900, maxEnemies: 110 },
+  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.55, spawnRampSec: 900, maxEnemies: 110, levelHpPerLevel: 0.025, levelDmgPerLevel: 0.015, levelXpPerLevel: 0.06 }, // v6 怪物等級縮放：血+2.5%/級、傷+1.5%/級（相對該關下限封頂）、經驗+6%/絕對等級
 };
 
 // 2026-12-11 使用者確認的掉落調校（模擬報告）：普通怪裝備掉率 0.8%、

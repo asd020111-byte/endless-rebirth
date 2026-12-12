@@ -15,8 +15,8 @@ import {enter} from './domain';
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(5);
-  expect(BALANCE.version).toBe(5);
+  expect(BALANCE_VERSION).toBe(6);
+  expect(BALANCE.version).toBe(6);
   expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
   // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
   // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。

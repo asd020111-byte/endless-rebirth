@@ -65,3 +65,43 @@ export function spawnTypeForDungeon(rng: () => number, dungeonId: string | undef
   const pool = (dungeonId !== undefined ? dungeonMonsterPools[dungeonId] : undefined) ?? spawnPools[region] ?? spawnPools[0];
   return pool[Math.floor(rng() * pool.length)];
 }
+
+// 怪物等級分關（2026-12-12 使用者要求）：每關怪物等級範圍隨局內時間遞增
+// （15 分鐘由下限升到上限），精英+2／小王+4／大王+6。第一關 1-10 等，
+// 後續關卡依建議等級校準、範圍重疊銜接。血量/傷害/經驗依等級縮放
+// （相對該關下限的溫和倍率，避免與區域/時間成長雙重暴漲；經驗依絕對等級）。
+export const monsterLevelRanges: Record<string, {min: number; max: number}> = {
+  forest: {min: 1, max: 10},
+  mist: {min: 8, max: 18},
+  ruins: {min: 16, max: 26},
+  ember: {min: 24, max: 34},
+  abyss: {min: 32, max: 45},
+};
+export type MonsterTier = 'normal' | 'elite' | 'mini' | 'big';
+export const MONSTER_TIER_LEVEL_BONUS: Record<MonsterTier, number> = {normal: 0, elite: 2, mini: 4, big: 6};
+export function monsterLevelRange(dungeonId: string | undefined): {min: number; max: number} {
+  return monsterLevelRanges[dungeonId ?? 'forest'] ?? monsterLevelRanges.forest;
+}
+export function monsterLevelAt(dungeonId: string | undefined, timeSec: number, tier: MonsterTier = 'normal'): number {
+  const r = monsterLevelRange(dungeonId);
+  const progress = Math.max(0, Math.min(1, timeSec / BALANCE.timed.runDurationSec));
+  return Math.round(r.min + (r.max - r.min) * progress) + MONSTER_TIER_LEVEL_BONUS[tier];
+}
+export function monsterLevelRangeText(dungeonId: string | undefined): string {
+  const r = monsterLevelRange(dungeonId);
+  return `怪物 Lv.${r.min}-${r.max}（精英+2／小王+4／大王+6）`;
+}
+/** 血量等級倍率：相對該關下限每級 +2.5%，以該關範圍寬度為上限（王的加級不重複放大血量）。 */
+export function monsterLevelHpMul(level: number, dungeonId: string | undefined): number {
+  const r = monsterLevelRange(dungeonId);
+  return 1 + BALANCE.monster.levelHpPerLevel * Math.max(0, Math.min(level - r.min, r.max - r.min));
+}
+/** 傷害等級倍率：相對該關下限每級 +1.5%，同樣以範圍寬度封頂。 */
+export function monsterLevelDmgMul(level: number, dungeonId: string | undefined): number {
+  const r = monsterLevelRange(dungeonId);
+  return 1 + BALANCE.monster.levelDmgPerLevel * Math.max(0, Math.min(level - r.min, r.max - r.min));
+}
+/** 經驗依絕對怪物等級：Lv.1 基準 kill.xp，每級 +6%（再乘難度與等級差遞減）。 */
+export function monsterLevelXp(level: number): number {
+  return BALANCE.kill.xp * (1 + BALANCE.monster.levelXpPerLevel * Math.max(0, level - 1));
+}

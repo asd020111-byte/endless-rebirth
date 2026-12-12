@@ -8,7 +8,7 @@ import {derivedText} from './stats';
 import {treasureRate,qualityProbabilities,QUALITY_IDS,QUALITY_NAMES,expDecayFactor} from './quality';
 import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
-import {refineLegacy,legacyAffixes,rerollAffix} from './forge';
+import {refineLegacy,legacyAffixes,rerollAffix,itemEffectText,AFFIX_NAMES} from './forge';
 import {BALANCE} from './balance';
 import {data,options,startTrial,chooseAwakening} from './awakening';
 import {config,configure} from './party';
@@ -19,7 +19,8 @@ import {TALENT_NODES,TALENT_EDGES,nodeById,talentWeb,availableTalentPoints,total
 import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
-import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,type Difficulty} from './content';
+import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,type Difficulty} from './content';
+import {dungeonDropLines,monsterDropText,bossDropText} from './drop-info';
 import {miniBossTimes,bigBossTime} from './timed';
 import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,changeJob,type Job} from './skills';
 import {skillInfoText} from './skill-info';
@@ -171,7 +172,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    card.innerHTML='<img alt=""><span class="exp-name"></span><span class="exp-meta"></span>';
    (card.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/dungeons/'+d.id+'.jpg';
    card.querySelector('.exp-name')!.textContent=d.name;
-   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+(clears?'｜✓ 通關 '+clears+' 次':'')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
+   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+'｜'+monsterLevelRangeText(d.id)+(clears?'｜✓ 通關 '+clears+' 次':'')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
    card.onclick=()=>{selDungeon=d.id;openSection('副本');};
    cards.append(card);
   }
@@ -184,7 +185,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    d.name+'｜建議 Lv.'+d.level+'｜15 分鐘限時',
    '怪物：'+d.monsters.map(i=>monsterTypes[i].name).join('、'),
    '小王 '+mins+' 分鐘｜大王 '+Math.round(bigBossTime(null)/60)+' 分鐘',
-   '掉落：裝備、材料、副本金幣；通關永久金幣 '+Math.round(BALANCE.clear.gold*diffDef.goldMul)+'G（'+diffDef.name+'）',
+   ...dungeonDropLines(d),
    '詞綴：'+(diff==='normal'?'50% 無詞綴，否則隨機一項':'必有隨機一項')+'（'+Object.values(affixes).map(a=>a.name).join('／')+'）',
   ];
   for(const line of lines){const row=document.createElement('div');row.textContent=line;detail.append(row);}
@@ -227,7 +228,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G '+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
   cell.onclick=()=>{
    const diffs=compareItem(p,item);
-   const aff=Object.entries({...item.affixes,...item.enchant}).map(([k,v])=>k.toUpperCase()+' +'+v).join('／');
+   const aff=itemEffectText(item);
    compareBox.replaceChildren();
    const head=document.createElement('div');head.textContent=rar.name+' '+(SLOT_NAMES[item.slot]??item.slot)+' +'+item.upgrade+(aff?'｜'+aff:'')+(eq?'（已穿戴）':'');
    head.style.color=rar.color;compareBox.append(head);
@@ -289,7 +290,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    button(row,'試穿',()=>{renderPreview(panel,tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
    button(row,'穿上',()=>apply(wearOutfit(p,o.id)));
    const del=document.createElement('button');del.textContent=armedDel===o.id?'確認刪除？':'刪除';del.onclick=()=>{if(armedDel===o.id){try{apply(removeOutfit(p,o.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=o.id;del.textContent='確認刪除？';}};row.append(del);}});
- section('鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=item.slot+' '+item.quality;panel.append(row);if(item.legacyData){row.append(document.createTextNode(' '+legacyAffixes(item).map(a=>a.key+' +'+a.val).join(' / ')));for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+a.key+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
+ section('鐵匠鋪',()=>{show('鐵匠鋪｜精煉粉末 '+(p.inventory?.powder??0));for(const item of p.inventory?.items??[]){const row=document.createElement('div');row.textContent=(SLOT_NAMES[item.slot]??item.slot)+' '+rarityOf(item.quality).name+'｜'+itemEffectText(item);panel.append(row);if(item.legacyData){for(const [j,a] of legacyAffixes(item).entries())if(j>0)button(row,'洗鍊 '+(AFFIX_NAMES[a.key]??a.key)+' '+BALANCE.forge.rerollGold+'G+'+BALANCE.forge.rerollPowder+'粉末',()=>apply(rerollAffix(p,item.id,j,Math.random())));button(row,'原版精煉 +'+(item.refine+1),()=>apply(refineLegacy(p,item.id)));}for(const mode of ['upgrade','refine','enchant'] as const)button(row,{upgrade:'強化',refine:'精煉',enchant:'附魔'}[mode]+' '+BALANCE.improve.cost+'G',()=>apply(mode==='refine'&&item.legacyData?refineLegacy(p,item.id):improve(p,item.id,mode)));}});
  section('商店',()=>{show('商店｜🪙 永久金幣 '+p.gold);
   const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
   for(const t of ['購買','販賣','裝備']){
@@ -301,8 +302,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }
   if(shopTab==='購買'){
    const goods:{icon:string;name:string;desc:string;price:number;quality:string;fn:()=>void}[]=[
-    {icon:'⚔',name:'普通武器',desc:'隨機普通品質武器，放入背包',price:BALANCE.weapon.buyPrice,quality:'normal',fn:()=>apply(buy(p,crypto.randomUUID()))},
-    {icon:'🧪',name:'生命藥水',desc:'戰鬥中回復生命',price:BALANCE.supplies.potionPrice,quality:'fine',fn:()=>apply(purchase(p,'potions'))},
+    {icon:'⚔',name:'武器',desc:'隨機品質武器（力量詞綴依品質 1/2/4/6/9），放入背包',price:BALANCE.weapon.buyPrice,quality:'normal',fn:()=>apply(buy(p,crypto.randomUUID()))},
+    {icon:'🧪',name:'生命藥水',desc:'戰鬥中回復 35 HP，冷卻 8 秒',price:BALANCE.supplies.potionPrice,quality:'fine',fn:()=>apply(purchase(p,'potions'))},
     {icon:'🍖',name:'冒險餐',desc:'下次副本 HP +20',price:BALANCE.supplies.rationPrice,quality:'rare',fn:()=>apply(purchase(p,'ration'))},
    ];
    for(const g of goods){
@@ -347,7 +348,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    for(const sl of slots){
     const item=p.inventory?.items.find(x=>x.id===p.inventory?.equipped[sl]);
     const row=document.createElement('div');row.className='shop-row';
-    row.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'：'+(item?rarityOf(item.quality).name+(item.upgrade?' +'+item.upgrade:''):'（空）');
+    row.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'：'+(item?rarityOf(item.quality).name+(item.upgrade?' +'+item.upgrade:'')+'｜'+itemEffectText(item):'（空）');
     if(item)(row as HTMLElement).style.color=rarityOf(item.quality).color;
     panel.append(row);
    }
@@ -446,8 +447,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    button(panel,(on?'✓ 已裝備 ':'○ 未裝備 ')+lootNames[id],()=>apply(toggleItemLoadout(p,id)));
    const d=document.createElement('p');d.textContent=lootInfoText(id,1).split('\n').slice(1).join(' ');panel.append(d);}});
  section('輔助技能',()=>{show('輔助技能（最多兩項）');for(const k of Object.keys(supports) as Support[])button(panel,(selected(p).includes(k)?'✓ ':'')+k,()=>apply(toggleSupport(p,k)));});
- section('旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 '+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
- section('元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
+ section('旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水（回復35HP，冷卻8秒）'+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
+ section('元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant+'｜攻擊力 +'+(s.enchant*5)+'%');const en=document.createElement('p');en.textContent='每級攻擊力 +5%，普攻命中附加所選元素：火焰燃燒3秒／冰霜緩速3秒／雷電對潮濕目標額外傷害／劇毒中毒4秒／聖光回復1HP／暗影對標記目標額外傷害（額外傷害=附魔等級×3，上限30）。目前：'+elements[s.element];panel.append(en);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
  section('狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/'+BALANCE.craft.materials+' +'+BALANCE.craft.gold+'G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
  section('公會委託',()=>{show('公會階級 '+(guildRank(p)+1));const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
  section('成就',()=>{const a=achievements(p);const s=progressStats(p);const unlockedCount=Object.keys(a.unlocked).length;show('成就 '+unlockedCount+'/'+ACHIEVEMENTS.length+(a.activeTitle?'｜稱號「'+a.activeTitle+'」':''));
@@ -458,7 +459,10 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    for(const def of ACHIEVEMENTS.filter(d=>d.category===cat)){const row=document.createElement('div');const done=a.unlocked[def.id]!==undefined;row.textContent=(done?'✓ ':'○ ')+def.name+'｜'+def.desc+'｜獎勵 '+def.rewardGold+'G'+(def.title?'｜稱號「'+def.title+'」':'')+'｜'+(done?'已解鎖':progressText(def,s));panel.append(row);}}
   const codex=codexProgress(p);const ch=document.createElement('h4');ch.textContent='圖鑑';panel.append(ch);
   const mLine=document.createElement('p');mLine.textContent='怪物圖鑑 '+codex.monsters.filter(m=>m.kills>0).length+'/7';panel.append(mLine);
-  for(const m of codex.monsters){const row=document.createElement('div');row.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄');panel.append(row);}
+  for(const m of codex.monsters){const row=document.createElement('button');row.type='button';row.className='codex-monster';row.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄')+'｜點看掉落';panel.append(row);
+   const det=document.createElement('div');det.className='codex-drop-detail';det.style.display='none';
+   det.textContent=['森林/沼澤（區域1）：'+monsterDropText(m.type,0),'遺跡/火山（區域2）：'+monsterDropText(m.type,1),'深淵（區域3）：'+monsterDropText(m.type,2),bossDropText(0)].join('\n');
+   panel.append(det);row.onclick=()=>{det.style.display=det.style.display==='none'?'block':'none';};}
   const sLine=document.createElement('p');sLine.textContent='套裝圖鑑';panel.append(sLine);
   for(const st of codex.sets){const row=document.createElement('div');row.textContent=st.name+' '+st.owned.length+'/'+st.total+(st.owned.length?'：'+st.owned.join('、'):'（未收藏）');panel.append(row);}
   const pLine=document.createElement('p');pLine.textContent='寵物圖鑑 '+codex.pets.filter(x=>x.owned).length+'/8';panel.append(pLine);
@@ -493,7 +497,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const info=document.createElement('p');info.textContent='剩餘素質點 '+remain+'｜'+derivedText(p)+'｜點 − 可退點（不低於 1）';panel.insertBefore(info,panel.querySelector('.stats-radar-wrap'));
   const rate=treasureRate(p),probs=qualityProbabilities(rate);
   const tq=document.createElement('p');tq.textContent='尋寶率 '+rate+'（來源：穿戴裝備品質/卡片收藏/幸運/天賦節點）｜品質機率：'+QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+(probs[q]*100).toFixed(1)+'%').join('、')+'｜遞減收益 d=尋寶率/100，加成係數 d/(1+d) 不翻倍，品質越高加成越多（技能分支/寶箱道具/裝備掉落適用）';panel.insertBefore(tq,panel.querySelector('.stats-radar-wrap'));
-  const ex=document.createElement('p');ex.textContent='經驗等級差遞減：怪物等級=副本等級+每2分鐘+1（精英+2/小王+4/大王+6）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。';panel.insertBefore(ex,panel.querySelector('.stats-radar-wrap'));
+  const ex=document.createElement('p');ex.textContent='經驗等級差遞減：怪物等級分關（翠語森林 Lv.1-10、迷霧沼澤 8-18、失落遺跡 16-26、餘燼火山 24-34、星界深淵 32-45，隨時間遞增，精英+2/小王+4/大王+6，名字牌顯示）；經驗依怪物等級縮放（每級+6%）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。';panel.insertBefore(ex,panel.querySelector('.stats-radar-wrap'));
   for(const k of Object.keys(p.stats) as (keyof Stats)[]){
    const row=document.createElement('div');row.className='stat-alloc-row';panel.insertBefore(row,panel.querySelector('.stats-radar-wrap'));
    const label=document.createElement('span');label.textContent=k.toUpperCase()+' '+p.stats[k];row.append(label);

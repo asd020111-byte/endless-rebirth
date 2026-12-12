@@ -41,12 +41,12 @@ export function skillInfoText(s:SkillDef,rank:number):string{
 }
 export function lootEffectLine(id:Loot,count:number):string{
  switch(id){
-  case 'damage':return '普通攻擊傷害 +'+(2*count)+'（每個 +2）';
+  case 'damage':return '普通攻擊傷害 +'+(2*count).toFixed(1).replace(/\.0$/,'')+'（每個 +2，品質倍率累積）';
   case 'haste':return '攻擊間隔 -'+(0.04*count).toFixed(2)+' 秒（每個 -0.04 秒）';
-  case 'heal':return '取得時回復 20 HP（已取得 '+count+' 次）';
-  case 'guard':return '受擊傷害 -'+count+'（每個 -1）';
-  case 'fortune':return '拾取經驗寶石時額外金幣 +'+count+'（每個 +1）';
-  case 'vitality':return '最大 HP +'+(10*count)+'（每個 +10，取得時同時回復 10）';
+  case 'heal':return '取得時回復 20 HP×品質倍率（累積倍率 '+count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'）';
+  case 'guard':return '受擊傷害 -'+count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'（每個 -1，品質倍率累積）';
+  case 'fortune':return '拾取經驗寶石時額外金幣 +'+Math.round(count)+'（每個 +1，品質倍率累積後取整）';
+  case 'vitality':return '最大 HP +'+Math.round(10*count)+'（每個 +10×品質倍率，取得時同時回復同量）';
  }
 }
 export function lootInfoText(id:Loot,count:number):string{

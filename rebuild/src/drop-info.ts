@@ -1,0 +1,55 @@
+// 掉落說明（2026-12-12 使用者要求）：每關掉落一覽＋每隻怪物掉落說明。
+// 所有數值直接讀實際掉落表（BALANCE／quality／forge sets／supplies mats／cards），
+// 與 combat.ts 擊殺掉落邏輯一致，不另寫死假數值：
+// - 裝備：普通 BALANCE.boss.dropRate、精英 eliteDropRate、小王/大王必掉；
+//   品項=regionalReward(region, boss?3:min(type,3))，品質保底階 普通0/精英1/小王2/大王3，
+//   品質機率=QUALITY_CHANCE（尋寶率另加成）。
+// - 卡片：balance.cards 各階機率，種類與被擊殺怪物一致。
+// - 材料：每殺必得 mats[region][min(type,2)]×1，王星界印記×3（harvest）。
+// - 寶箱：每殺 BALANCE.chest.dropChance，地上上限 maxOnGround，開箱費階梯。
+import {BALANCE} from './balance';
+import {monsterTypes,monsterLevelRangeText} from './content';
+import {sets,regionalSlots} from './forge';
+import {mats} from './supplies';
+import {QUALITY_IDS,QUALITY_NAMES,QUALITY_CHANCE} from './quality';
+import {cardName,cardEffectText} from './cards';
+import {SLOT_NAMES} from './rarity';
+
+const pct=(v:number)=>{const n=v*100;return (Number.isInteger(n)?String(n):n.toFixed(1))+'%';};
+export const qualityChanceText=QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+pct(QUALITY_CHANCE[q])).join('／');
+export const EQUIP_DROP_TEXT=`裝備掉率：普通怪 ${pct(BALANCE.boss.dropRate)}／精英 ${pct(BALANCE.boss.eliteDropRate)}／小王・大王必掉；品質保底 普通怪一般起、精英優良起、小王稀有起、大王史詩起（傳說靠機率+尋寶率）`;
+export const CARD_DROP_TEXT=`卡片掉率：普通怪 ${pct(BALANCE.cards.normalChance)}／精英 ${pct(BALANCE.cards.eliteChance)}／小王 ${pct(BALANCE.cards.miniChance)}／大王必掉`;
+export const CHEST_DROP_TEXT=`寶箱：每殺 ${pct(BALANCE.chest.dropChance)} 掉落（地上最多 ${BALANCE.chest.maxOnGround} 個，開箱費 ${BALANCE.chest.baseCost}G 起每開一個 +${BALANCE.chest.costStep}G 副本金幣）`;
+
+/** 某怪物種類在某區域的專屬裝備（與 combat regionalReward index 規則一致）。 */
+export function monsterEquipDrop(type:number,region:number,boss=false):{name:string;slot:string}{
+ const index=boss?3:Math.min(type,3);
+ return {name:sets[region][index],slot:SLOT_NAMES[regionalSlots[region][index]]??regionalSlots[region][index]};
+}
+/** 某怪物種類在某區域的必得材料。 */
+export function monsterMaterialDrop(type:number,region:number,boss=false):string{
+ return boss?'星界印記×3':(mats[region]?.[Math.min(type,2)]??'')+'×1';
+}
+/** 單隻怪物掉落說明（圖鑑/副本詳情共用）。 */
+export function monsterDropText(type:number,region:number):string{
+ const m=monsterTypes[type];if(!m)return '';
+ const eq=monsterEquipDrop(type,region);
+ return `${m.name}：裝備「${eq.name}」（${eq.slot}，普通 ${pct(BALANCE.boss.dropRate)}／精英 ${pct(BALANCE.boss.eliteDropRate)}）｜卡片「${cardName('m'+type+'-normal')}」${pct(BALANCE.cards.normalChance)}（精英 ${pct(BALANCE.cards.eliteChance)}，${cardEffectText('m'+type+'-normal')}）｜材料 ${monsterMaterialDrop(type,region)} 必得`;
+}
+/** 王（小王/大王）掉落說明。 */
+export function bossDropText(region:number):string{
+ const eq=monsterEquipDrop(0,region,true);
+ return `小王／大王：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName('boss-big')}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
+}
+/** 每關掉落一覽（副本詳情顯示；dungeon 需含 id/region/monsters）。 */
+export function dungeonDropLines(d:{id:string;region:number;monsters:readonly number[]}):string[]{
+ return [
+  monsterLevelRangeText(d.id)+'，隨時間遞增',
+  '掉落一覽：'+EQUIP_DROP_TEXT,
+  '品質機率（基礎）：'+qualityChanceText+'（尋寶率提高高品質機率）',
+  CARD_DROP_TEXT+'；'+CHEST_DROP_TEXT,
+  ...d.monsters.map(t=>monsterDropText(t,d.region)),
+  bossDropText(d.region),
+  `通關獎勵：永久金幣 ${BALANCE.clear.gold}G（依難度倍率）＋「${sets[d.region][3]}」（${SLOT_NAMES[regionalSlots[d.region][3]]}・史詩）`,
+ ];
+}

@@ -55,7 +55,8 @@ describe('timed boss spawns', () => {
     expect(n.battle.miniBosses).toBe(1);
     const boss = n.battle.enemies.find(e => e.boss)!;
     expect(boss.bigBoss).toBeUndefined();
-    expect(boss.hp).toBe(270);
+    expect(boss.level).toBe(7); // 森林3分鐘小王 Lv.3+4
+    expect(boss.hp).toBe(311); // 270×等級血量倍率1.15
   });
   it('spawns the big boss at 15 minutes', () => {
     const p = runProfile();
@@ -63,7 +64,8 @@ describe('timed boss spawns', () => {
     expect(n.events).toContain('bigBoss');
     expect(n.battle.bigBossSpawned).toBe(true);
     const boss = n.battle.enemies.find(e => e.bigBoss)!;
-    expect(boss.hp).toBe(720);
+    expect(boss.level).toBe(16); // 森林15分鐘大王 Lv.10+6
+    expect(boss.hp).toBe(882); // 720×等級血量倍率1.225(封頂)
   });
   it('killing the big boss settles the run clear within 5 seconds', () => {
     let p = runProfile();
