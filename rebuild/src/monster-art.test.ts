@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {validate, directions, type Manifest} from './art';
-import {monsterKey, monsterScale, isElf, elfScale, elfTint, MONSTER_IDS, MONSTER_DIRS} from './monster-art';
+import {monsterKey, monsterScale, bossArtScale, isElf, elfScale, elfTint, MONSTER_IDS, MONSTER_DIRS} from './monster-art';
 import type {Enemy} from './combat';
 import manifestJson from '../public/assets/manifest.json';
 
@@ -15,6 +15,17 @@ describe('monsterKey', () => {
     expect(monsterKey(foe({boss: true}))).toBe('boss');
     expect(monsterKey(foe({boss: true, type: 3}))).toBe('boss');
     expect(monsterKey(foe({type: 99}))).toBeNull();
+  });
+  it('big boss uses per-dungeon art, mini boss keeps forest-king art', () => {
+    expect(monsterKey(foe({boss: true, bigBoss: true}), 'forest')).toBe('boss');
+    expect(monsterKey(foe({boss: true, bigBoss: true}), 'mist')).toBe('boss-mist');
+    expect(monsterKey(foe({boss: true, bigBoss: true}), 'ruins')).toBe('boss-ruins');
+    expect(monsterKey(foe({boss: true, bigBoss: true}), 'ember')).toBe('boss-ember');
+    expect(monsterKey(foe({boss: true, bigBoss: true}), 'abyss')).toBe('boss-abyss');
+    expect(monsterKey(foe({boss: true, bigBoss: true}))).toBe('boss');
+    expect(monsterKey(foe({boss: true}), 'mist')).toBe('boss'); // 小王專屬圖製作中
+    expect(bossArtScale('boss-abyss', foe({boss: true, bigBoss: true}))).toBe(0.62);
+    expect(bossArtScale('boss-mist', foe({boss: true, bigBoss: true}))).toBe(0.47);
   });
   it('elf and Elf Kingdom monsters use the dedicated elf sprite, not the 8-direction pipeline', () => {
     expect(monsterKey(foe({elf: true}))).toBeNull();
@@ -54,7 +65,8 @@ describe('monster manifest', () => {
     const r = validate(manifest);
     expect(r.clips).toBe(48);
     const m = manifest.monsters ?? {};
-    expect(Object.keys(m)).toHaveLength(129) // 65 靜態 + 56 動畫幀（骷髏9/蝙蝠7/野豬8/射手8/召喚者8/分裂體8/森王8）;
+    expect(Object.keys(m)).toHaveLength(133) // 65 靜態 + 56 動畫幀 + 四關大王正面圖（boss-mist/ruins/ember/abyss）;
+    for (const d of ['mist','ruins','ember','abyss']) expect(m[`boss-${d}/s`]).toBe(`assets/monsters/boss-${d}/s.png`);
     expect(m['elf/s']).toBe('assets/monsters/elf-thief.png');
     for (const id of [...MONSTER_IDS, 'boss']) {
       for (const d of MONSTER_DIRS) {

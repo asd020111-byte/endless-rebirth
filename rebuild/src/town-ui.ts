@@ -27,6 +27,7 @@ import {miniBossTimes,bigBossTime} from './timed';
 import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,type Job} from './skills';
 import {JOB_LIST,jobInfo,performJobChange,SECOND_JOB_NOTE} from './job-change';
 import {jobPreviewArt,jobArtStatusText} from './job-art';
+import {purgeSaveBackups} from './persistence';
 import {skillInfoText} from './skill-info';
 import {assistOf,withAssist} from './assist';
 import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
@@ -35,7 +36,7 @@ import {jobPriority} from './strategy';
 import {audio} from './audio';
 import {displaySettings,saveDisplaySettings,applyFontSize} from './display-settings';
 import {rarityOf,SLOT_ICONS,SLOT_NAMES} from './rarity';
-import {cardName,cardSource,cardEffectText,cardTierOf,cardTierNames,cardTierQuality,cardBonus,totalCards,statNames} from './cards';
+import {cardName,cardSource,cardEffectText,cardTierOf,cardTierNames,cardTierQuality,cardBonus,totalCards,statNames,cardArtPath} from './cards';
 import {achievements,progressStats,codexProgress,setActiveTitle,ACHIEVEMENTS,CATEGORY_NAMES,CATEGORY_IDS,progressText,dailyGoalsFor} from './achievements';
 // 背包面板的分類／排序選擇存在模組層，apply 重新渲染 townUI 時不遺失。
 let backpackCategory:Category='all';
@@ -56,57 +57,82 @@ export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance
 // progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
 let creationDraft:CreationOpts|null=null;
 export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void,progress?:Profile){
- root.replaceChildren();root.className='creation-form';const h=document.createElement('h3');h.textContent='創建角色';root.append(h);
- const err=document.createElement('p');err.setAttribute('role','alert');err.style.cssText='margin:6px 0;padding:0;border-radius:10px';root.append(err);
- const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=12;nameInput.placeholder='請輸入角色名字（中文/英文/數字）';nameInput.autocomplete='off';nameInput.setAttribute('aria-label','角色名字');nameInput.style.cssText='min-height:52px;padding:10px 14px;font-size:18px;width:min(92%,340px);box-sizing:border-box;border-radius:12px';for(const ev of ['keydown','keyup','keypress'])nameInput.addEventListener(ev,e=>e.stopPropagation());nameLabel.style.cssText='display:block;padding:8px 0;font-weight:800';nameLabel.append(nameInput);root.append(nameLabel); // 名字欄置頂常駐可見，不需捲動尋找
+ // 單屏創角（2026-12-13 重做）：名字/性別/髮型/髮色/預覽/建立鈕一屏全見、不捲動；
+ // 移除臉型/眼睛/膚色「製作中」佔位與未到貨髮型按鈕（不再佔版面、不假功能），
+ // 外觀預設值仍寫入存檔（face/eyes/skin 預設，舊存檔相容）。
+ root.replaceChildren();root.className='creation-form';
+ const h=document.createElement('h3');h.textContent='創建角色';h.className='cf-title';root.append(h);
+ const err=document.createElement('p');err.setAttribute('role','alert');err.className='cf-err';root.append(err);
  const state:CreationOpts=creationDraft?{name:creationDraft.name,body:creationDraft.body,appearance:{...creationDraft.appearance}}:{name:'',body:'male',appearance:defaultAppearance()};
+ if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;
+ const nameLabel=document.createElement('label');nameLabel.className='cf-name';nameLabel.textContent='名字（1–12 字）';
+ const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=12;nameInput.placeholder='請輸入角色名字';nameInput.autocomplete='off';nameInput.setAttribute('aria-label','角色名字');
+ for(const ev of ['keydown','keyup','keypress'])nameInput.addEventListener(ev,e=>e.stopPropagation());
  nameInput.value=state.name;nameInput.addEventListener('input',()=>{state.name=nameInput.value;creationDraft={...state,appearance:{...state.appearance}};});
- const summary=document.createElement('p');
- const pv=document.createElement('canvas');pv.width=252;pv.height=378;pv.setAttribute('aria-label','創角外觀預覽');
- pv.style.cssText='width:min(78vw,252px);height:auto;aspect-ratio:2/3;display:block;margin:6px auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:12px';
+ nameLabel.append(nameInput);root.append(nameLabel);
+ const main=document.createElement('div');main.className='cf-main';root.append(main);
+ const pv=document.createElement('canvas');pv.width=252;pv.height=378;pv.setAttribute('aria-label','創角外觀預覽');pv.className='cf-preview';
+ main.append(pv);
+ const opts=document.createElement('div');opts.className='cf-opts';main.append(opts);
+ const summary=document.createElement('p');summary.className='cf-summary';
  let pvRev=0;
- const refresh=()=>{creationDraft={...state,name:nameInput.value,appearance:{...state.appearance}};summary.textContent='預覽：'+appearanceText(state.appearance,state.body)+(hairLayerAvailable(state.body,state.appearance.hair)?'（正式髮型圖層）':'（髮型圖層製作中，預覽先顯示素體）');
+ const refresh=()=>{creationDraft={...state,name:nameInput.value,appearance:{...state.appearance}};
+  summary.textContent=(state.body==='female'?'女性':'男性')+'｜'+hairstylesFor(state.body)[state.appearance.hair]+'／'+HAIR_COLOR_NAMES[state.appearance.hairColor];
   const rev=++pvRev;const c=pv.getContext('2d');if(!c)return;
   const body=state.body;
   const loadImg=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
   Promise.all([loadImg('assets/characters/bald/'+body+'/s.png'),
-   hairLayerAvailable(body,state.appearance.hair)?loadImg('assets/characters/hair/'+body+'-0'+(state.appearance.hair+1)+'/s.png'):Promise.resolve(null)])
+   loadImg('assets/characters/hair/'+body+'-0'+(state.appearance.hair+1)+'/s.png')])
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,252,378);
-    // 素體與髮型同為 192x288 同框圖層：整張同座標疊加，不裁切不偏移，
-    // 雙馬尾/長髮側邊與髮尾才不會被裁成短髮（2026-12-13 使用者回饋根治）。
     const tint=HAIR_TINT_CSS[state.appearance.hairColor]??'#ffffff';
+    // 預覽與世界同錨點（hair-anchor idle/s：男 dy=6、女 dy=0），預覽不與世界錯位變形。
+    const dy=(body==='male'?6:0)*252/108;
     imgs.forEach((i,idx)=>{if(!i)return;
      if(idx===1&&tint!=='#ffffff'){
       const off=document.createElement('canvas');off.width=192;off.height=288;const oc=off.getContext('2d')!;
       oc.drawImage(i,0,0);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,192,288);
       oc.globalCompositeOperation='destination-in';oc.drawImage(i,0,0);
-      c.drawImage(off,42,63,108,162,0,0,252,378); // 裁切內容區放大 2.33 倍，髮型/臉清楚
-     }else c.drawImage(i,42,63,108,162,0,0,252,378);});
+      c.drawImage(off,42,63,108,162,0,dy,252,378);
+     }else c.drawImage(i,42,63,108,162,0,idx===1?dy:0,252,378);});
     pv.dataset.hair=body+'-'+state.appearance.hair;pv.dataset.hairColor=String(state.appearance.hairColor);});
  };
- refresh();
- const mark=(b:HTMLButtonElement,on:boolean)=>{b.setAttribute('aria-pressed',String(on));b.style.cssText=on?'background:#7a4a21;color:#fff;font-weight:800;outline:3px solid #e8b64c':' ';};
- const group=(title:string,labels:string[],pick:(i:number)=>void,current:()=>number)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);const btns:HTMLButtonElement[]=[];labels.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{pick(i);btns.forEach((x,j)=>mark(x,j===current()));refresh();};btns.push(b);g.append(b);});btns.forEach((x,j)=>mark(x,j===current()));root.append(g);};
+ const mark=(b:HTMLButtonElement,on:boolean)=>{b.setAttribute('aria-pressed',String(on));b.classList.toggle('cf-on',on);};
+ const group=(title:string,labels:string[],pick:(i:number)=>void,current:()=>number)=>{
+  const g=document.createElement('div');g.className='cf-group';
+  const t=document.createElement('span');t.className='cf-group-title';t.textContent=title;g.append(t);
+  const btns:HTMLButtonElement[]=[];
+  labels.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.className='cf-chip';b.textContent=label;
+   b.onclick=()=>{pick(i);btns.forEach((x,j)=>mark(x,j===current()));refresh();};btns.push(b);g.append(b);});
+  btns.forEach((x,j)=>mark(x,j===current()));opts.append(g);return g;};
  const prog:Profile=progress??({character:{level:1,xp:0}} as Profile);
- const hairWrap=document.createElement('div');root.append(hairWrap);
- const renderHair=()=>{hairWrap.replaceChildren();const t=document.createElement('span');t.textContent='髮型：';hairWrap.append(t);hairstylesFor(state.body).forEach((label,i)=>{const reason=hairstyleLockReason(prog,state.body,i);const ready=hairLayerAvailable(state.body,i);const b=document.createElement('button');b.type='button';b.textContent=label+(!ready?'（製作中）':reason?' 🔒'+reason:'');b.disabled=!ready||!!reason;mark(b,i===state.appearance.hair);if(!ready)b.title='此髮型圖層製作中，尚未開放選擇';b.onclick=()=>{state.appearance.hair=i;renderHair();refresh();};hairWrap.append(b);});};
+ const hairWrap=document.createElement('div');hairWrap.className='cf-group';
+ const renderHair=()=>{hairWrap.replaceChildren();
+  const t=document.createElement('span');t.className='cf-group-title';t.textContent='髮型';hairWrap.append(t);
+  hairstylesFor(state.body).forEach((label,i)=>{
+   if(!hairLayerAvailable(state.body,i))return; // 未到貨髮型不顯示（不佔位）
+   const reason=hairstyleLockReason(prog,state.body,i);
+   const b=document.createElement('button');b.type='button';b.className='cf-chip';
+   b.textContent=label+(reason?' 🔒':'');b.disabled=!!reason;
+   if(reason)b.title='尚未解鎖：'+reason;
+   mark(b,i===state.appearance.hair);
+   b.onclick=()=>{state.appearance.hair=i;renderHair();refresh();};hairWrap.append(b);});};
  group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();},()=>state.body==='female'?1:0);
- renderHair();
+ opts.append(hairWrap);renderHair();
  group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;},()=>state.appearance.hairColor);
- const soon=(title:string,labels:string[])=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'（製作中）：';g.append(t);labels.forEach(label=>{const b=document.createElement('button');b.textContent=label;b.disabled=true;b.title=title+'圖層製作中，尚未開放選擇';g.append(b);});root.append(g);};
- const submits:HTMLButtonElement[]=[];
- const mkSubmit=()=>{const b=document.createElement('button');b.type='button';b.textContent='建立角色';b.style.cssText='width:100%;min-height:60px;font-size:21px;font-weight:800;background:#7a4a21;color:#fff;border-radius:12px;margin:10px 0;touch-action:manipulation;position:relative;z-index:2';submits.push(b);return b;};
- const submit=mkSubmit();
- const fail=(msg:string)=>{for(const b of submits){b.disabled=false;b.textContent='建立角色';}err.textContent='⚠️ 建立失敗：'+msg;err.style.cssText='margin:6px 0;padding:10px 12px;border-radius:10px;background:#f8d7ce;color:#8c2415;font-weight:800;font-size:18px;border:2px solid #c0392b';err.scrollIntoView({block:'center'});}; // 失敗不關面板，錯誤醒目並捲入可見區
- const doSubmit=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');err.textContent='';for(const b of submits){b.disabled=true;b.textContent='建立中…';} // 點擊即時回饋
-  // 建立流程逾時/靜默失敗保險：表單還在畫面上就恢復按鈕，絕不卡「建立中…」（2026-12-13）
-  const guard=setTimeout(()=>{if(submit.isConnected&&submit.disabled)fail('建立逾時，請再按一次建立角色');},4000);
-  onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null; // onSubmit 拋錯走 fail，表單保留不關閉
-  if(submit.isConnected){clearTimeout(guard);for(const b of submits){b.disabled=false;b.textContent='建立角色';}}
- }catch(e){fail(e instanceof Error?e.message:'建立失敗，請重新再試');}};
- for(const b of submits)b.onclick=doSubmit;
- root.append(summary,pv,submit); // 正常流單一建立鈕：名字→性別→髮型→髮色→預覽→建立，製作中選項在建立鈕下方不擋路
- soon('臉型',[...FACES]);soon('眼睛',[...EYES]);soon('膚色',[...SKINS]);
+ opts.append(summary);
+ const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';submit.className='cf-submit';
+ const fail=(msg:string)=>{submit.disabled=false;submit.textContent='建立角色';
+  err.textContent='⚠️ 建立失敗：'+msg;err.classList.add('cf-err-show');};
+ submit.onclick=()=>{try{
+   const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');
+   err.textContent='';err.classList.remove('cf-err-show');
+   submit.disabled=true;submit.textContent='建立中…';
+   const guard=setTimeout(()=>{if(submit.isConnected&&submit.disabled)fail('建立逾時，請再按一次建立角色');},4000);
+   onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null;
+   if(submit.isConnected){clearTimeout(guard);submit.disabled=false;submit.textContent='建立角色';}
+  }catch(e){fail(e instanceof Error?e.message:'建立失敗，請重新再試');}};
+ root.append(submit);
+ refresh();
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void,onDeleteLast?:()=>void){
  root.replaceChildren();if(p.run)return;
@@ -382,13 +408,13 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     b.setAttribute('aria-label','更換'+title+' '+label);
     b.onclick=()=>pick(i);row.append(b);});
    panel.append(row);};
-  appRow('髮型',hairstylesFor(p.body??'male'),cur.hair,i=>apply({...p,appearance:{...cur,hair:i}}),i=>hairstyleLockReason(p,p.body??'male',i));
+  appRow('髮型',hairstylesFor(p.body??'male'),cur.hair,i=>apply({...p,appearance:{...cur,hair:i}}),i=>hairLayerAvailable(p.body??'male',i)?hairstyleLockReason(p,p.body??'male',i):'製作中');
   appRow('髮色',HAIR_COLOR_NAMES,cur.hairColor,i=>apply({...p,appearance:{...cur,hairColor:i}}));
   appRow('臉型',FACES,cur.face,i=>apply({...p,appearance:{...cur,face:i}}));
   appRow('眼睛',EYES,cur.eyes??0,i=>apply({...p,appearance:{...cur,eyes:i}}));
   appRow('膚色',SKINS,cur.skin,i=>apply({...p,appearance:{...cur,skin:i}}));
   const hsHead=document.createElement('h4');hsHead.textContent='髮型收藏（遊戲內解鎖，非內購）';panel.append(hsHead);
-  for(const [i,label] of hairstylesFor(p.body??'male').entries()){const row=document.createElement('div');const reason=hairstyleLockReason(p,p.body??'male',i);row.textContent=label+(reason?' 🔒未解鎖：'+reason:' ✓ 已擁有');panel.append(row);}
+  for(const [i,label] of hairstylesFor(p.body??'male').entries()){const row=document.createElement('div');const reason=hairstyleLockReason(p,p.body??'male',i);row.textContent=label+(!hairLayerAvailable(p.body??'male',i)?'（製作中）':reason?' 🔒未解鎖：'+reason:' ✓ 已擁有');panel.append(row);}
   let armedDel:string|null=null;
   for(const o of w.outfits){const row=document.createElement('div');row.textContent=outfitLabel(o)+(w.active===o.id?' ✓ 穿戴中':'');panel.append(row);
    button(row,'試穿',()=>{renderPreview(panel,tryOutfit(p,o.id));note.textContent='試穿預覽：'+outfitLabel(o)+'（未儲存，穿上才會生效）';});
@@ -692,7 +718,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   for(const [id,n] of entries){
    const rar=rarityOf(cardTierQuality[cardTierOf(id)]);
    const row=document.createElement('div');row.className='card-row';
-   row.innerHTML='<span class="card-icon">🃏</span><span class="card-main"><b></b><small></small></span><span class="card-count"></span>';
+   const artPath=cardArtPath(id);
+   row.innerHTML=(artPath?'<img class="card-icon" alt="" src="'+import.meta.env.BASE_URL+artPath+'">':'<span class="card-icon">🃏</span>')+'<span class="card-main"><b></b><small></small></span><span class="card-count"></span>';
    const b=row.querySelector('b')!;b.textContent=cardName(id)+'（'+cardTierNames[cardTierOf(id)]+'・'+rar.name+'）';b.style.color=rar.color;
    row.querySelector('small')!.textContent='來源：'+cardSource(id)+'｜'+cardEffectText(id);
    row.querySelector('.card-count')!.textContent='×'+n;
@@ -754,7 +781,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    (p.roster?.length??0)?'名冊其他角色會保留並接替。':'這是最後一個角色，刪除後將回到創建角色畫面重新開始（帳號保留）。',
    ()=>{const next=deleteCurrentCharacter(p);
     if(next===null){if(onDeleteLast)onDeleteLast();else throw Error('目前無法刪除最後一個角色');}
-    else apply(next);});
+    else{apply(next);purgeSaveBackups(localStorage);}});
   rosterRow.append(delCur);
   let armedDel:string|null=null;
   for(const r of p.roster??[]){
@@ -762,7 +789,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    sw.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+' 切換';
    sw.onclick=()=>apply(switchCharacter(p,r.id));rosterRow.append(sw);
    const del=document.createElement('button');del.type='button';del.textContent='刪除';
-   del.onclick=()=>openDeletePanel(r.profile.name??'冒險者','目前角色不受影響。',()=>apply(deleteCharacter(p,r.id,true)));
+   del.onclick=()=>openDeletePanel(r.profile.name??'冒險者','目前角色不受影響。',()=>{apply(deleteCharacter(p,r.id,true));purgeSaveBackups(localStorage);});
    rosterRow.append(del);
   }
   if((p.roster?.length??0)<2){
@@ -770,7 +797,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    addBtn.onclick=()=>{activeNav='角色';panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);
     const form=document.createElement('div');panel.append(form);
     creationForm(form,opts=>{const next=addCharacter(p,opts);if(next.name!==opts.name||(next.roster?.length??0)!==(p.roster?.length??0)+1)throw Error('名冊未更新，請重新再試');apply(next);},p);
-    panel.scrollTop=0;form.scrollIntoView({block:'start'});}; // 開表單捲回頂部，名字欄第一眼可見；成功名冊+1且新角色為目前角色
+    panel.scrollTop=0;}; // 單屏表單不捲動（捲動殘影根治）；成功名冊+1且新角色為目前角色
    rosterRow.append(addBtn);
   }
   const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);

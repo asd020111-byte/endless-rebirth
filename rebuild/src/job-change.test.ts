@@ -38,11 +38,16 @@ describe('delete current character restart',()=>{
   expect(deleteCurrentCharacter(next!)).toBeNull();
  });
 });
-import {jobPreviewArt,jobArtStatusText} from './job-art';
+import {jobPreviewArt,jobArtStatusText,jobWorldTint,JOB_WORLD_TINT} from './job-art';
 describe('female job art line',()=>{
  it('six female job previews ready, male not faked',()=>{
   for(const j of JOB_LIST)expect(jobPreviewArt(j,'female')).toBe('assets/jobs/female/'+j+'.png');
   for(const j of JOB_LIST)expect(jobPreviewArt(j,'male')).toBeNull();
   expect(jobArtStatusText('female')).toContain('製作中');
+  expect(jobArtStatusText('female')).toContain('職業色調');
+  // 世界職業色調區別：六職業互不相同、初心者原色
+  expect(jobWorldTint('novice')).toBe(0xffffff);
+  expect(jobWorldTint(undefined)).toBe(0xffffff);
+  expect(new Set(JOB_LIST.map(j=>JOB_WORLD_TINT[j])).size).toBe(6);
  });
 });

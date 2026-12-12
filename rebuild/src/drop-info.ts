@@ -12,7 +12,7 @@ import {monsterTypes,monsterLevelRangeText,bossNameFor} from './content';
 import {sets,regionalSlots} from './forge';
 import {mats} from './supplies';
 import {QUALITY_IDS,QUALITY_NAMES,QUALITY_CHANCE} from './quality';
-import {cardName,cardEffectText} from './cards';
+import {cardName,cardEffectText,bossCardId} from './cards';
 import {SLOT_NAMES} from './rarity';
 
 const pct=(v:number)=>{const n=v*100;return (Number.isInteger(n)?String(n):n.toFixed(1))+'%';};
@@ -39,7 +39,7 @@ export function monsterDropText(type:number,region:number):string{
 /** 王（小王/大王）掉落說明。 */
 export function bossDropText(region:number,dungeonId?:string):string{
  const eq=monsterEquipDrop(0,region,true);
- return `小王／大王（${bossNameFor(dungeonId)}）：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName('boss-big')}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
+ return `小王／大王（${bossNameFor(dungeonId)}）：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName(bossCardId(dungeonId))}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
 }
 /** 每關掉落一覽（副本詳情顯示；dungeon 需含 id/region/monsters）。 */
 export function dungeonDropLines(d:{id:string;region:number;monsters:readonly number[];tier?:number}):string[]{

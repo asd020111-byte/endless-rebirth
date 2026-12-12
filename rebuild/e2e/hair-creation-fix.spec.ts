@@ -19,32 +19,34 @@ test('hair options match preview and consecutive creation never sticks',async({p
  await page.getByRole('button',{name:'雙馬尾',exact:true}).click();
  await expect(pv).toHaveAttribute('data-hair','female-3',{timeout:10000});
  await expect(page.getByRole('button',{name:'雙馬尾',exact:true})).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('text=預覽：女性｜雙馬尾')).toBeVisible();
+ await expect(page.locator('text=女性｜雙馬尾')).toBeVisible();
  await page.screenshot({path:SHOTS+'qa-creation-twin.png'});
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-status')).toContainText('雙馬尾',{timeout:10000});
  await expect(page.getByRole('button',{name:'建立中…'})).toHaveCount(0);
- // 2) 新增男性長髮金色
+ // 2) 新增男性刺蝟頭金色（長髮已下架製作中）
  await page.getByRole('button',{name:'角色',exact:true}).first().click();
  await page.getByRole('button',{name:/新增角色/}).click();
  await page.getByLabel('角色名字').fill('長髮男');
  await page.getByRole('button',{name:'男性',exact:true}).click();
- await page.getByRole('button',{name:'長髮',exact:true}).click();
+ await expect(page.getByRole('button',{name:'長髮',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'刺蝟頭',exact:true}).click();
  await page.getByRole('button',{name:'金色',exact:true}).click();
- await expect(pv).toHaveAttribute('data-hair','male-2',{timeout:10000});
+ await expect(pv).toHaveAttribute('data-hair','male-1',{timeout:10000});
  await expect(pv).toHaveAttribute('data-hair-color','2');
- await expect(page.locator('text=預覽：男性｜長髮／金色')).toBeVisible();
+ await expect(page.locator('text=男性｜刺蝟頭／金色')).toBeVisible();
  await page.screenshot({path:SHOTS+'qa-creation-male-long-gold.png'});
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-status')).toContainText('長髮男',{timeout:10000});
- // 3) 新增女性長髮紫色（第三名，名冊上限內）
+ // 3) 新增女性短髮紫色（長髮已下架製作中）（第三名，名冊上限內）
  await page.getByRole('button',{name:'角色',exact:true}).first().click();
  await page.getByRole('button',{name:/新增角色/}).click();
  await page.getByLabel('角色名字').fill('紫長髮');
  await page.getByRole('button',{name:'女性',exact:true}).click();
- await page.getByRole('button',{name:'長髮',exact:true}).click();
+ await expect(page.getByRole('button',{name:'長髮',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'短髮',exact:true}).click();
  await page.getByRole('button',{name:'紫色',exact:true}).click();
- await expect(pv).toHaveAttribute('data-hair','female-1',{timeout:10000});
+ await expect(pv).toHaveAttribute('data-hair','female-0',{timeout:10000});
  await expect(pv).toHaveAttribute('data-hair-color','3');
  await page.screenshot({path:SHOTS+'qa-creation-female-long-purple.png'});
  await page.getByRole('button',{name:'建立角色'}).click();

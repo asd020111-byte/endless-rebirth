@@ -82,7 +82,7 @@ export class ArtRenderer{
   const clip=selectClip(this.manifest,body,'s','idle',false);if(!clip)return false;
   return Object.values(frameAt(clip,0)).every(f=>this.scene.textures.exists(f.path));
  }
- draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction,hairIndex=0,hairTint=0xffffff){this.ensureBody(body);let dx=x-this.last.x,dy=y-this.last.y;
+ draw(x:number,y:number,body:'male'|'female',dt:number,override?:Action,gear:{slot:string;asset:string;layer?:string}[]=[],fixedFacing?:Direction,hairIndex=0,hairTint=0xffffff,jobTint=0xffffff){this.ensureBody(body);let dx=x-this.last.x,dy=y-this.last.y;
   // 傳送（主城↔副本/復活）不是走路：位移過大直接重置，避免朝向亂跳與走路幀暴衝。
   if(Math.hypot(dx,dy)>60){dx=0;dy=0;}
   this.last={x,y};
@@ -145,7 +145,7 @@ export class ArtRenderer{
  const s=this.sprites[0]??(this.sprites[0]=this.scene.add.image(0,0,texKey));
  // 腳底錨點 origin 對齊校正基線 y=227，位置即世界腳底、與影子同點。
  s.setTexture(texKey).setOrigin(.5,227/288).setScale(.264,.264).setFlipX(false)
-  .setPosition(x+atkX,y+atkY).setRotation(this.upright+lean).setDepth(y*0.01).setAlpha(this.alpha).clearTint().setVisible(true);
+  .setPosition(x+atkX,y+atkY).setRotation(this.upright+lean).setDepth(y*0.01).setAlpha(this.alpha).setTint(jobTint).setVisible(true); // 職業服裝色調區別（紙娃娃製作中，見 job-art.ts）
  for(let i=1;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
  return true;}
 

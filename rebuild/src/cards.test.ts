@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {profile,enter,finish,settle} from './domain';
 import {step,freshBattle} from './combat';
-import {cardIdFor,cardDropChance,cardBonus,cardName} from './cards';
+import {cardIdFor,cardDropChance,cardBonus,cardName,cardSource,cardArtPath,bossCardId} from './cards';
 import {effective} from './equipment';
 import {settlement} from './settlement';
 import {check,load} from './persistence';
@@ -18,6 +18,20 @@ describe('monster cards',()=>{
   expect(cardIdFor({type:2})).toBe('m2-normal');
   expect(cardIdFor({type:2,elite:true})).toBe('m2-elite');
   expect(cardName('m2-normal')).toContain('骷髏');
+  // 大王卡依關卡分名；森王沿用舊 id boss-big（舊存檔不遺失）
+  expect(cardIdFor({boss:true,bigBoss:true},'forest')).toBe('boss-big');
+  expect(cardIdFor({boss:true,bigBoss:true})).toBe('boss-big');
+  expect(cardIdFor({boss:true,bigBoss:true},'mist')).toBe('boss-mist-big');
+  expect(bossCardId('abyss')).toBe('boss-abyss-big');
+  expect(cardName('boss-big')).toBe('森王卡片');
+  expect(cardName('boss-mist-big')).toBe('霧沼女王卡片');
+  expect(cardName('boss-ruins-big')).toBe('遺跡守衛卡片');
+  expect(cardName('boss-ember-big')).toBe('餘燼魔像卡片');
+  expect(cardName('boss-abyss-big')).toBe('星界守衛卡片');
+  expect(cardSource('boss-ember-big')).toContain('餘燼魔像');
+  expect(cardArtPath('boss-mist-big')).toBe('assets/monsters/boss-mist/s.png');
+  expect(cardArtPath('boss-big')).toBe('assets/monsters/boss/s.png');
+  expect(cardArtPath('m0-normal')).toBeNull();
  });
  it('kill drops card, pickup enters run list, settlement lists it, settle stores collection',()=>{
   vi.spyOn(Math,'random').mockReturnValue(0); // 必掉卡

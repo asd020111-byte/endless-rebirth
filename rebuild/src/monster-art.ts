@@ -3,6 +3,7 @@ import {direction, type Direction} from './art';
 import type {ArtRenderer} from './render-art';
 import type {Enemy} from './combat';
 import {ELF_COLORS} from './timed';
+import {bossArtFor} from './content';
 
 // 怪物正式美術（2026-12-11）：7 種小怪＋森王 BOSS，8 方向靜態圖，
 // manifest.monsters 的 key 為 `<id>/<direction>`，圖為 160x160、腳底錨點 (80,156)。
@@ -13,8 +14,10 @@ export const MONSTER_IDS = ['slime', 'bat', 'skeleton', 'archer', 'charger', 'su
 export type MonsterId = (typeof MONSTER_IDS)[number];
 export const MONSTER_DIRS = ['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'] as const;
 
-export function monsterKey(e: Enemy): string | null {
+export function monsterKey(e: Enemy, dungeonId?: string): string | null {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return null;
+  // 大王專屬美術依副本（森王維持既有八方向圖）；小王仍用森王圖（各關小王專屬圖製作中）。
+  if (e.boss && e.bigBoss) return bossArtFor(dungeonId);
   if (e.boss) return 'boss';
   const type = e.type ?? 0;
   return MONSTER_IDS[type] ?? null;
@@ -27,10 +30,14 @@ export function monsterScale(e: Enemy): number {
   // 小王1.5倍、大王2倍。主角世界內容高=136*0.4*0.66≈36px（render-art 比例標準）；
   // 小怪圖內容高108-129px（均~118），普通0.30≈35px≈主角高。舊版誤以主角62px計，
   // 普通怪變1.7倍主角高壓滿畫面（2026-12-12 截圖不合格）。
-  if (e.bigBoss || e.kingdomBoss) return 0.47; // BOSS圖內容高153px，0.47≈72px=2倍主角
+  if (e.bigBoss || e.kingdomBoss) return 0.47; // BOSS圖內容高153px，0.47≈72px=2倍主角（星界守衛含長槍高，另由 bossArtScale 放大）
   if (e.boss) return 0.35; // 153*0.35≈54px=1.5倍主角
   if (e.elite) return 0.33; // ≈39px=1.1倍主角
   return 0.235; // 小怪再縮小（2026-12-12）：約主角0.78倍，精英/小王/大王不動
+}
+// 星界守衛圖含長槍，身體約佔圖高 69%，放大倍率補償使身體與其他大王同高。
+export function bossArtScale(id: string | null, e: Enemy): number {
+  return id === 'boss-abyss' && e.bigBoss ? 0.62 : monsterScale(e);
 }
 export function isElf(e: Enemy): boolean {
   return !!(e.elf || e.elfColor !== undefined || e.kingdomBoss);
@@ -66,6 +73,7 @@ export class MonsterRenderer {
   private assigned = new Map<number,Track>();
   private frameNo = 0;
   private upright = 0;
+  private dungeonId: string | undefined;
   setUpright(a:number){this.upright=a;}
   constructor(
     private scene: Phaser.Scene,
@@ -77,21 +85,22 @@ export class MonsterRenderer {
    * 舊版以陣列 index 追蹤：怪物死亡/生成使 index 位移，sprite 直接跳到
    * 另一隻怪身上瞬移亂飛。配對後渲染位置只沿自己軌跡平滑移動。
    */
-  beginFrame(enemies: Enemy[]): void {
+  beginFrame(enemies: Enemy[], dungeonId?: string): void {
+    this.dungeonId = dungeonId;
     this.frameNo++;
     this.assigned.clear();
     const used=new Set<Track>();
-    const order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e));
+    const order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e,this.dungeonId));
     // 先配距離最近者，避免擁擠時交叉配錯。
     const pairs:{i:number;t:Track;d:number}[]=[];
     for(const {e,i} of order)for(const t of this.tracks){
-      if(t.key!==monsterKey(e)||t.tier!==monsterTier(e))continue;
+      if(t.key!==monsterKey(e,this.dungeonId)||t.tier!==monsterTier(e))continue;
       const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<90)pairs.push({i,t,d});
     }
     pairs.sort((a,b)=>a.d-b.d);
     for(const {i,t} of pairs){if(used.has(t)||this.assigned.has(i))continue;used.add(t);this.assigned.set(i,t);}
     for(const {e,i} of order)if(!this.assigned.has(i)){
-      const t:Track={x:e.x,y:e.y,rp:{x:e.x,y:e.y},dir:'s',key:monsterKey(e)!,tier:monsterTier(e),dist:0,seen:this.frameNo};
+      const t:Track={x:e.x,y:e.y,rp:{x:e.x,y:e.y},dir:'s',key:monsterKey(e,this.dungeonId)!,tier:monsterTier(e),dist:0,seen:this.frameNo};
       this.tracks.push(t);this.assigned.set(i,t);
     }
     for(const [i,t] of this.assigned){t.seen=this.frameNo;const e=enemies[i];t.dist+=Math.hypot(e.x-t.x,e.y-t.y);t.x=e.x;t.y=e.y;}
@@ -100,7 +109,7 @@ export class MonsterRenderer {
 
   /** 畫一隻怪物的正式美術；回傳渲染位置（影子/覆蓋層同點），無貼圖回傳 null。 */
   drawOne(e: Enemy, index: number, time: number, flash: boolean, dt=1/60): {x:number;y:number}|null {
-    const id = monsterKey(e);
+    const id = monsterKey(e, this.dungeonId);
     if (!id) return null;
     const t=this.assigned.get(index)??{x:e.x,y:e.y,rp:{x:e.x,y:e.y},dir:'s' as Direction,key:id,tier:monsterTier(e),dist:0,seen:this.frameNo};
     const dx=e.x-t.rp.x, dy=e.y-t.rp.y;
@@ -124,6 +133,8 @@ export class MonsterRenderer {
       flip=(['skeleton','bat','archer','summoner','splitter','boss'].includes(id)&&['w','nw','sw'].includes(t.dir))||(id==='charger'&&t.dir==='sw');
     }
     path??=this.art.monsterPath(`${id}/${t.dir}`)??this.art.monsterPath(`${id}/s`);
+    // 單張正面大王圖（boss-mist/ruins/ember/abyss）：朝西移動水平翻轉。
+    if(id.startsWith('boss-')&&['w','nw','sw'].includes(t.dir))flip=true;
     if(!path||!this.scene.textures.exists(path))return null;
     const s=this.sprites[index]??(this.sprites[index]=this.scene.add.image(0,0,path));
     // 渲染位置以固定上限速度趨近邏輯位置：擊退滑行連續、永不瞬移。
@@ -138,7 +149,7 @@ export class MonsterRenderer {
     const squash=(1+gait*0.045)*(flash?0.88:1); // 受擊擠壓：閃白同時壓扁，腳底錨點不動
     s.setTexture(path).setOrigin(0.5,156/160)
       .setFlipX(flip)
-      .setScale(monsterScale(e)/Math.sqrt(squash),monsterScale(e)*squash)
+      .setScale(bossArtScale(id,e)/Math.sqrt(squash),bossArtScale(id,e)*squash)
       .setRotation(this.upright+gait*0.05)
       .setPosition(t.rp.x+lx,t.rp.y+bob+ly)
       .setDepth(t.rp.y*0.01+(fly?0.001:0))

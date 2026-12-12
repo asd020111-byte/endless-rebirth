@@ -1,5 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
-import {load,persist,recoveryPreview,check} from './persistence';
+import {load,persist,recoveryPreview,check,deleteAccountSave,hasDeletedMarker,purgeSaveBackups,setActiveSaveKey} from './persistence';
+import {REBUILD_KEY} from './save';
 import {enter,finish,settle,profile} from './domain';
 import {freshBattle,step,type Battle} from './combat';
 import {enterRun} from './town';
@@ -30,5 +31,38 @@ describe('old paused chest save migration',()=>{
   const loaded=load(s);
   expect(loaded.battle.loot).toMatchObject({opened:0,rerolls:2,offers:['damage','heal'],banished:[],owned:{}});
   expect(()=>persist(s,loaded)).not.toThrow();
+ });
+});
+
+describe('delete last character (2026-12-13 resurrection fix)',()=>{
+ const store=()=>{const m=new Map<string,string>();return{m,s:{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);},removeItem:(k:string)=>{m.delete(k);}}}};
+ it('legacy er01 does not resurrect after deletion; backups purged; new save clears marker',()=>{
+  setActiveSaveKey(REBUILD_KEY);
+  const {m,s}=store();
+  m.set('er01',JSON.stringify({gold:999,gear:5,level:44,xp:0}));
+  const migrated=load(s);expect(migrated.profile.character.level).toBe(44); // 預設帳號承接 legacy
+  persist(s,migrated);persist(s,{...migrated,profile:{...migrated.profile,gold:1000}});
+  expect(m.has(REBUILD_KEY+'-backup')).toBe(true);
+  m.set(REBUILD_KEY+'-before-import','x');m.set(REBUILD_KEY+'-before-restore','x');
+  deleteAccountSave(s);
+  expect(m.has(REBUILD_KEY)).toBe(false);
+  expect(m.has(REBUILD_KEY+'-backup')).toBe(false);
+  expect(m.has(REBUILD_KEY+'-before-import')).toBe(false);
+  expect(m.has(REBUILD_KEY+'-before-restore')).toBe(false);
+  expect(hasDeletedMarker(s)).toBe(true);
+  expect(m.has('er01')).toBe(true); // 舊版遊戲存檔保留，不跨刪
+  const after=load(s);expect(after.profile.character.level).toBe(1); // 不再復活 Lv44
+  persist(s,after);expect(hasDeletedMarker(s)).toBe(false); // 新角色存檔清標記
+ });
+ it('non-default account never inherits legacy er01',()=>{
+  const {m,s}=store();
+  m.set('er01',JSON.stringify({gold:999,gear:5,level:44,xp:0}));
+  setActiveSaveKey(REBUILD_KEY+':acc-test');
+  try{expect(load(s).profile.character.level).toBe(1);}finally{setActiveSaveKey(REBUILD_KEY);}
+ });
+ it('purgeSaveBackups removes only backup copies',()=>{
+  setActiveSaveKey(REBUILD_KEY);
+  const {m,s}=store();m.set(REBUILD_KEY,'main');m.set(REBUILD_KEY+'-backup','b');
+  purgeSaveBackups(s);expect(m.get(REBUILD_KEY)).toBe('main');expect(m.has(REBUILD_KEY+'-backup')).toBe(false);
  });
 });

@@ -311,10 +311,12 @@ function drawMonsterOverlaysInner(g: G, e: Enemy, time: number, pos?: {x:number;
     const pulse = 0.3 + 0.15 * Math.sin(time * 4);
     g.lineStyle(2, 0xff5a4a, pulse);
     g.strokeEllipse(x, y + 2, 44 * s, 15 * s);
+    // 皇冠壓在頭頂：大王圖高約72px、小王約54px（舊版 y-20 皇冠落在腰部）。
+    const crownY=y-(e.bigBoss?68:50);
     g.fillStyle(0xf4d06f, 1);
-    g.fillTriangle(x - 9 * s, y - 12 * s, x - 5 * s, y - 21 * s, x - 1 * s, y - 12 * s);
-    g.fillTriangle(x - 1 * s, y - 12 * s, x + 3 * s, y - 22 * s, x + 7 * s, y - 12 * s);
-    g.fillTriangle(x + 7 * s, y - 12 * s, x + 11 * s, y - 20 * s, x + 13 * s, y - 12 * s);
+    g.fillTriangle(x - 9 * s, crownY, x - 5 * s, crownY - 9 * s, x - 1 * s, crownY);
+    g.fillTriangle(x - 1 * s, crownY, x + 3 * s, crownY - 10 * s, x + 7 * s, crownY);
+    g.fillTriangle(x + 7 * s, crownY, x + 11 * s, crownY - 8 * s, x + 13 * s, crownY);
   }
   // Status overlays.
   if ((e.burn ?? 0) > 0) {

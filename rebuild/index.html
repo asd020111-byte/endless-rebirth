@@ -309,7 +309,33 @@ button:hover{filter:none}
 #town .town-nav{position:relative;z-index:13}
 @media (orientation:portrait){#town .town-panel{max-height:80dvh}}
 #save-controls{z-index:4!important}#reset-view{z-index:4!important}
-.card-row{display:flex;align-items:center;gap:10px;background:#f7efdb;border:1px solid #b3a077;border-radius:10px;padding:8px 10px;margin:6px 0}.card-icon{font-size:26px}.card-main{flex:1;display:grid}.card-main small{color:#8a7a5c}.card-count{font-weight:800;font-size:18px;color:#6b5636}
+.card-row{display:flex;align-items:center;gap:10px;background:#f7efdb;border:1px solid #b3a077;border-radius:10px;padding:8px 10px;margin:6px 0}.creation-form{display:flex;flex-direction:column;gap:8px;box-sizing:border-box;max-height:100%}
+.cf-title{margin:2px 0;font-size:20px}
+.cf-err{display:none;margin:0}
+.cf-err-show{display:block;padding:8px 10px;border-radius:10px;background:#f8d7ce;color:#8c2415;font-weight:800;border:2px solid #c0392b}
+.cf-name{display:block;font-weight:800}
+.cf-name input{display:block;width:100%;min-height:50px;padding:8px 12px;font-size:18px;box-sizing:border-box;border-radius:12px;margin-top:4px}
+.cf-main{display:flex;gap:10px;align-items:flex-start}
+.cf-preview{width:min(34vw,150px);height:auto;aspect-ratio:2/3;flex:none;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:12px}
+.cf-opts{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.cf-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cf-group-title{font-weight:800;width:100%}
+.cf-chip{min-height:42px;padding:6px 12px;border-radius:10px;font-size:16px;touch-action:manipulation}
+.cf-chip.cf-on{background:#7a4a21;color:#fff;font-weight:800;outline:3px solid #e8b64c}
+.cf-summary{margin:0;font-weight:700}
+.cf-submit{width:100%;min-height:58px;font-size:21px;font-weight:800;background:#7a4a21;color:#fff;border-radius:12px;touch-action:manipulation;flex:none}
+@media (max-height:520px){.cf-preview{width:min(24vw,110px)}.cf-chip{min-height:38px}.cf-submit{min-height:50px}.cf-name input{min-height:44px}}
+/* 創角單屏固定字級：不受全域字體放大影響，確保一屏全見不捲動 */
+.creation-form{font-size:16px}
+.creation-form .cf-title{font-size:19px!important;margin:0}
+.creation-form .cf-name{font-size:16px}
+.creation-form .cf-name input{min-height:46px;font-size:17px}
+.creation-form .cf-preview{width:min(30vw,118px)}
+.creation-form .cf-group-title{font-size:16px}
+.creation-form .cf-chip{min-height:40px!important;font-size:16px!important;padding:4px 10px!important;margin:0!important}
+.creation-form .cf-summary{font-size:15px}
+.creation-form .cf-submit{min-height:52px!important;font-size:19px!important;margin:0!important}
+.card-icon{font-size:26px}img.card-icon{width:44px;height:44px;object-fit:contain}.card-main{flex:1;display:grid}.card-main small{color:#8a7a5c}.card-count{font-weight:800;font-size:18px;color:#6b5636}
 
 /* UI 融合地圖：無模糊條帶、底部列浮在地圖上、存檔鈕收進設定 */
 #town .town-nav{backdrop-filter:none;background:transparent;border:none;box-shadow:none}

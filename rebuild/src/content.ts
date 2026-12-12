@@ -61,10 +61,14 @@ export const dungeonMonsterPools: Record<string, number[]> = {
   ember: [1, 3, 4, 5, 6],
   abyss: [2, 3, 4, 5, 6],
 };
-// 每關大王身分（2026-12-13 後面關卡補齊）：名稱/稱號依關卡主題，
-// 美術目前共用森王正式圖，各關專屬大王八方向圖製作中（不假裝已完成）。
+// 每關大王身分（2026-12-13 後面關卡補齊）：名稱/稱號依關卡主題。
+// 專屬美術（2026-12-13）：四關大王各一張正面正式圖（160x160、腳底錨定，
+// 移動時水平翻轉＋步伐節奏）；森王維持既有八方向＋走路幀。
+// 四王八方向/走路幀製作中（不假裝已完成）。
 export const dungeonBossNames:Record<string,string>={forest:'森王',mist:'霧沼女王',ruins:'遺跡守衛',ember:'餘燼魔像',abyss:'星界守衛'};
 export const bossNameFor=(dungeonId:string|undefined)=>dungeonBossNames[dungeonId??'forest']??'森王';
+export const dungeonBossArt:Record<string,string>={forest:'boss',mist:'boss-mist',ruins:'boss-ruins',ember:'boss-ember',abyss:'boss-abyss'};
+export const bossArtFor=(dungeonId:string|undefined)=>dungeonBossArt[dungeonId??'forest']??'boss';
 export function spawnTypeForDungeon(rng: () => number, dungeonId: string | undefined, region: number): number {
   const pool = (dungeonId !== undefined ? dungeonMonsterPools[dungeonId] : undefined) ?? spawnPools[region] ?? spawnPools[0];
   return pool[Math.floor(rng() * pool.length)];

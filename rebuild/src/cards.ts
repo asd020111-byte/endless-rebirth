@@ -1,5 +1,5 @@
 import {BALANCE} from './balance';
-import {monsterTypes} from './content';
+import {monsterTypes,bossNameFor,bossArtFor} from './content';
 import type {Profile,Stats} from './domain';
 
 // 怪物卡片系統（2026-12-11 使用者接受並要求立即實作）：
@@ -14,11 +14,16 @@ const tierMul:Record<CardTier,number>={normal:1,elite:2,mini:3,big:5};
 export const STAT_KEYS=['str','agi','vit','int','dex','luk'] as const;
 export const statNames:Record<string,string>={str:'力量',agi:'敏捷',vit:'體質',int:'智力',dex:'靈巧',luk:'幸運'};
 
-// 卡片 id：m<怪物種類>-<階級>；精靈國度：elf-mini / elf-big；副本大王 boss-big。
-export function cardIdFor(e:{type?:number;elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean}):string{
+// 卡片 id：m<怪物種類>-<階級>；精靈國度：elf-mini / elf-big；
+// 副本大王依關卡分名（2026-12-13）：森王沿用舊 id boss-big（舊存檔卡片不遺失），
+// 其餘 boss-<dungeon>-big，各自收藏/加成計數。
+export function bossCardId(dungeonId?:string):string{
+ return !dungeonId||dungeonId==='forest'?'boss-big':'boss-'+dungeonId+'-big';
+}
+export function cardIdFor(e:{type?:number;elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean},dungeonId?:string):string{
  if(e.kingdomBoss)return 'elf-big';
  if(e.kingdomMini)return 'elf-mini';
- if(e.boss&&e.bigBoss)return 'boss-big';
+ if(e.boss&&e.bigBoss)return bossCardId(dungeonId);
  const tier:CardTier=e.boss?'mini':e.elite?'elite':'normal';
  return 'm'+(e.type??0)+'-'+tier;
 }
@@ -28,24 +33,28 @@ export function cardTierOf(id:string):CardTier{
  if(id.endsWith('-elite'))return 'elite';
  return 'normal';
 }
+const bossCardDungeon=(id:string):string|undefined=>{
+ if(id==='boss-big')return 'forest';
+ const m=/^boss-(mist|ruins|ember|abyss)-big$/.exec(id);return m?m[1]:undefined;
+};
 export function cardName(id:string):string{
  if(id==='elf-big')return '精靈王卡片';
  if(id==='elf-mini')return '精靈卡片';
- if(id==='boss-big')return '森王卡片';
+ const bd=bossCardDungeon(id);if(bd)return bossNameFor(bd)+'卡片';
  const m=/^m(\d+)-/.exec(id);const type=m?Number(m[1]):0;
  return (monsterTypes[type]?.name??'怪物')+'卡片';
 }
 export function cardSource(id:string):string{
  if(id==='elf-big')return '精靈國度大王';
  if(id==='elf-mini')return '精靈國度小精靈';
- if(id==='boss-big')return '副本大王（15 分鐘）';
+ const bd=bossCardDungeon(id);if(bd)return '副本大王・'+bossNameFor(bd)+'（15 分鐘）';
  const m=/^m(\d+)-/.exec(id);const type=m?Number(m[1]):0;
  return (monsterTypes[type]?.name??'怪物')+'（'+cardTierNames[cardTierOf(id)]+'）';
 }
 export function cardStatKey(id:string):keyof Stats{
  if(id==='elf-big')return 'luk';
  if(id==='elf-mini')return 'agi';
- if(id==='boss-big')return 'str';
+ if(bossCardDungeon(id))return 'str';
  const m=/^m(\d+)-/.exec(id);const type=m?Number(m[1]):0;
  return STAT_KEYS[type%6];
 }
@@ -74,4 +83,9 @@ export function cardBonus(p:Profile):Partial<Stats>{
 }
 export function totalCards(p:Profile):number{
  return Object.values(p.cards??{}).reduce((a,b)=>a+b,0);
+}
+// 卡片圖示（2026-12-13）：大王卡用該王專屬美術圖，其餘卡片維持通用圖示。
+export function cardArtPath(id:string):string|null{
+ const bd=bossCardDungeon(id);if(!bd)return null;
+ return 'assets/monsters/'+bossArtFor(bd)+'/s.png';
 }
