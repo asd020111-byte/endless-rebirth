@@ -26,7 +26,7 @@ import {townUI} from './town-ui';
 import {autoSellRunItems,recordSettleStats} from './assist';
 import {cardName,cardTierOf,cardTierQuality} from './cards';
 import {displaySettings,applyFontSize} from './display-settings';
-import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,nearestNpc,npcs,TOWN_WORLD} from './town-map';
+import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,moveTownCollision,nearestWalkableTown,townPath,nearestNpc,npcs,TOWN_WORLD} from './town-map';
 import {plazaGroundTexture,fountainTexture,buildingTexture,BUILDINGS,PLAZA} from './town-plaza';
 import {checkAchievements,diffUnlocked} from './achievements';
 import {dungeon,enterRun} from './town';
@@ -44,7 +44,7 @@ class Arena extends Phaser.Scene {
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
- private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;
+ private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;private townPathPts:{x:number;y:number}[]=[];
  private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
  private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
@@ -139,7 +139,7 @@ class Arena extends Phaser.Scene {
    if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<400){
     const r=this.state.profile.run;const q=this.pendingTap;
     if(r){this.battleTarget=clampToArena({x:q.x,y:q.y});this.fx.push({kind:'ring',x:this.battleTarget.x,y:this.battleTarget.y,t:0,ttl:.35,color:0xffffff});}
-    else{const tx=Math.max(24,Math.min(776,q.x)),ty=Math.max(24,Math.min(576,q.y));if(!blockedAtWorld(tx,ty)){this.townTarget={x:tx,y:ty};this.fx.push({kind:'ring',x:tx,y:ty,t:0,ttl:.35,color:0xffffff});}}
+    else{const t=nearestWalkableTown(q.x,q.y);this.townTarget=t;this.townPathPts=townPath(this.townPos,t);this.fx.push({kind:'ring',x:t.x,y:t.y,t:0,ttl:.35,color:0xffffff});}
    }
    this.pendingTap=null;this.gesture=null;this.holdVec={x:0,y:0};this.origin=null;this.joy={x:0,y:0};this.hideFloatingJoystick();};
  this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',release);
@@ -180,7 +180,7 @@ class Arena extends Phaser.Scene {
  private hideFloatingJoystick(){if(this.floatJoy)this.floatJoy.style.display='none';}
  private save(){try{const next={...this.state,profile:{...this.state.profile,lastSeen:Math.max(this.state.profile.lastSeen??0,Date.now())}};persist(localStorage,next);this.state.profile.lastSeen=next.profile.lastSeen;}catch{this.blocked=true;this.hud.setText('存檔寫入失敗，已停止戰鬥');}}
  // R1：主城世界移動（方向鍵／點地），沿用 townBlocked 阻擋，逐軸檢查以免卡牆。
- private moveTown(dx:number,dy:number,delta:number){this.townPos.x=Math.max(24,Math.min(776,this.townPos.x));this.townPos.y=Math.max(24,Math.min(576,this.townPos.y));const step=210*delta/1000;const nx=this.townPos.x+dx*step,ny=this.townPos.y+dy*step;const cx=Math.max(24,Math.min(776,nx)),cy=Math.max(24,Math.min(576,ny));if(!blockedAtWorld(cx,this.townPos.y))this.townPos.x=cx;if(!blockedAtWorld(this.townPos.x,cy))this.townPos.y=cy;}
+ private moveTown(dx:number,dy:number,delta:number){this.townPos=moveTownCollision(this.townPos,dx,dy,210*delta/1000);}
  // R1：前景遮擋層。用同一張主城地面圖，以 Texture.add() 為每個屋頂上半部／
  // 路燈柱建獨立 Frame（不動共用 Frame，避免 setCrop 互相污染），放在對應
  // 位置、深度＝該屋頂南緣；玩家走到房子北側時被屋頂遮住，走到南側（門口
@@ -596,12 +596,13 @@ class Arena extends Phaser.Scene {
   const moveBlocked=panelOpen||choicesOpen||r0?.phase==='finished';
   const keys=moveBlocked?{x:0,y:0}:{x:Number(k.D.isDown||k.RIGHT.isDown)-Number(k.A.isDown||k.LEFT.isDown),y:Number(k.S.isDown||k.DOWN.isDown)-Number(k.W.isDown||k.UP.isDown)};
   const pos0=r0?this.state.battle.player:this.townPos;
-  const clickTarget=moveBlocked?null:(r0?this.battleTarget:this.townTarget);
+  const clickTarget=moveBlocked?null:(r0?this.battleTarget:(this.townPathPts[0]??this.townTarget));
   const input=resolveInput({joystick:moveBlocked?{x:0,y:0}:screenToWorld(this.joystick?.vector??{x:0,y:0},this.camRot),hold:moveBlocked?{x:0,y:0}:screenToWorld(this.holdVec,this.camRot),keys:screenToWorld(keys,this.camRot),clickTarget,pos:pos0});
   const manual=Math.hypot((this.joystick?.vector.x??0),(this.joystick?.vector.y??0))>.01||Math.hypot(this.holdVec.x,this.holdVec.y)>.01||Math.hypot(keys.x,keys.y)>.01;
-  if(manual){this.townTarget=null;this.battleTarget=null;}
+  if(manual){this.townTarget=null;this.townPathPts=[];this.battleTarget=null;}
   if(r0&&arrived(this.state.battle.player,this.battleTarget,6))this.battleTarget=null;
-  if(!r0&&arrived(this.townPos,this.townTarget,4))this.townTarget=null;
+  if(!r0&&this.townPathPts.length&&arrived(this.townPos,this.townPathPts[0],6))this.townPathPts.shift();
+  if(!r0&&arrived(this.townPos,this.townTarget,4)){this.townTarget=null;this.townPathPts=[];}
   // 命中停頓（hit-stop）：暴擊瞬間短暫凍結戰鬥推進，強化打擊感（不影響主城）。
   const events=new Set<string>();const hits:HitFx[]=[];const oldPos={...this.state.battle.player};const beforeStep=this.state.profile;
   if(this.hitStopMs>0&&r0){this.hitStopMs-=delta;}
@@ -668,6 +669,7 @@ class Arena extends Phaser.Scene {
    if(this.townGround)this.townGround.setVisible(!this.world3d.ready);if(this.world3d.ready){this.setBackdropVisible(false);for(const o of [...this.townBuildings,...this.townForeground,...this.crowd])o.setVisible(false);for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);}for(const l of this.townLabels)l.setVisible(false);}
    if(!this.townProps.length)this.townProps=this.buildProps('town');this.setPropsVisible(this.townProps,!this.world3d.ready);this.setPropsVisible(this.dungeonProps,false);
    // 三種移動已合成 input（含點擊目標）；被擋時逐軸滑動。
+   if(blockedAtWorld(this.townPos.x,this.townPos.y))this.townPos=nearestWalkableTown(this.townPos.x,this.townPos.y);
    const il=Math.hypot(input.x,input.y);
    const taccel=1-Math.exp(-frameDelta/1000*9);
    this.townVel.x+=((il>0.01?input.x/il*Math.min(1,il):0)-this.townVel.x)*taccel;
@@ -680,6 +682,7 @@ class Arena extends Phaser.Scene {
    this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible&&!this.world3d.ready)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible&&!this.world3d.ready)f.setVisible(true);
+   (window as any).__erTownPos={...this.townPos};
    const m=worldToMap(this.townPos.x,this.townPos.y);setTownMinimapPos(m.x,m.y);this.updateTownInteract(m);
    // 點擊落點標記
    if(this.townTarget){this.art.lineStyle(2,0xffffff,.7);this.art.strokeCircle(this.townTarget.x,this.townTarget.y,8);this.art.fillStyle(0xffffff,.7);this.art.fillCircle(this.townTarget.x,this.townTarget.y,2);}

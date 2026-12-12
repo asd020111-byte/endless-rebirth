@@ -17,17 +17,140 @@ export function blockedAt(x:number,y:number):boolean{const fountain=Math.hypot((
 export const TOWN_WORLD={w:800,h:600};
 export function mapToWorld(x:number,y:number){return {x:x*TOWN_WORLD.w/320,y:y*TOWN_WORLD.h/220};}
 export function worldToMap(x:number,y:number){return {x:x*320/TOWN_WORLD.w,y:y*220/TOWN_WORLD.h};}
+// 主城碰撞（2026-12-12 卡死修復）：
+// 舊版逐軸移動以「目的地不在碰撞內」判定，角色一旦進入碰撞區每步目的地
+// 仍在區內 → 全方向卡死；NPC 碰撞圈與建築矩形重疊形成夾角死角。
+// 新版：玩家腳底半徑 PLAYER_R 的圓形碰撞 + 滑牆求解 + 脫困推擠。
+export const PLAYER_R=9;
+const HOUSES:[number,number][]=[[150,190],[650,190],[150,500],[650,500],[400,118]];
+// 建築碰撞盒貼牆身基座（不含屋簷出挑）：半寬 70、南緣 hy+18 留門前互動空間。
+const houseRect=([hx,hy]:[number,number])=>({x0:hx-70,x1:hx+70,y0:hy-58,y1:hy+18});
+// 路燈/樹木/灌木/岩石/NPC 碰撞圈縮小到腳底範圍，避免與建築重疊夾死。
+const PROPS:[number,number,number][]=[[300,250,9],[500,250,9],[300,390,9],[500,390,9],
+ [60,90,11],[740,80,11],[70,540,11],[735,545,11],[210,330,8],[590,330,8],[120,410,8],[680,410,8],
+ [650,214,8],[400,142,8]];
 export function blockedAtWorld(x:number,y:number):boolean{
- // 世界放大後只擋建築本體與噴泉，廣場外草原/道路皆可走（50 人活動範圍）。
- // 噴泉水池視覺半徑約 90 世界px，碰撞橢圓須涵蓋水池，角色不得站進水裡。
- if(Math.hypot((x-400)/94,(y-310)/96)<=1)return true;
- const houses=[[150,190],[650,190],[150,500],[650,500],[400,118]];
- if(houses.some(([hx,hy])=>Math.abs(x-hx)<68&&y>hy-108&&y<hy+10))return true;
- // 路燈/樹木/灌木/岩石/NPC 碰撞圈（與 world3d 物件位置一致），繞行不穿模。
- const props:[number,number,number][]=[[300,250,15],[500,250,15],[300,390,15],[500,390,15],
-  [60,90,20],[740,80,20],[70,540,20],[735,545,20],[210,330,16],[590,330,16],[120,410,16],[680,410,16],
-  [650,214,17],[400,142,17]];
- return props.some(([px,py,r])=>Math.hypot(x-px,y-py)<r);
+ // 噴泉水池碰撞橢圓涵蓋水池（南緣 310+82=392，出生點 448 明確在池外不壓邊）。
+ if(Math.hypot((x-400)/(90+PLAYER_R),(y-310)/(82+PLAYER_R))<=1)return true;
+ for(const h of HOUSES){const r=houseRect(h);
+  const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
+  if(Math.hypot(x-cx,y-cy)<PLAYER_R)return true;}
+ return PROPS.some(([px,py,r])=>Math.hypot(x-px,y-py)<r+PLAYER_R);
+}
+const clampTown=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+/** 到最近碰撞體的邊距（>0 可站，越大越空曠）。 */
+function townMargin(x:number,y:number):number{
+ let m=(Math.hypot((x-400)/(90+PLAYER_R),(y-310)/(82+PLAYER_R))-1)*82;
+ for(const h of HOUSES){const r=houseRect(h);
+  const cx=Math.max(r.x0,Math.min(r.x1,x)),cy=Math.max(r.y0,Math.min(r.y1,y));
+  m=Math.min(m,Math.hypot(x-cx,y-cy)-PLAYER_R);}
+ for(const [px,py,r] of PROPS)m=Math.min(m,Math.hypot(x-px,y-py)-r-PLAYER_R);
+ return m;
+}
+/** 最近可站位置：身在碰撞內（出生/傳送/舊存檔）時環狀搜尋推到最近空位。 */
+export function nearestWalkableTown(x:number,y:number):{x:number;y:number}{
+ const cx=clampTown(x,24,776),cy=clampTown(y,24,576);
+ if(!blockedAtWorld(cx,cy))return {x:cx,y:cy};
+ let fallback:{x:number;y:number}|null=null;
+ for(let rad=4;rad<=220;rad+=4){
+  let best:{x:number;y:number}|null=null,bd=1e9;
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;
+   const px=clampTown(cx+Math.cos(a)*rad,24,776),py=clampTown(cy+Math.sin(a)*rad,24,576);
+   if(blockedAtWorld(px,py))continue;
+   if(!fallback)fallback={x:px,y:py};
+   // 優先選邊距充足的空位，不落在建築與 NPC 之間的夾角口袋。
+   if(townMargin(px,py)>=3){const d=Math.hypot(px-cx,py-cy);if(d<bd){bd=d;best={x:px,y:py};}}}
+  if(best)return best;
+ }
+ if(fallback)return fallback;
+ return {x:400,y:448};
+}
+/**
+ * 主城移動求解：滑牆 + 脫困保證。
+ * 先脫困推擠，再以小步分段移動；每段依序試全向、X 軸、Y 軸、
+ * 左右偏轉 35°/70°（點擊目標在建築後方時沿牆滑行繞角），
+ * 任一成功即前進，永遠不會貼牆停死。
+ */
+export function moveTownCollision(pos:{x:number;y:number},dx:number,dy:number,step:number):{x:number;y:number}{
+ let p=nearestWalkableTown(pos.x,pos.y);
+ const len=Math.hypot(dx,dy);if(len<1e-6||step<=0)return p;
+ const ux=dx/len,uy=dy/len,total=step*Math.min(1,len);
+ const tries:[number,number][]=[[ux,uy],[ux,0],[0,uy]];
+ // 偏轉方向依前方暢通程度選邊（探測 8/16/24px），避免左右振盪回原地。
+ const clearance=([tx,ty]:[number,number])=>[8,16,24,36].reduce((n,d)=>
+  n+(blockedAtWorld(clampTown(p.x+tx*d,24,776),clampTown(p.y+ty*d,24,576))?0:1),0);
+ // 偏轉角度由小到大（含 90° 純側滑貼牆繞角），同角度左右依暢通程度選邊。
+ for(const deg of [35,60,80,90,115,140]){ // >90 僅在邊距改善時接受（夾角脫困）
+  const pair:[number,number][]=[deg,-deg].map(d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+   return [ux*c-uy*s,ux*s+uy*c] as [number,number];});
+  pair.sort((a,b)=>clearance(b)-clearance(a)||b[0]-a[0]); // 同暢通固定偏東，選邊一致不振盪
+  tries.push(...pair);
+ }
+ let remain=total;
+ while(remain>0.01){
+  const d=Math.min(4,remain);let moved=false;
+  for(let ti=0;ti<tries.length;ti++){
+   const [tx,ty]=tries[ti];
+   const tl=Math.hypot(tx,ty);if(tl<0.25)continue; // 微小分量不算移動，避免擋住偏轉滑行
+   const nx=clampTown(p.x+tx/tl*d,24,776),ny=clampTown(p.y+ty/tl*d,24,576);
+   if(blockedAtWorld(nx,ny)||(Math.abs(nx-p.x)<=0.01&&Math.abs(ny-p.y)<=0.01))continue;
+   // 偏轉滑行不得更貼近碰撞體（擦牆振盪來源）；全向/逐軸不受此限。
+   if(ti>=3&&townMargin(nx,ny)<Math.min(townMargin(p.x,p.y),2)-0.5)continue;
+   p={x:nx,y:ny};moved=true;break;
+  }
+  if(!moved)break;
+  remain-=d;
+ }
+ return p;
+}
+/**
+ * 主城格網尋路（A*，16px 格）：點擊目標在建築/噴泉另一側時繞行抵達，
+ * 不再直線撞牆停死。回傳簡化後的路徑點（不含起點、含終點）。
+ */
+export function townPath(from:{x:number;y:number},to:{x:number;y:number}):{x:number;y:number}[]{
+ const start=nearestWalkableTown(from.x,from.y),goal=nearestWalkableTown(to.x,to.y);
+ const cell=16,x0=24,y0=24,nx=Math.floor((776-x0)/cell)+1,ny=Math.floor((576-y0)/cell)+1;
+ const node=(i:number,j:number)=>({x:x0+i*cell,y:y0+j*cell});
+ const si=Math.round((start.x-x0)/cell),sj=Math.round((start.y-y0)/cell);
+ const gi=Math.round((goal.x-x0)/cell),gj=Math.round((goal.y-y0)/cell);
+ const key=(i:number,j:number)=>j*nx+i;
+ const open=new Map<number,number>([[key(si,sj),0]]);
+ const came=new Map<number,number>(),gs=new Map<number,number>([[key(si,sj),0]]);
+ const h=(i:number,j:number)=>Math.hypot(i-gi,j-gj)*cell;
+ let found=-1;
+ while(open.size){
+  let cur=-1,best=1e18;
+  for(const [k,f] of open)if(f<best){best=f;cur=k;}
+  open.delete(cur);
+  const ci=cur%nx,cj=Math.floor(cur/nx);
+  if(ci===gi&&cj===gj){found=cur;break;}
+  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
+   if(!di&&!dj)continue;
+   const i=ci+di,j=cj+dj;if(i<0||j<0||i>=nx||j>=ny)continue;
+   const p=node(i,j);if(blockedAtWorld(p.x,p.y))continue;
+   if(di&&dj&&(blockedAtWorld(node(ci+di,cj).x,node(ci+di,cj).y)||blockedAtWorld(node(ci,cj+dj).x,node(ci,cj+dj).y)))continue;
+   const g=(gs.get(cur)??1e18)+Math.hypot(di,dj)*cell,k=key(i,j);
+   if(g<(gs.get(k)??1e18)){gs.set(k,g);came.set(k,cur);open.set(k,g+h(i,j));}
+  }
+ }
+ if(found<0)return [goal];
+ const pts:{x:number;y:number}[]=[];
+ for(let k=found;k!==undefined;k=came.get(k) as number){
+  pts.push(node(k%nx,Math.floor(k/nx)));
+  if(k===key(si,sj))break;
+ }
+ pts.reverse();pts.push(goal);
+ // 直線可達簡化：貪婪跳過中間點。
+ const clear=(a:{x:number;y:number},b:{x:number;y:number})=>{
+  const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/6));
+  for(let i=1;i<n;i++)if(blockedAtWorld(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
+  return true;
+ };
+ const out:{x:number;y:number}[]=[];let anchor=start;
+ for(let i=0;i<pts.length;i++){
+  if(i===pts.length-1||!clear(anchor,pts[i+1])){out.push(pts[i]);anchor=pts[i];}
+ }
+ return out;
 }
 /** 地圖座標下 35px 互動距離內的 NPC，沒有則 null（座標與舊版 near() 一致）。 */
 export function nearestNpc(x:number,y:number){return npcs.find(n=>Math.hypot(n.x-x,n.y-y)<=35)??null;}
