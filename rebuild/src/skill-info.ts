@@ -4,28 +4,31 @@ import type {Loot} from './loot';
 import {lootNames} from './loot';
 // 技能/道具說明：數值依現有公式（combat.ts / skills.ts / stats.ts），不編造。
 // 圖示為程式佔位符號，GPT 圖示美術到貨後替換（見交接清單）。
-export const skillIcons:Record<SkillId,string>={strike:'⚔',cleave:'🌀',fireball:'🔥',frost:'❄',multishot:'🏹',quake:'💥',spark:'⚡',backstab:'🗡',venom:'☠',power:'💪',haste:'⏩',guard:'🛡',aim:'🎯',ward:'✨',regen:'🌿',swift:'🍃',crit:'💢',leech:'🩸',vitality:'❤',burst:'🔆'};
+export const skillIcons:Record<SkillId,string>={strike:'⚔',cleave:'🌀',fireball:'🔥',frost:'❄',multishot:'🏹',quake:'💥',spark:'⚡',backstab:'🗡',venom:'☠',power:'💪',haste:'⏩',guard:'🛡',aim:'🎯',ward:'✨',regen:'🌿',swift:'🍃',crit:'💢',leech:'🩸',vitality:'❤',burst:'🔆',brave:'💥',whirl:'🌪',stone:'🪨',mend:'💚',training:'🏃',tough:'🧱'};
 export const lootIcons:Record<Loot,string>={damage:'🧪',haste:'⏱',heal:'💚',guard:'🔷',fortune:'🍀',vitality:'🍖'};
 const effectName:Record<string,string>={burn:'燃燒',wet:'潮濕',slow:'緩速',mark:'標記',poison:'中毒'};
 function passiveLine(id:SkillId,rank:number):string{
  switch(id){
-  case 'power':return '攻擊力 +'+(3*rank);
-  case 'haste':return '攻擊間隔 -'+(0.05*rank).toFixed(2)+' 秒';
-  case 'guard':return '受擊傷害 -'+rank;
-  case 'aim':return '暴擊傷害 ×+'+(0.2*rank).toFixed(1);
-  case 'ward':return '受擊傷害 -'+rank;
-  case 'regen':return '每秒回復 '+(2*rank)+' HP';
-  case 'swift':return '移動速度 +'+(10*rank);
-  case 'crit':return '暴擊率 +'+(5*rank)+'%';
-  case 'leech':return '擊殺回復 '+(2*rank)+' HP';
-  case 'vitality':return '最大 HP +'+(15*rank)+'（取得時同時回復 15）';
+  case 'power':return '攻擊力 +'+(3*rank*1.4).toFixed(1);
+  case 'haste':return '攻擊間隔 -'+(0.06*rank*1.4).toFixed(2)+' 秒';
+  case 'guard':return '受擊傷害 -'+(rank*1.4).toFixed(1);
+  case 'aim':return '暴擊傷害 ×+'+(0.2*rank*1.4).toFixed(2);
+  case 'ward':return '受擊傷害 -'+(rank*1.4).toFixed(1);
+  case 'regen':return '每秒回復 '+(2*rank*1.4).toFixed(1)+' HP';
+  case 'swift':return '移動速度 +'+Math.round(10*rank*1.4);
+  case 'crit':return '暴擊率 +'+(5*rank*1.4).toFixed(0)+'%';
+  case 'leech':return '擊殺回復 '+(2*rank*1.4).toFixed(1)+' HP';
+  case 'vitality':return '臨時最大 HP +'+(15*rank)+'（觸發時同時回復同量）';
+  case 'training':return '攻擊力 +'+(2*rank*1.4).toFixed(1);
+  case 'tough':return '受擊傷害 -'+(0.8*rank*1.4).toFixed(1);
   default:return '';
  }
 }
 export function skillEffectLine(s:SkillDef,rank:number):string{
  if(rank<=0)return '尚未習得';
- if(s.kind==='passive')return passiveLine(s.id,rank);
- const parts=['對範圍 '+(s.range??100)+' 內敵人造成攻擊力 ×'+(s.power*rank).toFixed(1)+' 傷害','冷卻 '+s.cd+' 秒'];
+ if(s.kind==='passive')return '增益觸發：'+passiveLine(s.id,rank)+'，持續 '+(s.buffDur??8)+' 秒，冷卻 '+(s.buffCd??14)+' 秒觸發一次';
+ if(s.target==='heal')return '回復 '+(8+5*rank)+' HP（血量低於 85% 自動施放），冷卻 '+s.cd+' 秒';
+ const parts=[(s.target==='single'?'對最近敵人':s.target==='ranged'?'遠程投射最近敵人（範圍 '+(s.range??100)+'）':'對範圍 '+(s.range??100)+' 內敵人')+'造成攻擊力 ×'+(s.power*rank).toFixed(1)+' 傷害','冷卻 '+s.cd+' 秒'];
  if(s.effect)for(const [k,v] of Object.entries(s.effect))parts.push('附加'+(effectName[k]??k)+' '+v+' 秒');
  if(s.chain)parts.push('連鎖 '+s.chain+' 名敵人（50% 傷害）');
  return parts.join('；');

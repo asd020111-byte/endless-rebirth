@@ -94,6 +94,7 @@ button:disabled{opacity:.45;cursor:default}
 .skill-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100vw - 150px);overflow-x:auto;padding:2px;pointer-events:auto}
 .skill-chip{position:relative;flex:0 0 auto;width:52px;height:58px;background:#17251eee;border:1px solid var(--gold-dim);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .skill-chip.passive{border-color:#4a5f52;opacity:.88}
+.skill-chip.buff-active{border-color:#7fd08a;box-shadow:0 0 10px rgba(110,220,140,.65);opacity:1}
 .skill-icon{line-height:0}.skill-icon img{width:30px;height:30px;object-fit:contain}
 .skill-name{font-size:10px;line-height:1.2;white-space:nowrap}
 .skill-lv{font-size:10px;color:#a4e3ff;line-height:1.2}
@@ -377,6 +378,106 @@ body.show-save #save-controls{display:flex!important}
  #town-minimap{width:150px}
 }
 .choices{align-items:stretch}#battle-ui .choices button.choice-card{height:100%;min-height:132px;justify-content:flex-start}@media (orientation:portrait){.choices{grid-template-columns:1fr}#battle-ui .choices button.choice-card{min-height:92px}}
+
+/* UI 優化（2026-12-12 使用者截圖回饋）：設定按鈕明顯好點、整體放大、
+   點開設定/暫停為置中大面板（開啟自動暫停，大一點不影響遊戲）。
+   左上依序：狀態列→設定大按鈕→左側功能鍵，互不重疊；字體大中小同步。 */
+.vitals{width:min(46%,250px);padding:10px 12px}
+.vitals [data-info]{font-size:calc(16px*var(--font-scale,1))}
+.vitals progress{height:12px;margin-top:5px}
+#battle-ui .dps-toggle{min-height:38px;padding:4px 10px;font-size:calc(13.5px*var(--font-scale,1));margin-top:6px}
+.dps-detail{font-size:calc(12.5px*var(--font-scale,1))}
+#battle-ui .settings{left:10px;right:auto;top:calc(178px*var(--font-scale,1));z-index:9;width:auto;min-width:118px;height:58px;min-height:58px;padding:0 18px;font-size:calc(19px*var(--font-scale,1));font-weight:800;letter-spacing:.04em;color:#3d3120;background:#e9dcbcf2;border:2px solid #8a7a5c;border-radius:14px;box-shadow:0 4px 16px rgba(30,22,8,.45)}
+.controls{left:8px;top:calc(248px*var(--font-scale,1));width:204px;gap:8px;z-index:8}
+#battle-ui .controls button{min-height:54px;padding:8px 6px;font-size:calc(15.5px*var(--font-scale,1));font-weight:650;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
+.radar{width:min(42vw,182px)}
+.radar [data-counts]{font-size:calc(13.5px*var(--font-scale,1));line-height:1.5;padding:5px 9px}
+.battle-timer{font-size:calc(25px*var(--font-scale,1));padding:4px 14px}
+.battle-status{font-size:calc(14.5px*var(--font-scale,1));padding:5px 11px;bottom:calc(178px*var(--font-scale,1))}
+.skill-chip{width:calc(70px*var(--font-scale,1));height:calc(78px*var(--font-scale,1))}
+.skill-name{font-size:calc(12px*var(--font-scale,1))}.skill-lv{font-size:calc(12px*var(--font-scale,1))}
+.loot-chip{width:calc(66px*var(--font-scale,1));height:calc(66px*var(--font-scale,1))}
+.loadout{bottom:calc(96px*var(--font-scale,1))}
+#reset-view{min-height:52px!important;padding:10px 18px!important;font-size:calc(15px*var(--font-scale,1))!important;bottom:224px!important;right:64px!important;border-radius:999px!important}
+#audio-toggle{width:48px!important;height:48px!important;font-size:21px!important;z-index:5!important}
+.loadout{max-width:calc(100vw - 16px)}
+#town .town-nav button{margin:0}
+#town .town-nav{gap:5px;padding:5px}
+/* 置中大面板：功能鈕大好點，開啟時遊戲已暫停 */
+.battle-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(92vw,440px);max-height:92dvh;overflow-y:auto;box-sizing:border-box;display:grid;gap:12px;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:2px solid #8a7a5c;border-radius:20px;padding:24px 22px;box-shadow:0 18px 54px rgba(0,0,0,.55);pointer-events:auto;text-shadow:none}
+.battle-menu[hidden]{display:none}
+.battle-menu-title{text-align:center;font-size:calc(25px*var(--font-scale,1));font-weight:850;color:#5a4826}
+.battle-menu-hint{text-align:center;font-size:calc(14.5px*var(--font-scale,1));color:#8a7a5c;margin-top:-6px}
+#battle-ui .battle-menu button{width:100%;min-height:64px;padding:12px 16px;font-size:calc(20px*var(--font-scale,1));font-weight:750;color:#4a3f2a;background:#f7efdb;border:1.5px solid #b3a077;border-radius:14px}
+#battle-ui .battle-menu button:hover{background:#fff6e0}
+#battle-ui .battle-menu .battle-menu-close{background:#3d5a4a;color:#fff7e6;border-color:#6f8f7a}
+/* 主城整體同步放大 */
+#town-status{font-size:calc(15.5px*var(--font-scale,1));padding:8px 14px}
+#town .town-nav button{min-width:calc(66px*var(--font-scale,1));min-height:calc(68px*var(--font-scale,1))}
+#town .nav-btn img{width:calc(42px*var(--font-scale,1));height:calc(42px*var(--font-scale,1))}
+#town .nav-btn{font-size:calc(14.5px*var(--font-scale,1))}
+#town-toggle{min-height:54px;padding:12px 22px;font-size:calc(16.5px*var(--font-scale,1));font-weight:700}
+#town-interact button{min-height:52px;padding:12px 26px;font-size:calc(16.5px*var(--font-scale,1))}
+@media (orientation:portrait){
+ .vitals{width:min(48%,202px)}
+ .radar{width:min(41vw,164px)}
+ #battle-ui .settings{top:calc(178px*var(--font-scale,1));min-width:112px}
+ .controls{top:calc(248px*var(--font-scale,1));width:198px}
+ #town .town-nav button{min-width:calc(62px*var(--font-scale,1));min-height:calc(66px*var(--font-scale,1))}
+ #town-banner{top:112px}
+ #town-status{max-width:calc(100vw - 170px)}
+ .skill-chip{width:calc(68px*var(--font-scale,1));height:calc(76px*var(--font-scale,1))}
+ .loot-chip{width:calc(64px*var(--font-scale,1));height:calc(64px*var(--font-scale,1))}
+ #town .town-nav button{min-width:calc(64px*var(--font-scale,1));min-height:calc(66px*var(--font-scale,1))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ /* 手機橫向 844x390：左欄壓縮但觸控>=44px，選單兩欄置中不溢出 */
+ .vitals{width:min(32%,250px);padding:8px 11px}
+ .vitals [data-info]{font-size:calc(14.5px*var(--font-scale,1))}
+ #battle-ui .dps-toggle{min-height:34px}
+ #battle-ui .settings{top:158px;min-height:52px;height:52px;min-width:108px}
+ .controls{top:218px;width:224px;gap:6px}
+ #battle-ui .controls button{min-height:44px;font-size:calc(14.5px*var(--font-scale,1))}
+ .radar{width:min(24vw,176px)}
+ .radar [data-counts]{font-size:calc(12px*var(--font-scale,1))}
+ .battle-timer{font-size:calc(21px*var(--font-scale,1))}
+ .skill-chip{width:calc(62px*var(--font-scale,1));height:calc(68px*var(--font-scale,1))}
+ .loot-chip{width:calc(58px*var(--font-scale,1));height:calc(58px*var(--font-scale,1))}
+ .loadout{bottom:calc(84px*var(--font-scale,1))}
+ .battle-status{top:10px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);max-width:40vw;text-align:center}
+ #reset-view{bottom:10px!important;right:196px!important;min-height:46px!important}
+ #audio-toggle{bottom:10px!important;right:140px!important}
+ .battle-menu{width:min(94vw,660px);padding:16px 20px;gap:9px;grid-template-columns:1fr 1fr}
+ .battle-menu-title,.battle-menu-hint,#battle-ui .battle-menu .battle-menu-close{grid-column:1/-1}
+ .battle-menu-title{font-size:calc(22px*var(--font-scale,1))}
+ #battle-ui .battle-menu button{min-height:52px;font-size:calc(18px*var(--font-scale,1))}
+ #town .town-nav button{min-width:calc(62px*var(--font-scale,1));min-height:calc(64px*var(--font-scale,1))}
+ #town-banner{top:8px}
+}
+@media (min-width:900px){
+ /* 電腦版網頁 1280x800+：整體再放大，滑鼠好點、資訊清楚 */
+ .vitals{width:300px;padding:12px 14px}
+ .vitals [data-info]{font-size:calc(17px*var(--font-scale,1))}
+ .vitals progress{height:13px}
+ #battle-ui .settings{top:196px;min-width:142px;height:64px;min-height:64px;font-size:calc(21px*var(--font-scale,1))}
+ .controls{top:274px;width:248px;gap:9px}
+ #battle-ui .controls button{min-height:58px;font-size:calc(17px*var(--font-scale,1))}
+ .radar{width:224px}
+ .radar [data-counts]{font-size:calc(14.5px*var(--font-scale,1))}
+ .battle-timer{font-size:calc(28px*var(--font-scale,1))}
+ .battle-status{font-size:calc(15.5px*var(--font-scale,1))}
+ .skill-chip{width:calc(74px*var(--font-scale,1));height:calc(82px*var(--font-scale,1))}
+ .loot-chip{width:calc(70px*var(--font-scale,1));height:calc(70px*var(--font-scale,1))}
+ .loadout{bottom:calc(102px*var(--font-scale,1))}
+ .battle-menu{width:min(92vw,480px);padding:28px 26px;gap:13px}
+ .battle-menu-title{font-size:calc(28px*var(--font-scale,1))}
+ #battle-ui .battle-menu button{min-height:68px;font-size:calc(21px*var(--font-scale,1))}
+ #town-status{font-size:calc(16.5px*var(--font-scale,1))}
+ #town .town-nav button{min-width:calc(72px*var(--font-scale,1));min-height:calc(74px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(46px*var(--font-scale,1));height:calc(46px*var(--font-scale,1))}
+ #town-minimap{width:200px}
+ #town-banner{top:10px;font-size:15px}
+}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

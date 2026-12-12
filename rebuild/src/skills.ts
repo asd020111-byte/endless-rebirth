@@ -10,8 +10,8 @@ export const jobs:Record<Job,string>={novice:'初心者',sword:'劍士',mage:'�
 // 階段 B：技能池 5 → 20 個。每職業至少 1 個專屬主動技能；
 // range 為主動技能半徑（預設 100），effect 為命中附加狀態（秒），
 // chain 為額外連鎖目標數（50% 傷害）。
-export type SkillId='strike'|'cleave'|'fireball'|'frost'|'multishot'|'quake'|'spark'|'backstab'|'venom'|'power'|'haste'|'guard'|'aim'|'ward'|'regen'|'swift'|'crit'|'leech'|'vitality'|'burst';
-export interface SkillDef{id:SkillId;name:string;job:Job|'all';kind:'active'|'passive';cd:number;power:number;range?:number;effect?:Partial<Record<'burn'|'wet'|'slow'|'mark'|'poison',number>>;chain?:number}
+export type SkillId='strike'|'cleave'|'fireball'|'frost'|'multishot'|'quake'|'spark'|'backstab'|'venom'|'power'|'haste'|'guard'|'aim'|'ward'|'regen'|'swift'|'crit'|'leech'|'vitality'|'burst'|'brave'|'whirl'|'stone'|'mend'|'training'|'tough';
+export interface SkillDef{id:SkillId;name:string;job:Job|'all';kind:'active'|'passive';cd:number;power:number;range?:number;effect?:Partial<Record<'burn'|'wet'|'slow'|'mark'|'poison',number>>;chain?:number;buffCd?:number;buffDur?:number;target?:'aoe'|'single'|'ranged'|'heal'}
 export const skills:readonly SkillDef[]=[
  {id:'strike',name:'狂擊',job:'sword',kind:'active',cd:2,power:2},
  {id:'cleave',name:'橫掃',job:'sword',kind:'active',cd:4,power:1.2,range:140},
@@ -22,17 +22,26 @@ export const skills:readonly SkillDef[]=[
  {id:'spark',name:'雷電鏈',job:'summoner',kind:'active',cd:2.5,power:1.2,chain:2},
  {id:'backstab',name:'背刺',job:'shadow',kind:'active',cd:5,power:3},
  {id:'venom',name:'毒刃',job:'shadow',kind:'active',cd:3,power:1,effect:{poison:5}},
- {id:'power',name:'力量強化',job:'all',kind:'passive',cd:0,power:1},
- {id:'haste',name:'快速攻擊',job:'all',kind:'passive',cd:0,power:1},
- {id:'guard',name:'霸體',job:'all',kind:'passive',cd:0,power:1},
- {id:'aim',name:'瞄準',job:'ranger',kind:'passive',cd:0,power:1},
- {id:'ward',name:'聖盾',job:'guardian',kind:'passive',cd:0,power:1},
- {id:'regen',name:'再生',job:'summoner',kind:'passive',cd:0,power:1},
- {id:'swift',name:'疾風步',job:'all',kind:'passive',cd:0,power:1},
- {id:'crit',name:'暴擊精通',job:'all',kind:'passive',cd:0,power:1},
- {id:'leech',name:'吸血',job:'all',kind:'passive',cd:0,power:1},
- {id:'vitality',name:'生命強化',job:'all',kind:'passive',cd:0,power:1},
+ {id:'power',name:'力量強化',job:'all',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'haste',name:'快速攻擊',job:'all',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'guard',name:'霸體',job:'all',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
+ {id:'aim',name:'瞄準',job:'ranger',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'ward',name:'聖盾',job:'guardian',kind:'passive',cd:0,power:1,buffCd:18,buffDur:10},
+ {id:'regen',name:'再生',job:'summoner',kind:'passive',cd:0,power:1,buffCd:12,buffDur:7},
+ {id:'swift',name:'疾風步',job:'all',kind:'passive',cd:0,power:1,buffCd:12,buffDur:7},
+ {id:'crit',name:'暴擊精通',job:'all',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'leech',name:'吸血',job:'all',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'vitality',name:'生命強化',job:'all',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
  {id:'burst',name:'能量衝擊',job:'all',kind:'active',cd:3,power:1.5},
+ // 初心者重新設計（2026-12-12）：過渡職業，簡單好上手、為轉職鋪路。
+ // 4 主動（單體/範圍/遠程/治療）＋2 被動增益（其餘被動留給轉職職業）；轉職後保留可用但強度低於職業專屬，
+ // 鼓勵換職業技能。舊技能（能量衝擊等）保留不刪，舊存檔等級/配置不遺失。
+ {id:'brave',name:'奮力一擊',job:'novice',kind:'active',cd:3,power:1.6,range:100,target:'single'},
+ {id:'whirl',name:'旋風斬',job:'novice',kind:'active',cd:5,power:1.0,range:130,target:'aoe'},
+ {id:'stone',name:'投石',job:'novice',kind:'active',cd:2.5,power:1.3,range:240,target:'ranged'},
+ {id:'mend',name:'回復',job:'novice',kind:'active',cd:10,power:1,target:'heal'},
+ {id:'training',name:'體力訓練',job:'novice',kind:'passive',cd:0,power:1,buffCd:14,buffDur:8},
+ {id:'tough',name:'堅韌',job:'novice',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
 ];
 export const MAX_SKILL_RANK=5;
 // 轉職條件（2026-12-12）：Lv10 且至少通關第二關迷霧沼澤；舊存檔已轉職不受影響。
@@ -52,16 +61,25 @@ export function choices(p:Profile,rng:()=>number=Math.random){const pool=[...eli
 export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1&&eligibleSkills(p).length>0;}
 export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const run={...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};
  const lo=loadoutOf(p);const skillLoadout=lo.includes(id)||lo.length>=LOADOUT_MAX?lo:[...lo,id]; // 未選滿時選新技能即加入配置
- if(id==='vitality'&&skillLoadout.includes('vitality')){run.maxHp+=15;run.hp+=15;}return {...p,run,skillLoadout};}
-export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*effectiveRank(p,'power'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
+ return {...p,run,skillLoadout};} // 生命強化改觸發式增益：持續期間臨時最大 HP（combat buff tick），不再永久疊加
+export function attackPower(p:Profile,b?:BuffState){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*buffRank(p,b,'power')+2*buffRank(p,b,'training'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
 // 階段 A：AGI 接入攻速（每點 +2%，與 haste 同池折算）。
-export function attackCooldown(p:Profile){return Math.max(.2,.6/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste')+effective(p).agi*2)/100)-.05*effectiveRank(p,'haste'));}
+export function attackCooldown(p:Profile,b?:BuffState){return Math.max(.35,.95/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste')+effective(p).agi*2)/100)-.06*buffRank(p,b,'haste'))} // 普攻放慢（2026-12-12）：基礎間隔 0.6→0.95 秒，攻速屬性與快速攻擊增益仍有效；普攻傷害在 combat 補償 x1.4，DPS 不崩
+// 被動觸發式增益（2026-12-12）：冷卻 buffCd 秒觸發一次、持續 buffDur 秒，
+// 持續期間效果 x1.4 補償覆蓋率；狀態存 Battle.buffs（可選欄位，舊存檔相容）。
+export type BuffState={buffs?:Record<string,{active:number;cd:number;applied?:number}>};
+export const BUFF_MUL=1.4;
+export function buffRank(p:Profile,b:BuffState|undefined,id:SkillId):number{
+ const rank=effectiveRank(p,id);if(!rank)return 0;
+ if(!b)return rank; // 無戰鬥狀態（主城顯示）以滿效預覽
+ return (b.buffs?.[id]?.active??0)>0?rank*BUFF_MUL:0;
+}
 
 // 技能配置（2026-12-12 使用者定版）：初心者至一轉可自選 4 個技能裝備，
 // 普攻固定不佔格（總共 5 個戰鬥技能）。選滿 4 個後副本三選一只出現已選技能升級；未選滿時可出現新技能，選了即加入配置。
 export const LOADOUT_MAX=4;
 export function loadoutOf(p:Profile):SkillId[]{
- const valid=(id:SkillId)=>skills.some(s=>s.id===id&&(s.job==='all'||s.job===(p.job??'novice')));
+ const valid=(id:SkillId)=>skills.some(s=>s.id===id&&(s.job==='all'||s.job==='novice'||s.job===(p.job??'novice'))); // 初心者技能轉職後保留可用
  if(p.skillLoadout)return [...new Set(p.skillLoadout)].filter(valid).slice(0,LOADOUT_MAX);
  // 舊存檔相容：未設定時自動帶入本局已學技能前 4 個；無已學則帶職業預設前 4。
  const learned=skills.filter(s=>(p.run?.skills?.[s.id]??0)>0).map(s=>s.id);
@@ -72,7 +90,7 @@ export function toggleLoadout(p:Profile,id:SkillId):Profile{
  const cur=loadoutOf(p);
  if(cur.includes(id))return {...p,skillLoadout:cur.filter(x=>x!==id)};
  if(cur.length>=LOADOUT_MAX)throw Error('技能格已滿（4 格），請先卸下一個技能');
- if(!skills.some(s=>s.id===id&&(s.job==='all'||s.job===(p.job??'novice'))))throw Error('此技能不屬於目前職業');
+ if(!skills.some(s=>s.id===id&&(s.job==='all'||s.job==='novice'||s.job===(p.job??'novice'))))throw Error('此技能不屬於目前職業');
  return {...p,skillLoadout:[...cur,id]};
 }
 /** 戰鬥生效等級：未裝備技能回 0（三選一升級保留，回主城裝備後生效）。 */

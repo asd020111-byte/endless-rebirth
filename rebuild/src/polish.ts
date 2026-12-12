@@ -708,18 +708,44 @@ function drawFxInner(g: G, f: Fx): void {
       guard:{c:0xf0d88a,c2:0xffffff,shape:'shield'}, swift:{c:0x8affc9,c2:0xffffff,shape:'lines'},
       crit:{c:0xff4444,c2:0xffcc66,shape:'star'}, vitality:{c:0xff8ab1,c2:0x7fd08a,shape:'rise'},
       aim:{c:0xff5544,c2:0xffffff,shape:'target'}, ward:{c:0xfff2a8,c2:0xffffff,shape:'shield'},
+      brave:{c:0xff8844,c2:0xffe08a,shape:'slash'}, whirl:{c:0x9ad8e8,c2:0xffffff,shape:'arc'},
+      stone:{c:0xb8a888,c2:0xe8dcc0,shape:'arrows'}, mend:{c:0x66dd88,c2:0xccffdd,shape:'rise'},
+      training:{c:0xf0a84a,c2:0xffffff,shape:'rise'}, tough:{c:0xc8b088,c2:0xffffff,shape:'shield'},
       regen:{c:0x66cc88,c2:0xaaffcc,shape:'rise'}, leech:{c:0xcc3355,c2:0xff8ab1,shape:'bubbles'},
     };
     const cfg = P[f.skill ?? 'burst'] ?? P.burst;
-    const R = 18 + prog * 52;
-    // 通用層次：光暈核心＋地面衝擊波橢圓＋環繞粒子（不遮擋座標，半透明）
-    g.fillStyle(cfg.c, 0.16 * k); g.fillCircle(f.x, f.y - 6, 26 + prog * 30);
-    g.fillStyle(0xffffff, 0.22 * k); g.fillCircle(f.x, f.y - 6, 12 + prog * 14);
-    g.lineStyle(3, cfg.c, 0.75 * k); g.strokeEllipse(f.x, f.y + 10, R * 2.1, R * .62);
-    g.lineStyle(1.8, cfg.c2, 0.6 * k); g.strokeEllipse(f.x, f.y + 10, R * 1.55, R * .45);
-    for (let i = 0; i < 14; i++) { const a = i * 2.399 + prog * 2.2; const rr = R * (0.55 + (i % 4) * .16);
-      g.fillStyle(i % 2 ? cfg.c : cfg.c2, 0.85 * k);
-      g.fillCircle(f.x + Math.cos(a) * rr, f.y - 6 + Math.sin(a) * rr * .55 - prog * 16, 2.4 * k + .7); }
+    const R = 20 + prog * 68;
+    // 特效加強一級（2026-12-12）：多層光暈＋垂直光柱＋雙衝擊波＋螺旋粒子＋地面殘留，
+    // 20 技能形狀/顏色 distinct 不變；半透明不遮擋怪物掉落座標，物件池上限在 main 控制。
+    g.fillStyle(cfg.c, 0.13 * k); g.fillCircle(f.x, f.y - 8, 38 + prog * 44);
+    g.fillStyle(cfg.c, 0.18 * k); g.fillCircle(f.x, f.y - 8, 26 + prog * 32);
+    g.fillStyle(0xffffff, 0.26 * k); g.fillCircle(f.x, f.y - 8, 13 + prog * 16);
+    // 垂直光柱（觸發瞬間最亮，隨進度收束）
+    const pillarW = (1 - prog) * 30 + 7;
+    g.fillStyle(cfg.c2, 0.20 * k);
+    g.fillTriangle(f.x - pillarW, f.y + 10, f.x + pillarW, f.y + 10, f.x, f.y - 96 - prog * 26);
+    g.fillStyle(0xffffff, 0.16 * k);
+    g.fillTriangle(f.x - pillarW * .45, f.y + 10, f.x + pillarW * .45, f.y + 10, f.x, f.y - 110 - prog * 30);
+    // 地面殘留：技能色橢圓緩慢淡出（prog 後段仍可見）
+    g.fillStyle(cfg.c, 0.20 * k * k); g.fillEllipse(f.x, f.y + 11, R * 1.9, R * .55);
+    g.fillStyle(cfg.c2, 0.12 * k * k); g.fillEllipse(f.x, f.y + 11, R * 1.25, R * .36);
+    // 雙衝擊波橢圓（外快內慢）
+    g.lineStyle(3.6, cfg.c, 0.85 * k); g.strokeEllipse(f.x, f.y + 10, R * 2.25, R * .66);
+    g.lineStyle(2.2, cfg.c2, 0.7 * k); g.strokeEllipse(f.x, f.y + 10, R * 1.6, R * .47);
+    g.lineStyle(1.4, 0xffffff, 0.5 * k); g.strokeEllipse(f.x, f.y + 10, R * 1.05, R * .3);
+    // 螺旋上升粒子＋拖尾小點
+    for (let i = 0; i < 24; i++) { const a = i * 2.399 + prog * 3.4; const rr = R * (0.5 + (i % 5) * .15);
+      const px = f.x + Math.cos(a) * rr, py = f.y - 6 + Math.sin(a) * rr * .55 - prog * 30;
+      g.fillStyle(i % 2 ? cfg.c : cfg.c2, 0.9 * k);
+      g.fillCircle(px, py, 2.8 * k + .8);
+      g.fillStyle(0xffffff, 0.55 * k);
+      g.fillCircle(px - Math.cos(a) * 5, py + 4, 1.5 * k + .4); }
+    // 放射火花（衝擊感）
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + prog * .8;
+      const r0 = R * .72, r1 = R * (1.02 + (i % 3) * .12);
+      g.lineStyle(2.4, i % 2 ? cfg.c : cfg.c2, 0.8 * k);
+      g.lineBetween(f.x + Math.cos(a) * r0, f.y - 6 + Math.sin(a) * r0 * .6,
+        f.x + Math.cos(a) * r1, f.y - 6 + Math.sin(a) * r1 * .6); }
     if (cfg.shape === 'slash' || cfg.shape === 'arc') {
       for (let i = 0; i < 3; i++) { g.lineStyle(8 - i * 2, i ? cfg.c : cfg.c2, k * (1 - i * .25));
         g.beginPath(); g.arc(f.x, f.y, R - i * 7, -2.4 + prog * 2.2, -1.2 + prog * 2.2); g.strokePath(); }

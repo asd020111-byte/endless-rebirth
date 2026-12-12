@@ -9,19 +9,33 @@ function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s
 // 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
  root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private pauseOverlay=document.createElement('div');private pauseLoading=document.createElement('p');private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
+ private phase='';private menuPaused=false;
  private cache=new Map<string,string>();private lastRadar=0;private terrainImg:HTMLImageElement|null=null;private terrainId='';private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private choicesOverlay!:HTMLElement;private choicesTitle!:HTMLElement;private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
   this.root.id='battle-ui';this.root.hidden=true;
-  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="240" height="180" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices-overlay" hidden><div class="choices-card"><h2 class="choices-title"></h2><div class="choices"></div></div></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
+  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙ 設定</button><div class="radar"><canvas width="240" height="180" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices-overlay" hidden><div class="choices-card"><h2 class="choices-title"></h2><div class="choices"></div></div></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
   const q=<T extends HTMLElement>(s:string)=>this.root.querySelector<T>(s)!;
   this.hp=q('[data-hp]');this.xp=q('[data-xp]');this.info=q('[data-info]');this.counts=q('[data-counts]');
   this.skillBar=q('.skill-bar');this.loot=q('[data-loot]');this.map=q('.radar canvas');this.menu=q('.battle-menu');
   this.options=q('.choices');this.choicesOverlay=q('.choices-overlay');this.choicesTitle=q('.choices-title');this.controls=q('.controls');this.notices=q('.notices');this.status=q('.battle-status');
   this.timer=q('.battle-timer');this.dpsBtn=q('.dps-toggle');this.dpsDetail=q('.dps-detail');
-  q('.settings').onclick=()=>{this.menu.hidden=!this.menu.hidden;};
+  // 設定/暫停選單：置中大面板，開啟時自動暫停（大面板不影響遊戲），關閉恢復。
+  const menuTitle=document.createElement('div');menuTitle.className='battle-menu-title';menuTitle.textContent='⚙ 設定・暫停選單';
+  const menuHint=document.createElement('div');menuHint.className='battle-menu-hint';menuHint.textContent='遊戲已暫停，關閉選單繼續';
+  this.menu.append(menuTitle,menuHint);
+  const closeMenu=(resumeGame:boolean)=>{this.menu.hidden=true;if(resumeGame&&this.menuPaused&&this.phase==='paused')actions['暫停/續玩']?.();this.menuPaused=false;};
+  const openMenu=()=>{this.menu.hidden=false;if(this.phase==='active'){actions['暫停/續玩']?.();this.menuPaused=true;}};
+  q('.settings').onclick=()=>{if(this.menu.hidden)openMenu();else closeMenu(true);};
   this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
-  for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動掛機','自動選','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
+  for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;
+   const inControls=['速度','自動掛機','自動選','覺醒','生命藥水'].includes(name);
+   button.onclick=inControls?fn:()=>{
+    if(name==='暫停/續玩'){if(this.menuPaused)closeMenu(true);else{fn();this.menu.hidden=true;}}
+    else if(name==='退出'||name==='結算'){this.menuPaused=false;this.menu.hidden=true;fn();}
+    else fn();};
+   (inControls?this.controls:this.menu).append(button);}
+  const closeBtn=document.createElement('button');closeBtn.className='battle-menu-close';closeBtn.textContent='✕ 關閉選單';closeBtn.onclick=()=>closeMenu(true);this.menu.append(closeBtn);
   for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
   // 技能/道具說明面板：點技能格或道具格顯示，可關閉，不擋戰鬥（pointer-events 只在面板上）。
   this.infoPanel.className='skill-info-panel';this.infoPanel.hidden=true;
@@ -71,7 +85,19 @@ export class BattleUI{
   {const chip=this.skillChips.get('basic');if(chip){const cd=attackCooldown(p);const remain=Math.max(0,b.attack);chip.cd.style.height=(Math.min(1,remain/cd)*100).toFixed(0)+'%';const t=remain>0.05?remain.toFixed(1):'';if(chip.cdText.textContent!==t)chip.cdText.textContent=t;}}
   for(const s of owned){
    const chip=this.skillChips.get(s.id);if(!chip)continue;
-   const remain=s.kind==='active'?Math.max(0,b.cooldowns?.[s.id]??0):0;
+   if(s.kind==='passive'){
+    // 被動增益：持續中顯示剩餘秒數（綠框）、冷卻中顯示冷卻秒數與遮罩
+    const st=b.buffs?.[s.id];const active=st?.active??0,cdRemain=st?.cd??0;
+    const total=active>0?(s.buffDur??8):Math.max(1,(s.buffCd??14)-(s.buffDur??8));
+    const remain=active>0?active:cdRemain;
+    chip.cd.style.height=(Math.min(1,remain/total)*100).toFixed(0)+'%';
+    chip.cd.style.background=active>0?'rgba(70,160,90,.45)':'rgba(0,0,0,.62)';
+    chip.root.classList.toggle('buff-active',active>0);
+    const t=remain>0.05?remain.toFixed(0):'';
+    if(chip.cdText.textContent!==t)chip.cdText.textContent=t;
+    continue;
+   }
+   const remain=Math.max(0,b.cooldowns?.[s.id]??0);
    const frac=s.cd>0?Math.min(1,remain/s.cd):0;
    chip.cd.style.height=(frac*100).toFixed(0)+'%';
    const t=remain>0.05?remain.toFixed(1):'';
@@ -79,9 +105,10 @@ export class BattleUI{
   }
  }
  update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean,loadingText=''){
-  const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;return;}
+  const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;this.menuPaused=false;this.phase='';return;}
+  this.phase=r.phase;
   this.report.hidden=r.phase!=='finished';
-  this.pauseOverlay.hidden=r.phase!=='paused';
+  this.pauseOverlay.hidden=r.phase!=='paused'||!this.menu.hidden; // 選單開啟時只顯示置中大面板，不疊暫停層
   if(r.phase==='paused')this.setText('pauseLoading',this.pauseLoading,loadingText||'素材已就緒');
   if(r.phase==='finished'&&this.reported!==r.id){this.menu.hidden=true;renderSettlement(this.reportBody,b,p);this.reported=r.id;}
   if(this.runId!==r.id){this.runId=r.id;this.lastGold=r.gold;this.lastSkillSig='';}

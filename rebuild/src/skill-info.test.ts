@@ -4,8 +4,8 @@ import {skillInfoText,lootInfoText} from './skill-info';
 describe('skill info',()=>{
  it('shows current and next level real values',()=>{
   const power=skills.find(s=>s.id==='power')!;
-  expect(skillInfoText(power,2)).toContain('攻擊力 +6');
-  expect(skillInfoText(power,2)).toContain('攻擊力 +9');
+  expect(skillInfoText(power,2)).toContain('攻擊力 +8.4');expect(skillInfoText(power,2)).toContain('持續 8 秒');expect(skillInfoText(power,2)).toContain('冷卻 14 秒');
+  expect(skillInfoText(power,2)).toContain('攻擊力 +12.6');
   const strike=skills.find(s=>s.id==='strike')!;
   expect(skillInfoText(strike,1)).toContain('×2.0');
   expect(skillInfoText(strike,5)).toContain('已達最高等級');
