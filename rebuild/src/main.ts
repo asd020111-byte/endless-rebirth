@@ -46,7 +46,7 @@ import {World3D,type WorldMode} from './world3d';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
  private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:258,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:258,labelText:'鐵匠',frames:4},{id:'guild',x:150,y:432,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:650,y:432,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:186,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
- private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private prevStepPos:{x:number;y:number}|null=null;private townMoving=false;private lastShakeAt=-9;private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
+ private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private clickStuckMs=0;private prevStepPos:{x:number;y:number}|null=null;private townMoving=false;private lastShakeAt=-9;private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
  private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;private townPathPts:{x:number;y:number}[]=[];
@@ -125,7 +125,7 @@ class Arena extends Phaser.Scene {
  private installSaveControls(){const root=document.createElement('div');root.id='save-controls';root.style.cssText='position:fixed;top:54px;left:8px;z-index:9;display:flex;gap:6px;flex-wrap:wrap;max-width:46vw';const add=(name:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{try{fn();}catch(e){alert(String(e));}};root.append(b);};add('匯出存檔',()=>{const url=URL.createObjectURL(new Blob([exportSave(localStorage)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='endless-rebirth-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});add('匯入存檔',()=>{if(this.state?.profile.run)throw Error('請先結束副本');const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>5_000_000)throw Error('存檔過大');const raw=await file.text(),v=previewImport(raw);if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('匯入角色 Lv.'+v.profile.character.level+'，金幣 '+v.profile.gold+'？目前存檔將另存。')){importSave(localStorage,raw);this.blocked=true;location.reload();}}catch(e){alert(String(e));}};input.click();});add('復原匯入',()=>{if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('復原匯入前存檔？')){restoreBeforeImport(localStorage);this.blocked=true;location.reload();}});add('還原備份',()=>{if(this.state?.profile.run&&!this.blocked)throw Error('請先結束副本');if(confirm('還原上一份有效備份？目前資料會另存。')){restoreBackup(localStorage);this.blocked=true;location.reload();}});document.body.append(root);}
  private showCreation(){
  const overlay=document.createElement('div');overlay.id='creation';overlay.style.cssText='position:fixed;inset:0;z-index:20;background:#10141d;color:#fff;display:flex;overflow-y:auto';const box=document.createElement('div');box.style.cssText='background:#1a2436;padding:24px;max-width:420px;width:90%;margin:auto;box-sizing:border-box';overlay.append(box);document.body.append(overlay);
- creationForm(box,opts=>{try{const p={...createCharacter(profile(),opts),tutorial:{step:0}};persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();}catch(e){alert(String(e));}});
+ creationForm(box,opts=>{const p={...createCharacter(profile(),opts),tutorial:{step:0}};persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();});
  }
  private startSession(){
  this.characterArt=new ArtRenderer(this);let initBody:'male'|'female'='male';let initDungeon:string|null=null;try{const saved=JSON.parse(localStorage.getItem(activeSaveKey())??'null');initBody=saved?.profile?.body==='female'?'female':'male';if(saved?.profile?.run)initDungeon=saved.battle?.dungeonId??saved.profile.run.dungeon??'forest';}catch{}void this.characterArt.init(initBody,initDungeon);
@@ -188,8 +188,8 @@ class Arena extends Phaser.Scene {
  this.input.on('pointermove',(p:Phaser.Input.Pointer)=>{
   if(!this.gesture||!p.isDown)return;
   const dist=Math.hypot(p.x-this.gesture.downX,p.y-this.gesture.downY);
-  if(dist>=14&&classifyGesture(performance.now()-this.gesture.downAt,dist)==='hold'){
-   if(!this.gesture.holding){this.gesture.holding=true;this.townTarget=null;this.battleTarget=null;this.pendingTap=null;}
+  if(dist>=14&&(dist>=28||classifyGesture(performance.now()-this.gesture.downAt,dist)==='hold')){ // 快速拖曳>=28px 立即搖桿接管，不等 260ms（飄完不能控制根因）
+   if(!this.gesture.holding){this.gesture.holding=true;this.townTarget=null;this.townPathPts=[];this.battleTarget=null;this.pendingTap=null;this.pendingNpc='';this.townVel={x:0,y:0};}
    // 浮動搖桿：以按下點為中心，拖曳相對方向移動（不往按住位置走）。
    this.holdVec=floatingVector({x:this.gesture.downX,y:this.gesture.downY},{x:p.x,y:p.y});
    this.showFloatingJoystick(this.gesture.downX,this.gesture.downY,p.x,p.y);
@@ -198,7 +198,7 @@ class Arena extends Phaser.Scene {
  const release=(p?:Phaser.Input.Pointer)=>{
    // 短按放開才成立點擊移動；按住移動放開不觸發點擊，兩種輸入不衝突跳動。
    // 世界座標以放開當下相機換算，與玩家看到的點擊點一致。
-   if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<600){
+   if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<600&&Math.hypot((p?.x??this.pendingTap.x)-this.gesture.downX,(p?.y??this.pendingTap.y)-this.gesture.downY)<14){
     const r=this.state.profile.run;const sp=p?{x:p.x,y:p.y}:this.pendingTap;
     const q=this.cameras.main.getWorldPoint(sp.x,sp.y);
     if(r){this.battleTarget=clampToArena({x:q.x,y:q.y});this.fx.push({kind:'ring',x:this.battleTarget.x,y:this.battleTarget.y,t:0,ttl:.35,color:0xffffff});}
@@ -207,7 +207,7 @@ class Arena extends Phaser.Scene {
      this.townTarget=t;this.townPathPts=townPath(this.townPos,t);this.fx.push({kind:'ring',x:t.x,y:t.y,t:0,ttl:.35,color:0xffffff});}
    }
    this.pendingTap=null;this.gesture=null;this.holdVec={x:0,y:0};this.origin=null;this.joy={x:0,y:0};this.hideFloatingJoystick();};
- this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',()=>release());
+ this.input.on('pointerup',release);const cancelGesture=()=>{this.pendingTap=null;this.gesture=null;this.holdVec={x:0,y:0};this.hideFloatingJoystick();};this.input.on('pointerupoutside',cancelGesture);this.game.canvas.addEventListener('pointercancel',cancelGesture);
   // 相機：手機雙指捏合縮放＋雙指旋轉；電腦滾輪縮放＋右鍵拖曳旋轉。UI 為 DOM 不跟著轉。
   const canvas=this.game.canvas;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.userZoom=Math.max(.45,Math.min(2.6,this.userZoom*(e.deltaY<0?1.12:.89)));},{passive:false});
@@ -748,12 +748,23 @@ class Arena extends Phaser.Scene {
   if(!r){
    if(blockedAtWorld(this.townPos.x,this.townPos.y))this.townPos=nearestWalkableTown(this.townPos.x,this.townPos.y);
    const il=Math.hypot(input.x,input.y);
-   const taccel=1-Math.exp(-frameDelta/1000*16); // 速度跟隨加快，減少晃動漂移
-   this.townVel.x+=((il>0.01?input.x/il*Math.min(1,il):0)-this.townVel.x)*taccel;
-   this.townVel.y+=((il>0.01?input.y/il*Math.min(1,il):0)-this.townVel.y)*taccel;
-   const vl=Math.hypot(this.townVel.x,this.townVel.y);
-   if(il<=0.01&&vl<0.08){this.townVel.x=0;this.townVel.y=0;}else if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
-   this.townMoving=vl>0.05;
+   const clickDriving=!!this.townTarget&&!manual;
+   if(clickDriving){ // 點擊移動直驅不平滑：平滑速度會過衝目標反向繞圈亂飄（2026-12-13）
+    this.townVel={x:input.x,y:input.y};
+    const before={...this.townPos};
+    if(il>0.01)this.moveTown(input.x,input.y,frameDelta);
+    if(arrived(this.townPos,this.townTarget,7)){this.townPos={...this.townTarget!};this.townTarget=null;this.townPathPts=[];this.townVel={x:0,y:0};if(this.pendingNpc){const n=this.pendingNpc;this.pendingNpc='';this.openNpc(n);}}
+    else if(Math.hypot(this.townPos.x-before.x,this.townPos.y-before.y)<0.01){ // 碰撞卡住：釋放控制權，不鎖死
+     this.clickStuckMs+=frameDelta;if(this.clickStuckMs>700){this.townTarget=null;this.townPathPts=[];this.pendingNpc='';this.townVel={x:0,y:0};this.clickStuckMs=0;}
+    }else this.clickStuckMs=0;
+   }else{
+    const taccel=1-Math.exp(-frameDelta/1000*16);
+    this.townVel.x+=((il>0.01?input.x/il*Math.min(1,il):0)-this.townVel.x)*taccel;
+    this.townVel.y+=((il>0.01?input.y/il*Math.min(1,il):0)-this.townVel.y)*taccel;
+    const vl=Math.hypot(this.townVel.x,this.townVel.y);
+    if(il<=0.01&&vl<0.08){this.townVel.x=0;this.townVel.y=0;}else if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
+   }
+   this.townMoving=Math.hypot(this.townVel.x,this.townVel.y)>0.05;
    if(this.townMoving)this.walkPhase+=frameDelta/1000*9;
   }
   if(r&&this.prevStepPos&&Math.hypot(b.player.x-this.prevStepPos.x,b.player.y-this.prevStepPos.y)<100){
@@ -821,7 +832,7 @@ class Arena extends Phaser.Scene {
    this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible&&!this.world3d.ready)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible&&!this.world3d.ready)f.setVisible(true);
-   (window as any).__erTownPos={...this.townPos};(window as any).__erBattlePos={...this.state.battle.player};
+   (window as any).__erTownPos={...this.townPos};(window as any).__erTownTarget=this.townTarget?{...this.townTarget}:null;(window as any).__erBattlePos={...this.state.battle.player};
    const m=worldToMap(this.townPos.x,this.townPos.y);setTownMinimapPos(m.x,m.y);this.updateTownInteract(m);
    // 點擊落點標記
    if(this.townTarget){this.art.lineStyle(2,0xffffff,.7);this.art.strokeCircle(this.townTarget.x,this.townTarget.y,8);this.art.fillStyle(0xffffff,.7);this.art.fillCircle(this.townTarget.x,this.townTarget.y,2);}

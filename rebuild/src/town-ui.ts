@@ -72,28 +72,37 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
   Promise.all([loadImg('assets/characters/bald/'+body+'/s.png'),
    hairLayerAvailable(body,state.appearance.hair)?loadImg('assets/characters/hair/'+body+'-0'+(state.appearance.hair+1)+'/s.png'):Promise.resolve(null)])
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,240,300);
-    // 只顯示 GPT 光頭素體正式圖（裁切內容區放大置中）；向量髮型/臉型/眼睛疊加已移除，
-    // GPT 髮型圖層到貨前不假裝換上。素體內容 bbox 約 x61-131,y91-227（192x288）。
+    // 素體與髮型同為 192x288 同框圖層：整張同座標疊加，不裁切不偏移，
+    // 雙馬尾/長髮側邊與髮尾才不會被裁成短髮（2026-12-13 使用者回饋根治）。
     const tint=HAIR_TINT_CSS[state.appearance.hairColor]??'#ffffff';
     imgs.forEach((i,idx)=>{if(!i)return;
-     if(idx===1&&tint!=='#ffffff'){ // 髮型圖層髮色 tint（multiply 保留髮流明暗）
-      const off=document.createElement('canvas');off.width=96;off.height=156;const oc=off.getContext('2d')!;
-      oc.drawImage(i,48,78,96,156,0,0,96,156);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,96,156);
-      oc.globalCompositeOperation='destination-in';oc.drawImage(i,48,78,96,156,0,0,96,156);
-      c.drawImage(off,42,body==='male'?24:14,156,254); // 髮型下移貼合頭部（男 hair-anchor s +6、女齊肩短髮錨點 0）
-     }else c.drawImage(i,48,78,96,156,42,idx===1?(body==='male'?24:14):14,156,254);});});
+     if(idx===1&&tint!=='#ffffff'){
+      const off=document.createElement('canvas');off.width=192;off.height=288;const oc=off.getContext('2d')!;
+      oc.drawImage(i,0,0);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,192,288);
+      oc.globalCompositeOperation='destination-in';oc.drawImage(i,0,0);
+      c.drawImage(off,20,-20,200,300);
+     }else c.drawImage(i,20,-20,200,300);});
+    pv.dataset.hair=body+'-'+state.appearance.hair;pv.dataset.hairColor=String(state.appearance.hairColor);});
  };
  refresh();
- const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};
+ const mark=(b:HTMLButtonElement,on:boolean)=>{b.setAttribute('aria-pressed',String(on));b.style.cssText=on?'background:#7a4a21;color:#fff;font-weight:800;outline:3px solid #e8b64c':' ';};
+ const group=(title:string,labels:string[],pick:(i:number)=>void,current:()=>number)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);const btns:HTMLButtonElement[]=[];labels.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{pick(i);btns.forEach((x,j)=>mark(x,j===current()));refresh();};btns.push(b);g.append(b);});btns.forEach((x,j)=>mark(x,j===current()));root.append(g);};
  const prog:Profile=progress??({character:{level:1,xp:0}} as Profile);
  const hairWrap=document.createElement('div');root.append(hairWrap);
- const renderHair=()=>{hairWrap.replaceChildren();const t=document.createElement('span');t.textContent='髮型：';hairWrap.append(t);hairstylesFor(state.body).forEach((label,i)=>{const reason=hairstyleLockReason(prog,state.body,i);const ready=hairLayerAvailable(state.body,i);const b=document.createElement('button');b.textContent=label+(!ready?'（製作中）':reason?' 🔒'+reason:'');b.disabled=!ready||!!reason;if(!ready)b.title='此髮型圖層製作中，尚未開放選擇';b.onclick=()=>{state.appearance.hair=i;refresh();};hairWrap.append(b);});};
- group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();});
+ const renderHair=()=>{hairWrap.replaceChildren();const t=document.createElement('span');t.textContent='髮型：';hairWrap.append(t);hairstylesFor(state.body).forEach((label,i)=>{const reason=hairstyleLockReason(prog,state.body,i);const ready=hairLayerAvailable(state.body,i);const b=document.createElement('button');b.type='button';b.textContent=label+(!ready?'（製作中）':reason?' 🔒'+reason:'');b.disabled=!ready||!!reason;mark(b,i===state.appearance.hair);if(!ready)b.title='此髮型圖層製作中，尚未開放選擇';b.onclick=()=>{state.appearance.hair=i;renderHair();refresh();};hairWrap.append(b);});};
+ group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();},()=>state.body==='female'?1:0);
  renderHair();
- group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;});
+ group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;},()=>state.appearance.hairColor);
  const soon=(title:string,labels:string[])=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'（製作中）：';g.append(t);labels.forEach(label=>{const b=document.createElement('button');b.textContent=label;b.disabled=true;b.title=title+'圖層製作中，尚未開放選擇';g.append(b);});root.append(g);};
  soon('臉型',[...FACES]);soon('眼睛',[...EYES]);soon('膚色',[...SKINS]);
- const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');submit.disabled=true;submit.textContent='建立中…';onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null;}catch(e){submit.disabled=false;submit.textContent='建立角色';err.textContent='⚠️ '+(e instanceof Error?e.message:String(e));err.style.cssText='color:#a03a2a;font-weight:700;font-size:17px';err.scrollIntoView({block:'nearest'});}};root.append(submit);
+ const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';
+ const fail=(msg:string)=>{submit.disabled=false;submit.textContent='建立角色';err.textContent='⚠️ '+msg;err.style.cssText='color:#a03a2a;font-weight:700;font-size:17px';err.scrollIntoView({block:'nearest'});};
+ submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');err.textContent='';submit.disabled=true;submit.textContent='建立中…';
+  // 建立流程逾時/靜默失敗保險：表單還在畫面上就恢復按鈕，絕不卡「建立中…」（2026-12-13）
+  const guard=setTimeout(()=>{if(submit.isConnected&&submit.disabled)fail('建立逾時，請再按一次建立角色');},4000);
+  onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null;
+  if(submit.isConnected){clearTimeout(guard);submit.disabled=false;submit.textContent='建立角色';}
+ }catch(e){fail(e instanceof Error?e.message:'建立失敗，請重新再試');}};root.append(submit);
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void,onDeleteLast?:()=>void){
  root.replaceChildren();if(p.run)return;
