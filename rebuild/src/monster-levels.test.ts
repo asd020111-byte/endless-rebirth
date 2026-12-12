@@ -28,7 +28,7 @@ describe('monster levels per dungeon',()=>{
   expect(monsterLevelDmgMul(10,'forest')).toBeCloseTo(1.135);
   expect(monsterLevelXp(1)).toBe(BALANCE.kill.xp);
   expect(monsterLevelXp(10)).toBeGreaterThan(monsterLevelXp(1));
-  expect(monsterLevelXp(45)).toBeCloseTo(BALANCE.kill.xp*(1+0.06*44));
+  expect(monsterLevelXp(45)).toBeCloseTo(BALANCE.kill.xp*(1+0.03*44));
  });
 });
 describe('drop info matches actual tables',()=>{
@@ -36,9 +36,9 @@ describe('drop info matches actual tables',()=>{
   for(const d of dungeons){
    const lines=dungeonDropLines(d).join('\n');
    expect(lines).toContain('怪物 Lv.'+monsterLevelRanges[d.id].min+'-'+monsterLevelRanges[d.id].max);
-   expect(lines).toContain('0.4%'); // normal equip dropRate
-   expect(lines).toContain('2.5%'); // elite equip
-   expect(lines).toContain('0.8%'); // normal card
+   expect(lines).toContain('0.3%'); // normal equip dropRate v8 0.25% 四捨五入顯示
+   expect(lines).toContain('1.5%'); // elite equip
+   expect(lines).toContain('0.5%'); // normal card
    expect(lines).toContain('史詩'); // clear reward / boss floor
   }
  });

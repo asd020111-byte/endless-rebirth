@@ -10,7 +10,7 @@ test('overnight: hair, roof, vegetation, dungeon loop, panels',async({page})=>{
  await page.getByRole('button',{name:'刺蝟頭'}).click();
  await page.waitForTimeout(800);
  await page.screenshot({path:SHOTS+'qa-creation-hair2.png'});
- await page.getByPlaceholder('冒險者').fill('夜間驗收');
+ await page.getByLabel('角色名字').fill('夜間驗收');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(4000);

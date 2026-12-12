@@ -8,7 +8,7 @@ test('bottom bar, character tabs, expedition cards and difficulty slider',async(
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('選單員');
+ await page.getByLabel('角色名字').fill('選單員');
  await page.getByRole('button',{name:'建立角色'}).click();
  // 底部精簡按鍵列在畫面下方
  const nav=await page.locator('#town .town-nav').boundingBox();
@@ -60,7 +60,7 @@ test('level-up choice cards centered with kind and effect',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('升級員');
+ await page.getByLabel('角色名字').fill('升級員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.evaluate(()=>{
@@ -87,7 +87,7 @@ test('full backpack bulk sell, shop tabs, settings tabs, assist panel',async({pa
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('清理員');
+ await page.getByLabel('角色名字').fill('清理員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.evaluate(()=>{
@@ -145,7 +145,7 @@ test('GPT forest ground and props in battle',async({page})=>{
  const errors=errorsOf(page);
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
- await page.getByPlaceholder('冒險者').fill('森林員');
+ await page.getByLabel('角色名字').fill('森林員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await page.waitForTimeout(2500);
  await page.screenshot({path:SHOTS+'portrait-town-gpt-props.png'});
@@ -170,7 +170,7 @@ test('appearance layers visible in creation, wardrobe and town; monster card col
  await expect(page.locator('#creation')).toContainText('🔒角色 Lv.5');
  await page.waitForTimeout(800);
  await page.screenshot({path:SHOTS+'portrait-creation-appearance.png'});
- await page.getByPlaceholder('冒險者').fill('造型員');
+ await page.getByLabel('角色名字').fill('造型員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'角色',exact:true})).toBeVisible();
  // 種子卡片收藏＋等級（解鎖髮型驗證）

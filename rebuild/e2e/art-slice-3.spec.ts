@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 test.setTimeout(120000);
 const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/art-slice-3-2026-12-11/';
 const errorsOf=(page:Page)=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return errors;};
-async function createCharacter(page:Page,name:string,body:'男性'|'女性'='男性'){await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.getByRole('button',{name:body,exact:true}).click();await page.getByPlaceholder('冒險者').fill(name);await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
+async function createCharacter(page:Page,name:string,body:'男性'|'女性'='男性'){await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.getByRole('button',{name:body,exact:true}).click();await page.getByLabel('角色名字').fill(name);await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
 
 test('female town preview shows formal idle art and rotates through 8 directions',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'小月','女性');

@@ -10,7 +10,8 @@ import {difficulties,affixes,rollAffix,type Difficulty} from './content';
 import {freshBattle,step,collectGroundDrops,clampToArena,clampBattleDrops,type Enemy,type Drop,type Battle,type HitFx} from './combat';
 import {resolveInput,classifyGesture,floatingVector,arrived,type Vec} from './movement';
 import {DUNGEON_PROPS} from './dungeon-props';
-import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,type Snapshot} from './persistence';
+import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,activeSaveKey,setActiveSaveKey,type Snapshot} from './persistence';
+import {accountSaveKey,clearSession,hasLegacySave,listAccounts,loginAccount,registerAccount,rememberedAccount,setSession,type AccountRecord} from './account';
 import {REBUILD_KEY,previewMigration} from './save';
 import {createCharacter,HAIR_COLORS,HAIR_TINTS} from './characters';
 import {creationForm} from './town-ui';
@@ -25,6 +26,7 @@ import {rarityOf,SLOT_ICONS} from './rarity';
 import {monsterTypes} from './content';
 import {monsterTier} from './monster-art';
 import {townUI} from './town-ui';
+import {mountTutorial,autoAdvanceTutorial,advanceTutorial,skipTutorial} from './tutorial';
 import {autoSellRunItems,recordSettleStats,assistOf,withAssist} from './assist';
 import {cardName,cardTierOf,cardTierQuality} from './cards';
 import {displaySettings,applyFontSize} from './display-settings';
@@ -42,12 +44,12 @@ import {direction,type Direction,type Action} from './art';
 import {World3D,type WorldMode} from './world3d';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
- private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:246,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:246,labelText:'鐵匠',frames:4},{id:'guild',x:245,y:444,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:555,y:444,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:176,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
+ private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:258,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:258,labelText:'鐵匠',frames:4},{id:'guild',x:150,y:432,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:650,y:432,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:186,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private prevStepPos:{x:number;y:number}|null=null;private townMoving=false;private lastShakeAt=-9;private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
  private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;private townPathPts:{x:number;y:number}[]=[];
- private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
+ private tutorialUI?:ReturnType<typeof mountTutorial>;private tutorialMoved=false;private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
  private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
  // 渲染位置平滑插值（幀率獨立）：固定步模擬在 90/120Hz 螢幕上逐格跳，插值後連貫不抖。
@@ -69,28 +71,77 @@ class Arena extends Phaser.Scene {
  // 打擊音效：WebAudio 合成（無音效素材，不假造檔案），節流＋可關閉。
  private playHit(crit:boolean){audio.play(crit?'crit':'hit');}
  create(){mountAudioControls();
- this.blocked=true;this.hud=this.add.text(12,12,'正在取得存檔使用權',{color:'#fff'});if(!navigator.locks){this.hud.setText('此瀏覽器不支援安全存檔鎖');return;}void exclusiveSession(navigator.locks,owned=>{if(!owned){this.hud.setText('另一分頁正在遊玩，請關閉後重新整理');return;}this.hud.destroy();this.blocked=false;this.installSaveControls();this.startSession();},new Promise<void>(()=>{})).catch(()=>{this.blocked=true;this.hud.setText('無法取得存檔鎖');});
+ this.blocked=true;this.hud=this.add.text(12,12,'星界冒險錄',{color:'#fff'});
+ const remembered=rememberedAccount(localStorage);
+ if(remembered)this.enterAccount(remembered);
+ else this.showAccountGate();
+ }
+ private enterAccount(rec:AccountRecord){
+ setActiveSaveKey(accountSaveKey(rec.id));
+ try{sessionStorage.setItem('er-current-account',rec.name);}catch{}
+ document.body.dataset.account=rec.name;
+ if(!navigator.locks){this.hud.setText('此瀏覽器不支援安全存檔鎖');return;}
+ void exclusiveSession(navigator.locks,owned=>{if(!owned){this.hud.setText('另一分頁正在遊玩，請關閉後重新整理');return;}this.hud.destroy();this.blocked=false;this.installSaveControls();this.startSession();},new Promise<void>(()=>{})).catch(()=>{this.blocked=true;this.hud.setText('無法取得存檔鎖');});
+ }
+ // 帳號登入/註冊頁（本機帳號，密碼加鹽雜湊；舊存檔由第一個註冊帳號承接）。
+ private showAccountGate(){
+ const overlay=document.createElement('div');overlay.id='account-gate';
+ const box=document.createElement('div');box.className='account-box';overlay.append(box);document.body.append(overlay);
+ const title=document.createElement('h1');title.textContent='星界冒險錄';box.append(title);
+ const sub=document.createElement('p');sub.className='account-sub';sub.textContent='Endless Rebirth';box.append(sub);
+ const tabs=document.createElement('div');tabs.className='account-tabs';box.append(tabs);
+ const loginTab=document.createElement('button');loginTab.type='button';loginTab.textContent='登入';
+ const registerTab=document.createElement('button');registerTab.type='button';registerTab.textContent='註冊';
+ tabs.append(loginTab,registerTab);
+ const nameInput=document.createElement('input');nameInput.placeholder='帳號（2–16 字）';nameInput.autocomplete='username';nameInput.setAttribute('aria-label','帳號');
+ const passInput=document.createElement('input');passInput.type='password';passInput.placeholder='密碼（6–64 字）';passInput.autocomplete='current-password';passInput.setAttribute('aria-label','密碼');
+ const confirmInput=document.createElement('input');confirmInput.type='password';confirmInput.placeholder='確認密碼';confirmInput.autocomplete='new-password';confirmInput.setAttribute('aria-label','確認密碼');
+ const rememberRow=document.createElement('label');rememberRow.className='account-remember';
+ const remember=document.createElement('input');remember.type='checkbox';remember.checked=true;
+ rememberRow.append(remember,document.createTextNode('記住登入（下次自動進入）'));
+ const error=document.createElement('p');error.className='account-error';error.setAttribute('role','alert');
+ const submit=document.createElement('button');submit.type='button';submit.className='account-submit';
+ const note=document.createElement('p');note.className='account-note';
+ note.textContent=listAccounts(localStorage).length===0&&hasLegacySave(localStorage)
+  ?'偵測到舊存檔：註冊第一個帳號後，舊角色與進度會自動綁定到該帳號，不會遺失。'
+  :'本機帳號：每個帳號有獨立角色與存檔；密碼以加鹽雜湊儲存，不存明文。';
+ box.append(nameInput,passInput,confirmInput,rememberRow,error,submit,note);
+ let mode:'login'|'register'=listAccounts(localStorage).length?'login':'register';
+ const render=()=>{loginTab.classList.toggle('active',mode==='login');registerTab.classList.toggle('active',mode==='register');
+  confirmInput.hidden=mode==='login';submit.textContent=mode==='login'?'登入並進入星界':'註冊並開始冒險';error.textContent='';};
+ loginTab.onclick=()=>{mode='login';render();};
+ registerTab.onclick=()=>{mode='register';render();};
+ submit.onclick=async()=>{submit.disabled=true;error.textContent='';
+  try{const rec=mode==='register'
+    ?await registerAccount(localStorage,nameInput.value,passInput.value,confirmInput.value)
+    :await loginAccount(localStorage,nameInput.value,passInput.value);
+   setSession(localStorage,rec.id,remember.checked);
+   overlay.remove();this.enterAccount(rec);
+  }catch(e){error.textContent=e instanceof Error?e.message:String(e);submit.disabled=false;}};
+ for(const el of [nameInput,passInput,confirmInput])el.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click();});
+ render();
  }
  private installSaveControls(){const root=document.createElement('div');root.id='save-controls';root.style.cssText='position:fixed;top:54px;left:8px;z-index:9;display:flex;gap:6px;flex-wrap:wrap;max-width:46vw';const add=(name:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{try{fn();}catch(e){alert(String(e));}};root.append(b);};add('匯出存檔',()=>{const url=URL.createObjectURL(new Blob([exportSave(localStorage)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='endless-rebirth-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});add('匯入存檔',()=>{if(this.state?.profile.run)throw Error('請先結束副本');const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>5_000_000)throw Error('存檔過大');const raw=await file.text(),v=previewImport(raw);if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('匯入角色 Lv.'+v.profile.character.level+'，金幣 '+v.profile.gold+'？目前存檔將另存。')){importSave(localStorage,raw);this.blocked=true;location.reload();}}catch(e){alert(String(e));}};input.click();});add('復原匯入',()=>{if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('復原匯入前存檔？')){restoreBeforeImport(localStorage);this.blocked=true;location.reload();}});add('還原備份',()=>{if(this.state?.profile.run&&!this.blocked)throw Error('請先結束副本');if(confirm('還原上一份有效備份？目前資料會另存。')){restoreBackup(localStorage);this.blocked=true;location.reload();}});document.body.append(root);}
  private showCreation(){
  const overlay=document.createElement('div');overlay.id='creation';overlay.style.cssText='position:fixed;inset:0;z-index:20;background:#10141d;color:#fff;display:flex;overflow-y:auto';const box=document.createElement('div');box.style.cssText='background:#1a2436;padding:24px;max-width:420px;width:90%;margin:auto;box-sizing:border-box';overlay.append(box);document.body.append(overlay);
- creationForm(box,opts=>{try{const p=createCharacter(profile(),opts);persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();}catch(e){alert(String(e));}});
+ creationForm(box,opts=>{try{const p={...createCharacter(profile(),opts),tutorial:{step:0}};persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();}catch(e){alert(String(e));}});
  }
  private startSession(){
- this.characterArt=new ArtRenderer(this);let initBody:'male'|'female'='male';let initDungeon:string|null=null;try{const saved=JSON.parse(localStorage.getItem(REBUILD_KEY)??'null');initBody=saved?.profile?.body==='female'?'female':'male';if(saved?.profile?.run)initDungeon=saved.battle?.dungeonId??saved.profile.run.dungeon??'forest';}catch{}void this.characterArt.init(initBody,initDungeon);
+ this.characterArt=new ArtRenderer(this);let initBody:'male'|'female'='male';let initDungeon:string|null=null;try{const saved=JSON.parse(localStorage.getItem(activeSaveKey())??'null');initBody=saved?.profile?.body==='female'?'female':'male';if(saved?.profile?.run)initDungeon=saved.battle?.dungeonId??saved.profile.run.dungeon??'forest';}catch{}void this.characterArt.init(initBody,initDungeon);
  const loading=document.createElement('div');loading.id='asset-loading';loading.dataset.ready='false';loading.textContent='素材載入中… 0%';document.body.append(loading);this.loadingEl=loading;this.monsterArt=new MonsterRenderer(this,this.characterArt);this.art=this.add.graphics().setDepth(0.4);this.monsterOverlay=this.add.graphics().setDepth(6.5);this.hud=this.add.text(12,12,'',{fontSize:'15px',color:'#fff'}).setDepth(2);
  let hasLegacy=false;try{hasLegacy=previewMigration(localStorage)!==null;}catch{hasLegacy=false;}
- if(localStorage.getItem(REBUILD_KEY)===null&&!hasLegacy){this.showCreation();return;}
+ if(localStorage.getItem(activeSaveKey())===null&&!hasLegacy){this.showCreation();return;}
  this.beginSession();
  }
  private beginSession(){
  // 階段 C：載入前先記下舊成就狀態，載入後回填新解鎖的成就以彈跳提示告知玩家。
  let rawUnlocked:Record<string,number>={};let rawDailyClaimed:Record<string,boolean>={};
- try{const raw=JSON.parse(localStorage.getItem(REBUILD_KEY)??'null');rawUnlocked=raw?.profile?.achievements?.unlocked??{};rawDailyClaimed=raw?.profile?.achievements?.daily?.claimed??{};}catch{}
+ try{const raw=JSON.parse(localStorage.getItem(activeSaveKey())??'null');rawUnlocked=raw?.profile?.achievements?.unlocked??{};rawDailyClaimed=raw?.profile?.achievements?.daily?.claimed??{};}catch{}
  try{this.state=load(localStorage,true);}catch{this.blocked=true;this.hud.setText('存檔讀取失敗，原始資料保留');try{if(recoveryPreview(localStorage))this.hud.setText('存檔異常，已有有效備份，請先匯出原始資料');}catch{}return;}
  this.showUnlocks({achievements:{unlocked:rawUnlocked,daily:{date:'',progress:{},claimed:rawDailyClaimed}}} as unknown as Profile,this.state.profile);
  this.town=document.createElement('aside');this.town.id='town';document.body.append(this.town);
  this.townToggle=document.createElement('button');this.townToggle.id='town-toggle';this.townToggle.textContent='☰ 選單';this.townToggle.setAttribute('aria-label','主城選單');this.townToggle.onclick=()=>{this.townOpen=!this.townOpen;};document.body.append(this.townToggle);
+ this.tutorialUI=mountTutorial(()=>{this.state.profile=advanceTutorial(this.state.profile);this.save();},()=>{this.state.profile=skipTutorial(this.state.profile);this.save();this.showNotice('已跳過新手引導');});
  // R1 覆蓋式 HUD：左上狀態條、右上唯讀小地圖、底部中央互動鍵；相機限制在主城世界內。
  this.cameras.main.setBounds(-2300,-1725,5400,4050); // 副本面積5倍
  const banner=document.createElement('div');banner.id='town-banner';banner.textContent='✦ 星界營地 ✦';document.body.append(banner);this.townBannerEl=banner;
@@ -99,7 +150,7 @@ class Arena extends Phaser.Scene {
  const inter=document.createElement('div');inter.id='town-interact';const hint=document.createElement('p');const ibtn=document.createElement('button');ibtn.textContent='與附近NPC互動';inter.append(hint,ibtn);document.body.append(inter);this.townInteractEl=inter;this.townInteractHint=hint;this.townInteractBtn=ibtn;
  // 左下固定搖桿已移除（2026-12-12）：只用浮動搖桿＋點擊＋鍵盤。
  ibtn.onclick=()=>{const n=nearestNpcPoint(this.townPos.x,this.townPos.y);if(n)this.openNpc(n.name);};
- this.townLabels=npcs.map(n=>{const w=mapToWorld(n.x,n.y);return this.add.text(w.x,w.y-82,n.name,{fontSize:'13px',color:'#fff',backgroundColor:'#1a2436cc',padding:{x:4,y:2}}).setOrigin(0.5,1).setDepth(w.y*0.01+0.001).setVisible(false);});
+ this.townLabels=NPC_POINTS.map(n=>{const w={x:n.npcX,y:n.npcY};return this.add.text(w.x,w.y-52,n.name,{fontSize:'13px',color:'#fff',backgroundColor:'#1a2436cc',padding:{x:4,y:2}}).setOrigin(0.5,1).setDepth(w.y*0.01+0.001).setVisible(false);});
  this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<string,Phaser.Input.Keyboard.Key>;
  const actions:Record<string,()=>void>={};const button=(_x:number,label:string,fn:()=>void)=>{actions[label]=()=>{if(!this.blocked)try{fn();this.save();}catch(e){alert(String(e));}};};
 
@@ -520,7 +571,7 @@ class Arena extends Phaser.Scene {
   if(b.chests)for(const ch of b.chests)drawChest(this.groundG(ch.y),ch.x,ch.y,now,this.upright);
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now,this.upright);
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
-  const artOk=this.characterArt.draw(this.smoothRender(b.player,delta).x,this.renderPos!.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0]);
+  this.characterArt.alpha=1;const artOk=this.characterArt.draw(this.smoothRender(b.player,delta).x,this.renderPos!.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0]);
   if(!artOk)drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
   const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
   const m=matchEntities(this.prevEnemies,curTracked);
@@ -693,11 +744,11 @@ class Arena extends Phaser.Scene {
   if(!r){
    if(blockedAtWorld(this.townPos.x,this.townPos.y))this.townPos=nearestWalkableTown(this.townPos.x,this.townPos.y);
    const il=Math.hypot(input.x,input.y);
-   const taccel=1-Math.exp(-frameDelta/1000*9);
+   const taccel=1-Math.exp(-frameDelta/1000*16); // 速度跟隨加快，減少晃動漂移
    this.townVel.x+=((il>0.01?input.x/il*Math.min(1,il):0)-this.townVel.x)*taccel;
    this.townVel.y+=((il>0.01?input.y/il*Math.min(1,il):0)-this.townVel.y)*taccel;
    const vl=Math.hypot(this.townVel.x,this.townVel.y);
-   if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
+   if(il<=0.01&&vl<0.08){this.townVel.x=0;this.townVel.y=0;}else if(vl>0.02)this.moveTown(this.townVel.x,this.townVel.y,frameDelta);
    this.townMoving=vl>0.05;
    if(this.townMoving)this.walkPhase+=frameDelta/1000*9;
   }
@@ -747,6 +798,9 @@ class Arena extends Phaser.Scene {
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
   if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');
   else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,!!assistOf(p).autoIdle);
+  if(this.townMoving)this.tutorialMoved=true;
+  {const tp=autoAdvanceTutorial(this.state.profile,{moved:this.tutorialMoved,chestOpened:b.loot?.opened??0});if(tp!==this.state.profile){this.state.profile=tp;this.save();}}
+  this.tutorialUI?.update(this.state.profile);
   if(this.hud.visible)this.hud.setVisible(false);
   this.art.clear();this.monsterOverlay.clear();
   if(!r){
@@ -757,6 +811,7 @@ class Arena extends Phaser.Scene {
    if(!this.townProps.length)this.townProps=this.buildProps('town');this.setPropsVisible(this.townProps,!this.world3d.ready);this.setPropsVisible(this.dungeonProps,false);
    // 主城移動已在相機計算前完成（同幀座標），此處只繪製。
    const townMoving=this.townMoving;
+   this.characterArt.alpha=[[150,190],[650,190],[150,500],[650,500],[400,118]].some(([bx,by])=>Math.abs(this.townPos.x-bx)<95&&this.townPos.y<by+50&&this.townPos.y>by-190)?0.45:1; // 建築後方半透明遮擋，不再看似站上屋頂
    const townArtOk=this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p),undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0]);
    this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible&&!this.world3d.ready)l.setVisible(true);

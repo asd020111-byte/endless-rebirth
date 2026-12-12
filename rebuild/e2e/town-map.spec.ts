@@ -12,7 +12,7 @@ const errorsOf = (page: Page) => {
 async function createCharacter(page: Page, name: string) {
   await page.goto('http://127.0.0.1:4173');
   await expect(page.locator('#creation')).toBeVisible();
-  await page.getByPlaceholder('冒險者').fill(name);
+  await page.getByLabel('角色名字').fill(name);
   await page.getByRole('button', {name: '建立角色'}).click();
   await expect(page.locator('#creation')).toHaveCount(0);
   await expect(page.getByRole('button', {name: '副本', exact: true})).toBeVisible();

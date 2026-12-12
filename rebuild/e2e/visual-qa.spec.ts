@@ -7,7 +7,7 @@ test('visual QA: grounded character, roof, boundary at rotations/zooms',async({p
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
  await page.screenshot({path:SHOTS+'qa-creation-hair.png'});
- await page.getByPlaceholder('冒險者').fill('驗收員');
+ await page.getByLabel('角色名字').fill('驗收員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3500);

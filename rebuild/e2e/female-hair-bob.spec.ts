@@ -6,7 +6,7 @@ test('female bob hairstyle: creation preview + tint + town walk',async({page})=>
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
- const name=page.getByPlaceholder('冒險者');
+ const name=page.getByLabel('角色名字');
  await expect(name).toBeVisible();
  await page.getByRole('button',{name:'女性',exact:true}).click();
  await page.getByRole('button',{name:'短髮',exact:true}).click();

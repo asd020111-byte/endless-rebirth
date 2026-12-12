@@ -36,7 +36,7 @@ export function hairstyleLockReason(p:Profile,body:'male'|'female',index:number)
  const u=HAIRSTYLE_UNLOCKS[index];if(!u)return null;return isHairstyleUnlocked(p,body,index)?null:u.label;
 }
 export const MAX_CHARACTERS=3;
-export function validateName(name:unknown):string{if(typeof name!=='string')throw Error('Invalid name');const n=name.trim();if(!n||n.length>12)throw Error('Invalid name');return n;}
+export function validateName(name:unknown):string{if(typeof name!=='string')throw Error('請輸入角色名字');const n=name.trim();if(!n)throw Error('請輸入角色名字');if(n.length>12)throw Error('名字最多 12 個字');return n;}
 export function validateAppearance(a:unknown):Appearance{if(!a||typeof a!=='object')throw Error('Invalid appearance');const o=a as Appearance;for(const [k,max] of [['hair',6],['hairColor',4],['face',6],['skin',4],['eyes',4]] as const){if(k==='eyes'&&o[k]===undefined)continue;const v=o[k] as number;if(!Number.isInteger(v)||v<0||v>=max)throw Error('Invalid appearance');}return {hair:o.hair,hairColor:o.hairColor,face:o.face,skin:o.skin,eyes:o.eyes??0};}
 export function appearanceText(a:Appearance,body:'male'|'female'){return (body==='female'?'女性':'男性')+'｜'+hairstylesFor(body)[a.hair]+'／'+HAIR_COLOR_NAMES[a.hairColor]+'／'+FACES[a.face]+'／'+EYES[a.eyes??0]+'／'+SKINS[a.skin];}
 export function createCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance},unlockFrom?:Profile):Profile{const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(opts.body!=='male'&&opts.body!=='female')throw Error('Invalid body');const reason=hairstyleLockReason(unlockFrom??p,opts.body,appearance.hair);if(reason)throw Error('Hairstyle locked: '+reason);return {...p,id:p.id??'char-1',name,body:opts.body,appearance};}

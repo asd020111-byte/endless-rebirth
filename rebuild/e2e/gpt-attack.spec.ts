@@ -8,7 +8,7 @@ test('GPT male attack s/e/w in manifest, portrait battle stable, reset view, no 
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('攻擊員');
+ await page.getByLabel('角色名字').fill('攻擊員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  await page.screenshot({path:SHOTS+'portrait-town-clean.png'});
@@ -55,7 +55,7 @@ test('skill/item info panel, choice detail, tree occlusion front/back',async({pa
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('說明員');
+ await page.getByLabel('角色名字').fill('說明員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  await page.screenshot({path:SHOTS+'portrait-town-clean.png'});
@@ -107,7 +107,7 @@ test('town NPC blacksmith and merchant stand in world, interact opens shop',asyn
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('主城員');
+ await page.getByLabel('角色名字').fill('主城員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  await page.screenshot({path:SHOTS+'portrait-town-clean.png'});
@@ -140,7 +140,7 @@ test('audio controls panel with separate sfx/music volume and mute',async({page}
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('音效員');
+ await page.getByLabel('角色名字').fill('音效員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#audio-toggle')).toBeVisible();
  await page.locator('#audio-toggle').click();
@@ -160,7 +160,7 @@ test('ground rarity drops, backpack grid, paper doll',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('掉落員');
+ await page.getByLabel('角色名字').fill('掉落員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  // 種入背包裝備（多稀有度）＋穿戴武器，回主城看背包與紙娃娃
@@ -203,7 +203,7 @@ test('monster four tiers and skill fx and boss warning',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('階級員');
+ await page.getByLabel('角色名字').fill('階級員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  await page.evaluate(()=>{
@@ -228,7 +228,7 @@ test('eight-direction walking diagonals in town',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('八方員');
+ await page.getByLabel('角色名字').fill('八方員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.locator('#town-toggle')).toBeVisible();
  await page.waitForTimeout(2000);

@@ -1,0 +1,1 @@
+{"cookies":[],"origins":[{"origin":"http://127.0.0.1:4173","localStorage":[{"name":"er-accounts-v1","value":"{\"accounts\":[{\"id\":\"default\",\"name\":\"e2e\",\"salt\":\"00\",\"hash\":\"00\",\"createdAt\":0}]}"},{"name":"er-session-v1","value":"{\"accountId\":\"default\",\"remember\":true}"}]}]}

@@ -1,1 +1,1 @@
-import {defineConfig} from '@playwright/test';export default defineConfig({testDir:'./e2e',webServer:{command:'npm run dev -- --host 127.0.0.1 --port 4173',url:'http://127.0.0.1:4173',reuseExistingServer:false},use:{browserName:'chromium'}});
+import {defineConfig} from '@playwright/test';export default defineConfig({testDir:'./e2e',webServer:{command:'npm run dev -- --host 127.0.0.1 --port 4173',url:'http://127.0.0.1:4173',reuseExistingServer:false},use:{browserName:'chromium',storageState:'e2e/storage-state.json'}});

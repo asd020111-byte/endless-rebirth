@@ -6,7 +6,7 @@ const errorsOf=(page:Page)=>{const e:string[]=[];page.on('pageerror',x=>e.push(x
 async function seedBattle(page:Page){
  await page.goto('http://127.0.0.1:4173');
  await expect(page.locator('#creation')).toBeVisible();
- await page.getByPlaceholder('冒險者').fill('全螢幕員');
+ await page.getByLabel('角色名字').fill('全螢幕員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(1500);

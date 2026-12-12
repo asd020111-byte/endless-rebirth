@@ -6,8 +6,8 @@ test('passive buff HUD seconds and skill FX',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
- if(await page.getByPlaceholder('冒險者').isVisible().catch(()=>false)){
-  await page.getByPlaceholder('冒險者').fill('增益驗收');
+ if(await page.getByLabel('角色名字').isVisible().catch(()=>false)){
+  await page.getByLabel('角色名字').fill('增益驗收');
   await page.getByRole('button',{name:'建立角色'}).click();
  }
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();

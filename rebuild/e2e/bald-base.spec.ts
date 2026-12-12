@@ -7,7 +7,7 @@ test('bald base paper doll: creation preview, town idle/walk, dungeon',async({pa
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
  await page.screenshot({path:SHOTS+'creation-preview.png'});
- await page.getByPlaceholder('冒險者').fill('素體員');
+ await page.getByLabel('角色名字').fill('素體員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3000);

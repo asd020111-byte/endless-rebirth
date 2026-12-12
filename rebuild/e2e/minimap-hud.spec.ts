@@ -25,7 +25,7 @@ test('minimap terrain, monster tiers same frame, card art, HUD no overlap',async
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
- await page.getByPlaceholder('冒險者').fill('地圖驗收');
+ await page.getByLabel('角色名字').fill('地圖驗收');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3500);

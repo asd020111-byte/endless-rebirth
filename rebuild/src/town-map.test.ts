@@ -73,7 +73,7 @@ describe('town map art',()=>{
   expect(blockedAtWorld(400,340)).toBe(true);
   expect(blockedAtWorld(400,365)).toBe(false);
   expect(blockedAtWorld(300,250)).toBe(true); // 路燈
-  expect(blockedAtWorld(650,246)).toBe(false); // NPC 本身不擋路
+  expect(blockedAtWorld(650,258)).toBe(false); // NPC 本身不擋路
   expect(blockedAtWorld(400,448)).toBe(false); // 出生點
  });
  it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{
@@ -124,6 +124,13 @@ describe('town collision (2026-12-12 stuck fix)',()=>{
   const end=walk({x:400,y:448},0,-1,60); // 往北撞噴泉沿池緣滑行繞過，不進水不卡死
   expect(Math.hypot(end.x-400,end.y-448)).toBeGreaterThan(60);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
+ });
+ it('cannot stand on roofs or in fountain (visual footprint fully blocked)',()=>{
+  for(const [x,y] of [[150,190],[650,190],[150,500],[650,500],[400,118]])expect(blockedAtWorld(x,y)).toBe(true);
+  expect(blockedAtWorld(150,145)).toBe(true); // 旅館屋頂北緣
+  expect(blockedAtWorld(400,310)).toBe(true); // 噴泉中心
+  expect(blockedAtWorld(400,272)).toBe(true); // 噴泉北緣池內
+  for(const n of NPC_POINTS)expect(blockedAtWorld(n.npcX,n.npcY)).toBe(false); // NPC 站位在碰撞外
  });
  it('npc interaction points reachable from plaza center',()=>{
   for(const n of NPC_POINTS){

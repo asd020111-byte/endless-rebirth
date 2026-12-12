@@ -236,7 +236,7 @@ export class World3D{
    new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
   orb.position.set(0,4.5,wz(310,K));g.add(orb);
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  for(const [id,nx,ny] of [['innkeeper',150,246],['blacksmith',650,246],['guild',245,444],['gatekeeper',555,444],['merchant',400,176]] as const)
+  for(const [id,nx,ny] of [['innkeeper',150,258],['blacksmith',650,258],['guild',150,432],['gatekeeper',650,432],['merchant',400,186]] as const)
    g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),4.6,6.9,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
@@ -309,7 +309,7 @@ export class World3D{
   });
   // 相機軌道：繞角色旋轉（rot）＋縮放（zoom），平滑跟隨避免跳動。
   const KK=isTown?K:DUNGEON_K;const tx=wx(f.x,KK),tz=wz(f.y,KK);
-  if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<95&&f.y<b.y+46&&f.y>b.y-170;for(const m of b.mats)m.opacity=behind?.42:1;}
+  if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<95&&f.y<b.y+50&&f.y>b.y-190;for(const m of b.mats)m.opacity=behind?.28:1;}
   // 傳送/切場景時直接吸附，避免相機慢慢追角色造成脫節飛出感。
   this.targetPos.x=tx;this.targetPos.z=tz; // 輸入已是主相機平滑位置，不再二次平滑（雙重平滑造成2D/3D相對抖動）
   // 正交 frustum 依 Phaser zoom 校準：3D 地面每世界 px 螢幕位移 = Phaser zoom，

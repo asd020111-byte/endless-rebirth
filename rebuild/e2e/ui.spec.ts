@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/ui-optimization-2026-12-11/';
 const errorsOf=(page:Page)=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return errors;};
-async function boot(page:Page){await page.goto('http://127.0.0.1:4173');if(await page.locator('#creation').waitFor({state:'visible',timeout:5000}).then(()=>true).catch(()=>false)){await page.getByPlaceholder('冒險者').fill('測試者');await page.getByRole('button',{name:'建立角色'}).click();}await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
+async function boot(page:Page){await page.goto('http://127.0.0.1:4173');if(await page.locator('#creation').waitFor({state:'visible',timeout:5000}).then(()=>true).catch(()=>false)){await page.getByLabel('角色名字').fill('測試者');await page.getByRole('button',{name:'建立角色'}).click();}await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
 test('desktop drawer, collapse and compact battle HUD',async({page})=>{
  const errors=errorsOf(page);await page.setViewportSize({width:1280,height:800});await boot(page);
  // R1：主城不再是右側抽屜。左側直排功能鍵在左緣，點功能鍵才在鍵旁展開彈出卡片。

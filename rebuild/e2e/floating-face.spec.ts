@@ -10,7 +10,7 @@ test('no floating face: creation, town idle/walk/back, dungeon',async({page})=>{
  await expect(page.locator('#creation')).toBeVisible();
  await page.waitForTimeout(2500);
  await page.screenshot({path:SHOTS+'creation-preview.png'});
- await page.getByPlaceholder('冒險者').fill('對位員');
+ await page.getByLabel('角色名字').fill('對位員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3000);

@@ -15,15 +15,15 @@ import {enter} from './domain';
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(7);
-  expect(BALANCE.version).toBe(7);
+  expect(BALANCE_VERSION).toBe(8);
+  expect(BALANCE.version).toBe(8);
   expect(BALANCE.kill).toEqual({xp:2,gold:2,skillXp:2,skillRate:0.01});
   // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
   // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。
   expect(BALANCE.chest).toEqual({dropChance:0.2,baseCost:5,costStep:5,maxOnGround:5});
   expect(BALANCE.clear).toEqual({gold:60,guildXp:5});
-  expect(BALANCE.boss.dropRate).toBe(0.004);
-  expect(BALANCE.boss.eliteDropRate).toBe(0.025);
+  expect(BALANCE.boss.dropRate).toBe(0.0025); // v8 平衡驗收下修
+  expect(BALANCE.boss.eliteDropRate).toBe(0.015);
   expect(BALANCE.boss.baseHp).toBe(450);
   expect(BALANCE.boss.miniBossHpMul).toBe(0.6);
   expect(BALANCE.boss.bigBossHpMul).toBe(1.6);

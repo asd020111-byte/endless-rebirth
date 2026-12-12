@@ -15,7 +15,7 @@ test('no vector overlay: creation male/female bald base enlarged, town, dungeon'
  await page.screenshot({path:SHOTS+'creation-female.png'});
  await page.getByRole('button',{name:'男性',exact:true}).click();
  await page.waitForTimeout(500);
- await page.getByPlaceholder('冒險者').fill('素體員');
+ await page.getByLabel('角色名字').fill('素體員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3000);

@@ -5,7 +5,7 @@ test('npc grounded, town texture, wide world, orbit zoom rotate',async({page})=>
  const errors:string[]=[];page.on('pageerror',x=>errors.push(x.message));
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/?crowd=12');
- await page.getByPlaceholder('冒險者').fill('驗收員');
+ await page.getByLabel('角色名字').fill('驗收員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await page.waitForTimeout(3500);
  await page.screenshot({path:SHOTS+'town-plaza-npc.png'});

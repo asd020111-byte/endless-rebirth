@@ -10,7 +10,7 @@ const quietAch=()=>({kills:1,eliteKills:0,bossKills:0,chests:0,maxRunLevel:1,bes
 async function createCharacter(page:Page){
   await page.goto('http://127.0.0.1:4173');
   await expect(page.locator('#creation')).toBeVisible();
-  await page.getByPlaceholder('冒險者').fill('結算員');
+  await page.getByLabel('角色名字').fill('結算員');
   await page.getByRole('button',{name:'建立角色'}).click();
   await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
 }

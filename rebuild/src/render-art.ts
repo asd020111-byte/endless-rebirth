@@ -5,7 +5,7 @@ import {validate,ordered,frameAt,direction,selectClip,type Manifest,type Directi
 import hairAnchor from './hair-anchor.json';
 export class ArtRenderer{
  private manifest:Manifest|null=null;private sprites:Phaser.GameObjects.Image[]=[];private facing:Direction='s';private last={x:400,y:300};private animation=new AnimationState();
- private shadow?:Phaser.GameObjects.Ellipse;private upright=0;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};private pendDir:Direction|null=null;private pendN=0;private baked=new Map<string,string>();
+ private shadow?:Phaser.GameObjects.Ellipse;private upright=0;alpha=1;setUpright(a:number){this.upright=a;}private walkDist=0;private faceVec={x:0,y:1};private pendDir:Direction|null=null;private pendN=0;private baked=new Map<string,string>();
  constructor(private scene:Phaser.Scene){}
  private loadedBodies=new Set<string>();private loadingBodies=new Set<string>();
  private queued=new Set<string>();private essentialTotal=0;private essentialDone=0;private manifestReady=false;private essentialPending=new Set<string>();
@@ -146,7 +146,7 @@ export class ArtRenderer{
  const s=this.sprites[0]??(this.sprites[0]=this.scene.add.image(0,0,texKey));
  // 腳底錨點 origin 對齊校正基線 y=227，位置即世界腳底、與影子同點。
  s.setTexture(texKey).setOrigin(.5,227/288).setScale(.264,.264).setFlipX(false)
-  .setPosition(x+atkX,y+atkY).setRotation(this.upright+lean).setDepth(y*0.01).setAlpha(1).clearTint().setVisible(true);
+  .setPosition(x+atkX,y+atkY).setRotation(this.upright+lean).setDepth(y*0.01).setAlpha(this.alpha).clearTint().setVisible(true);
  for(let i=1;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
  return true;}
 

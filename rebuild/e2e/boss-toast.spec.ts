@@ -15,7 +15,7 @@ test('mini/big boss toast shows 5s then disappears, no persistent boss status',a
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
- await page.getByPlaceholder('冒險者').fill('提醒驗收');
+ await page.getByLabel('角色名字').fill('提醒驗收');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await seed(page,179.85,0);
@@ -41,7 +41,7 @@ test('walk sequence and attack lunge screenshots',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForTimeout(2500);
- const name=page.getByPlaceholder('冒險者');
+ const name=page.getByLabel('角色名字');
  if(await name.isVisible().catch(()=>false)){await name.fill('抖動驗收');await page.getByRole('button',{name:'建立角色'}).click();}
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.evaluate(()=>{

@@ -482,6 +482,126 @@ body.show-save #save-controls{display:flex!important}
 }
 
 #battle-ui .choices button.choice-card.q-fine{border:3px solid #7fd08a}#battle-ui .choices button.choice-card.q-rare{border:3px solid #5aa9e6;box-shadow:0 0 14px #5aa9e688}#battle-ui .choices button.choice-card.q-epic{border:3px solid #b07fe8;box-shadow:0 0 18px #b07fe8aa}#battle-ui .choices button.choice-card.q-legendary{border:3px solid #f0b84a;box-shadow:0 0 24px #f0b84acc}
+
+/* 帳號登入/註冊頁 + 主城UI修正（2026-12-12）：羊皮紙風格、三版面不溢出 */
+#account-gate{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 35%,#3d5a4a 0%,#232b28 55%,#141a17 100%);overflow-y:auto}
+.account-box{width:min(94vw,420px);background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:18px;box-shadow:0 18px 54px rgba(0,0,0,.55);padding:26px 24px;box-sizing:border-box;color:#4a3f2a;display:grid;gap:12px}
+.account-box h1{margin:0;text-align:center;font-size:34px;letter-spacing:.12em;color:#5a4826}
+.account-sub{margin:-8px 0 4px;text-align:center;color:#8a7a5c;letter-spacing:.3em;font-size:13px}
+.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.account-tabs button{min-height:48px;font-size:17px;font-weight:700;border-radius:12px;background:#dcc99e;border:1.5px solid #b3a077;color:#6b5636}
+.account-tabs button.active{background:#3d5a4a;color:#fff7e6;border-color:#6f8f7a}
+.account-box input[type=text],.account-box input:not([type=checkbox]){min-height:52px;padding:10px 14px;font-size:17px;border-radius:12px;border:1.5px solid #b3a077;background:#f7efdb;color:#4a3f2a;box-sizing:border-box;width:100%}
+.account-remember{display:flex;align-items:center;gap:9px;font-size:15px;cursor:pointer}
+.account-remember input{width:22px;height:22px;accent-color:#4a7a5c}
+.account-error{margin:0;min-height:22px;color:#a03a2a;font-weight:700;text-align:center}
+.account-submit{min-height:58px;font-size:20px;font-weight:800;border-radius:14px;background:#3d5a4a;color:#fff7e6;border:1.5px solid #6f8f7a}
+.account-submit:disabled{opacity:.55}
+.account-note{margin:0;font-size:13.5px;line-height:1.6;color:#8a7a5c;text-align:center}
+/* 主城底部列：任何字體大小都不溢出，設定鍵永遠可見可點 */
+#town{left:50%;right:auto;transform:translateX(-50%);max-width:100vw}
+#town .town-nav{max-width:98vw;box-sizing:border-box}
+#town .town-nav button{flex:1 1 0;min-width:0}
+#town .town-panel{transform:translate(-50%,-50%);max-height:min(88dvh,900px);z-index:14}
+.roster-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:14px}
+#town .roster-row button{min-height:42px;padding:6px 12px;margin:0}
+#town .roster-add{background:#3d5a4a;color:#fff7e6;border-color:#6f8f7a;font-weight:700}
+.doll-slot .cell-icon{font-size:34px;line-height:1.15}
+.doll-slot{min-width:82px;min-height:66px}
+.doll-worn{font-size:26px}
+.backpack-cell .cell-icon{font-size:32px}
+#tutorial{top:118px!important}
+@media (orientation:landscape) and (max-height:500px){
+ .account-box{padding:16px 22px;gap:8px}
+ .account-box h1{font-size:26px}
+ .account-box input:not([type=checkbox]){min-height:44px}
+ .account-submit{min-height:48px}
+ #tutorial{top:70px!important}
+}
+@media (min-width:900px){.account-box{width:460px}.account-box h1{font-size:40px}}
+#town .town-head{background:transparent;color:#5a4826}#town .town-head p{color:#5a4826;font-weight:700}
+
+/* UI 至少三倍觸控區（2026-12-12 使用者定版）：底部列全寬大按鈕、圖示/字體同步放大，
+   字體大中小在此基礎上乘 --font-scale；三版面不重疊不溢出。 */
+#town{left:0;right:0;transform:none;bottom:0}
+#town .town-nav{width:100%;max-width:100vw;gap:6px;padding:8px;box-sizing:border-box;background:#232b28cc;border-top:1px solid var(--line)}
+#town .town-nav button{min-height:calc(104px*var(--font-scale,1));border-radius:16px}
+#town .nav-btn img{width:calc(58px*var(--font-scale,1));height:calc(58px*var(--font-scale,1))}
+#town .nav-btn{font-size:calc(19px*var(--font-scale,1));font-weight:700;gap:4px}
+#town-status{font-size:calc(19px*var(--font-scale,1));padding:12px 18px;border-radius:14px}
+#town-minimap{width:196px}
+#town-banner{font-size:calc(18px*var(--font-scale,1));padding:8px 22px}
+#town-interact{bottom:calc(150px*var(--font-scale,1))}
+#town-interact button{min-height:calc(68px*var(--font-scale,1));padding:14px 36px;font-size:calc(21px*var(--font-scale,1));font-weight:800;border-radius:999px}
+#town-interact p{font-size:calc(16px*var(--font-scale,1));padding:6px 16px}
+#reset-view{min-height:60px!important;padding:14px 24px!important;font-size:calc(18px*var(--font-scale,1))!important;bottom:calc(250px*var(--font-scale,1))!important}
+#town button{min-height:calc(56px*var(--font-scale,1));font-size:calc(17px*var(--font-scale,1))}
+#town .char-tab{min-height:calc(60px*var(--font-scale,1));font-size:calc(18px*var(--font-scale,1))}
+.equip-job{font-size:calc(19px*var(--font-scale,1));font-weight:750;color:#5a4826}
+.doll-slot{min-width:calc(104px*var(--font-scale,1));min-height:calc(92px*var(--font-scale,1));cursor:pointer}
+.doll-slot .cell-icon{font-size:calc(42px*var(--font-scale,1))}
+.doll-slot .cell-name{font-size:calc(16px*var(--font-scale,1));font-weight:700}
+.doll-slot .cell-sub{font-size:calc(13.5px*var(--font-scale,1));color:#8a7a5c}
+.doll-slot.empty{opacity:.75}
+.doll-center img{width:150px;height:225px}
+.doll-gear{width:150px;height:225px}
+.equip-detail{background:#f7efdb;border:1.5px solid #b3a077;border-radius:14px;padding:14px 16px;margin:10px 0;font-size:calc(16.5px*var(--font-scale,1));line-height:1.65}
+.equip-detail-head{font-size:calc(19px*var(--font-scale,1));font-weight:800;margin-bottom:6px}
+/* 副本 UI 同步放大 */
+.vitals [data-info]{font-size:calc(19px*var(--font-scale,1))}
+.battle-timer{font-size:calc(30px*var(--font-scale,1))}
+#battle-ui .settings{min-width:calc(150px*var(--font-scale,1));height:calc(72px*var(--font-scale,1));min-height:calc(72px*var(--font-scale,1));font-size:calc(24px*var(--font-scale,1))}
+.controls{top:calc(278px*var(--font-scale,1));width:calc(240px*var(--font-scale,1))}
+#battle-ui .controls button{min-height:calc(64px*var(--font-scale,1));font-size:calc(18px*var(--font-scale,1))}
+.skill-chip{width:calc(88px*var(--font-scale,1));height:calc(98px*var(--font-scale,1))}
+.skill-icon img{width:52px;height:52px}
+.skill-name{font-size:calc(14px*var(--font-scale,1))}.skill-lv{font-size:calc(14px*var(--font-scale,1))}
+.loot-chip{width:calc(84px*var(--font-scale,1));height:calc(84px*var(--font-scale,1))}
+.loot-icon img{width:58px;height:58px}
+.loadout{bottom:calc(118px*var(--font-scale,1))}
+@media (orientation:portrait){
+ #town .town-nav button{min-height:calc(98px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(52px*var(--font-scale,1));height:calc(52px*var(--font-scale,1))}
+ #town .nav-btn{font-size:calc(18px*var(--font-scale,1))}
+ #town-status{font-size:calc(17px*var(--font-scale,1));max-width:calc(100vw - 176px)}
+ #town-minimap{width:160px}
+ .skill-chip{width:calc(80px*var(--font-scale,1));height:calc(90px*var(--font-scale,1))}
+ .loot-chip{width:calc(76px*var(--font-scale,1));height:calc(76px*var(--font-scale,1))}
+ .doll-center img{width:118px;height:177px}.doll-gear{width:118px;height:177px}
+ .doll-slot{min-width:calc(92px*var(--font-scale,1))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #town .town-nav button{min-height:calc(78px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(42px*var(--font-scale,1));height:calc(42px*var(--font-scale,1))}
+ #town .nav-btn{font-size:calc(16px*var(--font-scale,1))}
+ #town-interact{bottom:calc(112px*var(--font-scale,1))}
+ .skill-chip{width:calc(72px*var(--font-scale,1));height:calc(80px*var(--font-scale,1))}
+ .loot-chip{width:calc(68px*var(--font-scale,1));height:calc(68px*var(--font-scale,1))}
+ #battle-ui .settings{height:60px;min-height:60px}
+ .controls{top:236px}
+}
+@media (min-width:900px){
+ #town .town-nav{max-width:860px;margin:0 auto;border-radius:18px 18px 0 0}
+ #town .town-nav button{min-height:calc(112px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(64px*var(--font-scale,1));height:calc(64px*var(--font-scale,1))}
+ #town .nav-btn{font-size:calc(21px*var(--font-scale,1))}
+}
+
+.paper-doll{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start}
+.doll-col{display:grid;gap:8px}
+.doll-slot{width:100%;box-sizing:border-box}
+.doll-center{text-align:center}
+.char-tabs{flex-wrap:nowrap}
+#town .char-tab{flex:1 1 0;min-width:0;padding:6px 2px;white-space:nowrap}
+#tutorial{z-index:12!important}
+@media (orientation:portrait){.doll-center img{width:104px;height:156px}.doll-gear{width:104px;height:156px}}
+
+#town .town-nav button{background:#e9dcbcf2}
+#town .nav-btn{color:#4a3f2a}
+.doll-center img{transform:scale(1.55);transform-origin:center 30%}
+.doll-gear{transform:translateX(-50%) scale(1.55);transform-origin:center 30%}
+#account-gate{align-items:flex-start}
+.account-box{margin:auto}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

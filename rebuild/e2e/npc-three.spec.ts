@@ -5,7 +5,7 @@ test('town five npcs grounded',async({page})=>{
  const errors:string[]=[];page.on('pageerror',x=>errors.push(x.message));
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/');
- await page.getByPlaceholder('冒險者').fill('驗收員');
+ await page.getByLabel('角色名字').fill('驗收員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await page.waitForTimeout(4000);
  await page.screenshot({path:SHOTS+'qa-town-spawn.png'});

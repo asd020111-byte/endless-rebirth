@@ -11,7 +11,7 @@ test('full acceptance: creation/town/camera/panels/dungeon/reload',async({page})
  await page.getByRole('button',{name:'女性',exact:true}).click();await page.waitForTimeout(600);
  await page.screenshot({path:SHOTS+'acc-creation-female.png'});
  await page.getByRole('button',{name:'男性',exact:true}).click();await page.waitForTimeout(400);
- await page.getByPlaceholder('冒險者').fill('驗收員');
+ await page.getByLabel('角色名字').fill('驗收員');
  await page.getByRole('button',{name:'建立角色'}).click();
  await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();
  await page.waitForTimeout(3500);

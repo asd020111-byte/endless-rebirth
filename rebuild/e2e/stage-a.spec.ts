@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/stageA-2026-12-11/';
 const errorsOf=(page:Page)=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return errors;};
-async function createCharacter(page:Page,name:string){await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.getByPlaceholder('冒險者').fill(name);await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
+async function createCharacter(page:Page,name:string){await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.getByLabel('角色名字').fill(name);await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
 async function seed(page:Page,items:unknown[],gold=500,level=10){await page.evaluate(({items,gold,level})=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);v.profile.gold=gold;v.profile.character={level,xp:0};v.profile.inventory={...(v.profile.inventory??{items:[],equipped:{},materials:0}),items};v.profile.lastSeen=Date.now();localStorage.setItem('endless-rebirth-v1',JSON.stringify(v));location.reload();},{items,gold,level});await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();}
 const row=(page:Page,text:string)=>page.locator('#town section div',{hasText:text});
 const ITEMS=[
@@ -10,9 +10,9 @@ const ITEMS=[
  {id:'r1',slot:'ring',quality:'fine',affixes:{luk:2},upgrade:0,refine:0,enchant:{},asset:'equipment/ring/fine'},
  {id:'r2',slot:'ring',quality:'fine',affixes:{luk:2},upgrade:0,refine:0,enchant:{},asset:'equipment/ring/fine'},
 ];
-test('creation flow and multi-character',async({page})=>{const errors=errorsOf(page);await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.screenshot({path:SHOTS+'creation-form.png'});await page.getByPlaceholder('冒險者').fill('小星');await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.name)).toBe('小星');
+test('creation flow and multi-character',async({page})=>{const errors=errorsOf(page);await page.goto('http://127.0.0.1:4173');await expect(page.locator('#creation')).toBeVisible();await page.screenshot({path:SHOTS+'creation-form.png'});await page.getByLabel('角色名字').fill('小星');await page.getByRole('button',{name:'建立角色'}).click();await expect(page.locator('#creation')).toHaveCount(0);await expect(page.getByRole('button',{name:'副本',exact:true})).toBeVisible();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.name)).toBe('小星');
  await page.getByRole('button',{name:'角色',exact:true}).click();await expect(page.getByText('小星 Lv.1（1/3）')).toBeVisible();
- await page.getByRole('button',{name:'新增角色'}).click();await page.getByPlaceholder('冒險者').fill('阿光');await page.getByRole('button',{name:'建立角色'}).click();
+ await page.getByRole('button',{name:'新增角色'}).click();await page.getByLabel('角色名字').fill('阿光');await page.getByRole('button',{name:'建立角色'}).click();
  await page.getByRole('button',{name:'角色',exact:true}).click();await expect(page.getByRole('heading',{name:'角色｜阿光 Lv.1'})).toBeVisible();await expect(page.getByText('（2/3）')).toBeVisible();
  await page.screenshot({path:SHOTS+'creation.png'});expect(errors).toEqual([]);});
 test('backpack: 11 slots, compare, lock, two-step confirm',async({page})=>{const errors=errorsOf(page);await createCharacter(page,'阿光');await seed(page,ITEMS);
