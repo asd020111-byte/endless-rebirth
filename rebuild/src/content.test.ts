@@ -20,7 +20,7 @@ describe('stage B content tables',()=>{
   expect(()=>dungeon(profile(),'mist')).toThrow();
   expect(()=>dungeon(profile(),'ember')).toThrow();
   expect(dungeon({...profile(),character:{level:15,xp:0}},'ember').monsters).toEqual([1,3,4,5,6]);
-  expect(difficulties.abyss.hpMul).toBe(2.5);
+  expect(difficulties.abyss.hpMul).toBe(2.4);
  });
  it('gives every dungeon five different monster types',()=>{
   const pools=Object.values(dungeonMonsterPools);
@@ -45,7 +45,7 @@ describe('stage B content tables',()=>{
   expect(monsterTypes[6].behavior).toBe('splitter');
   expect(spawnType(()=>0.99,0)).toBe(3);
   expect(spawnType(()=>0.99,2)).toBe(6);
-  expect(ELITE_CHANCE).toBe(0.05);
+  expect(ELITE_CHANCE).toBe(0.07);
  });
  it('records clears and scales clear gold by difficulty',()=>{
   const base={...profile(),records:{clears:{'forest:normal':1}}};

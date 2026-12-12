@@ -15,8 +15,8 @@ import {enter} from './domain';
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(3);
-  expect(BALANCE.version).toBe(3);
+  expect(BALANCE_VERSION).toBe(4);
+  expect(BALANCE.version).toBe(4);
   expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
   // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
   // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。
@@ -24,10 +24,10 @@ describe('balance table',()=>{
   expect(BALANCE.clear).toEqual({gold:60,guildXp:5});
   expect(BALANCE.boss.dropRate).toBe(0.008);
   expect(BALANCE.boss.eliteDropRate).toBe(0.05);
-  expect(BALANCE.boss.baseHp).toBe(350);
+  expect(BALANCE.boss.baseHp).toBe(450);
   expect(BALANCE.boss.miniBossHpMul).toBe(0.6);
-  expect(BALANCE.boss.bigBossHpMul).toBe(1.5);
-  expect(BALANCE.boss.regionHpMul).toEqual([1,1.5,2]);
+  expect(BALANCE.boss.bigBossHpMul).toBe(1.6);
+  expect(BALANCE.boss.regionHpMul).toEqual([1,1.6,2.2]);
   expect(BALANCE.timed).toEqual({runDurationSec:900,miniBossAtSec:[180,360,540,720],bigBossAtSec:900,settleDelaySec:5});
   expect(BALANCE.elf).toEqual({chance:0.05,earliestSpawnSec:300,latestSpawnSec:600,countdownSec:30,hitsToKill:15,speed:60,fleeBoostMul:2,fleeBoostSec:0.6,kingdomMinis:10,kingdomMiniHpMul:0.6,kingdomBossHpMul:1.5,goldBonus:50,powder:3});
   expect(BALANCE.supplies).toEqual({potionPrice:5,rationPrice:10,enchantBasePrice:30});
@@ -39,11 +39,11 @@ describe('balance table',()=>{
   expect(BALANCE.quest).toEqual({oneTimeReward:10});
   expect(BALANCE.offline).toEqual({capMinutes:480,baseRate:1,perEquipped:1});
   expect(BALANCE.monthlyCard).toEqual({offlineMultiplier:1});
-  expect(BALANCE.difficulties.normal).toEqual({name:'普通',hpMul:1,dropMul:1,xpMul:1,goldMul:1});
-  expect(BALANCE.difficulties.hard).toEqual({name:'困難',hpMul:1.6,dropMul:1.5,xpMul:1.2,goldMul:1.5});
-  expect(BALANCE.difficulties.abyss).toEqual({name:'深淵',hpMul:2.5,dropMul:2,xpMul:1.5,goldMul:2});
+  expect(BALANCE.difficulties.normal).toEqual({name:'普通',hpMul:1,dmgMul:1,dropMul:1,xpMul:1,goldMul:1});
+  expect(BALANCE.difficulties.hard).toEqual({name:'困難',hpMul:1.6,dmgMul:1.25,dropMul:1.5,xpMul:1.2,goldMul:1.5});
+  expect(BALANCE.difficulties.abyss).toEqual({name:'深淵',hpMul:2.4,dmgMul:1.6,dropMul:2,xpMul:1.5,goldMul:2});
   expect(BALANCE.affix).toEqual({swiftSpeedMul:1.5,richGoldMul:2,timedGoldMul:2,timedBigBossSec:720,timedMiniAtSec:[150,300,450,600],normalNoAffixChance:0.5});
-  expect(BALANCE.elite).toEqual({chance:0.05,hpMul:3,goldMul:2});
+  expect(BALANCE.elite).toEqual({chance:0.07,hpMul:4,goldMul:2});
  });
 
  it('drives behaviour from the table: changing the table changes the game',()=>{
@@ -107,7 +107,9 @@ describe('economy curve',()=>{
    let jobChanged=false;
    for(let run=1;run<=10;run++){
     p=enterRun(p,`sim-${run}`,'forest','normal',null);
-    let b:Battle={...freshBattle(),region:0,difficulty:'normal' as const,affix:null,time:840,miniBosses:4,elf:{planned:false,spawnAt:9999,state:'waiting',countdown:30}};
+    // 難度 v4：14 分鐘怪物已隨時間成長，快轉角色同步帶入農怪後的局內等級/技能（真實遊玩狀態）。
+    p={...p,run:{...p.run!,progress:{level:25,xp:0},skills:{burst:5,power:5,haste:3,crit:3,guard:3,regen:3},hp:145,maxHp:145}};
+    let b:Battle={...freshBattle(),region:0,difficulty:'normal' as const,affix:null,time:840,miniBosses:4,elf:{planned:false,spawnAt:9999,state:'waiting',countdown:30},loot:{opened:6,offers:[],banished:[],rerolls:2,owned:{damage:3,haste:2,guard:2,vitality:2}}};
     let steps=0;
     while(p.run?.phase==='active'&&steps<20000){const n=step(p,b,0.05,{x:0,y:0},true);p=n.profile;b=n.battle;steps++;}
     expect(p.run?.phase).toBe('finished');

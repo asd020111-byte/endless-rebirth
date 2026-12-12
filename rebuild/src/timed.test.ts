@@ -26,12 +26,12 @@ describe('timed dungeon table', () => {
     expect(bigBossTime('timed')).toBe(720);
   });
   it('scales boss HP by region and difficulty', () => {
-    expect(miniBossHp(0, 'normal')).toBe(210);
-    expect(bigBossHp(0, 'normal')).toBe(525);
-    expect(bigBossHp(0, 'hard')).toBe(840);
-    expect(bigBossHp(2, 'abyss')).toBe(2625);
-    expect(kingdomMiniHp(0, 'normal')).toBe(210);
-    expect(kingdomBossHp(0, 'normal')).toBe(525);
+    expect(miniBossHp(0, 'normal')).toBe(270);
+    expect(bigBossHp(0, 'normal')).toBe(720);
+    expect(bigBossHp(0, 'hard')).toBe(1152);
+    expect(bigBossHp(2, 'abyss')).toBe(3802);
+    expect(kingdomMiniHp(0, 'normal')).toBe(270);
+    expect(kingdomBossHp(0, 'normal')).toBe(675);
   });
   it('rolls the elf at 5% and spawns it between 5 and 10 minutes', () => {
     expect(rollElf(() => 0.04)).toBe(true);
@@ -55,7 +55,7 @@ describe('timed boss spawns', () => {
     expect(n.battle.miniBosses).toBe(1);
     const boss = n.battle.enemies.find(e => e.boss)!;
     expect(boss.bigBoss).toBeUndefined();
-    expect(boss.hp).toBe(210);
+    expect(boss.hp).toBe(270);
   });
   it('spawns the big boss at 15 minutes', () => {
     const p = runProfile();
@@ -63,7 +63,7 @@ describe('timed boss spawns', () => {
     expect(n.events).toContain('bigBoss');
     expect(n.battle.bigBossSpawned).toBe(true);
     const boss = n.battle.enemies.find(e => e.bigBoss)!;
-    expect(boss.hp).toBe(525);
+    expect(boss.hp).toBe(720);
   });
   it('killing the big boss settles the run clear within 5 seconds', () => {
     let p = runProfile();

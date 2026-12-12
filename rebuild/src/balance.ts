@@ -1,4 +1,4 @@
-// 限時副本＋小精靈彩蛋：經濟與平衡設定表（版本 3）。
+// 限時副本＋小精靈彩蛋：經濟與平衡設定表（版本 4）。
 // 計畫 §1.3 的寫死數值全部收在這裡，程式只讀表、不寫死數字。
 // 版本 3 為使用者 2026-12-11 新設計的有意變更，取代舊制：
 // - 副本改為 15 分鐘計時制：3／6／9／12 分鐘小 BOSS、15 分鐘大 BOSS，
@@ -13,7 +13,7 @@
 // 現值 1，月卡本身未實作（使用者決定延後）；離線收益目前不受月卡影響。
 
 export type Difficulty = 'normal' | 'hard' | 'abyss';
-export interface DifficultyDef { name: string; hpMul: number; dropMul: number; xpMul: number; goldMul: number; }
+export interface DifficultyDef { name: string; hpMul: number; dmgMul: number; dropMul: number; xpMul: number; goldMul: number; }
 
 export interface Balance {
   version: number;
@@ -36,15 +36,16 @@ export interface Balance {
   affix: { swiftSpeedMul: number; richGoldMul: number; timedGoldMul: number; timedBigBossSec: number; timedMiniAtSec: number[]; normalNoAffixChance: number };
   elite: { chance: number; hpMul: number; goldMul: number };
   cards: { normalChance: number; eliteChance: number; miniChance: number; bigChance: number; bonusPerCard: number; bonusCapPerType: number };
+  monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
 }
 
-export const BALANCE_VERSION = 3;
+export const BALANCE_VERSION = 4;
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 5, gold: 2, skillXp: 2 },
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
   clear: { gold: 60, guildXp: 5 },
-  boss: { dropRate: 0.008, eliteDropRate: 0.05, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 350, miniBossHpMul: 0.6, bigBossHpMul: 1.5, regionHpMul: [1, 1.5, 2] },
+  boss: { dropRate: 0.008, eliteDropRate: 0.05, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
   elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 10, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
   supplies: { potionPrice: 5, rationPrice: 10, enchantBasePrice: 30 },
@@ -57,14 +58,18 @@ export const BALANCE: Balance = {
   offline: { capMinutes: 480, baseRate: 1, perEquipped: 1 },
   monthlyCard: { offlineMultiplier: 1 },
   difficulties: {
-    normal: { name: '普通', hpMul: 1, dropMul: 1, xpMul: 1, goldMul: 1 },
-    hard: { name: '困難', hpMul: 1.6, dropMul: 1.5, xpMul: 1.2, goldMul: 1.5 },
-    abyss: { name: '深淵', hpMul: 2.5, dropMul: 2, xpMul: 1.5, goldMul: 2 },
+    normal: { name: '普通', hpMul: 1, dmgMul: 1, dropMul: 1, xpMul: 1, goldMul: 1 },
+    hard: { name: '困難', hpMul: 1.6, dmgMul: 1.25, dropMul: 1.5, xpMul: 1.2, goldMul: 1.5 },
+    abyss: { name: '深淵', hpMul: 2.4, dmgMul: 1.6, dropMul: 2, xpMul: 1.5, goldMul: 2 },
   },
   affix: { swiftSpeedMul: 1.5, richGoldMul: 2, timedGoldMul: 2, timedBigBossSec: 720, timedMiniAtSec: [150, 300, 450, 600], normalNoAffixChance: 0.5 },
-  elite: { chance: 0.05, hpMul: 3, goldMul: 2 },
+  elite: { chance: 0.07, hpMul: 4, goldMul: 2 },
   // 怪物卡片：普通怪 2%、精英 15%、小王 50%、大王必掉；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
   cards: { normalChance: 0.02, eliteChance: 0.15, miniChance: 0.5, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
+  // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
+  // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
+  // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。
+  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.75, spawnRampSec: 900, maxEnemies: 90 },
 };
 
 // 2026-12-11 使用者確認的掉落調校（模擬報告）：普通怪裝備掉率 0.8%、
