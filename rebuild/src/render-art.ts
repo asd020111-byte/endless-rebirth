@@ -148,7 +148,7 @@ export class ArtRenderer{
 
  /** 把身體/裝備/髮型圖層合成一張 192x288 canvas 貼圖並快取。 */
  private bake(layers:{path:string;x?:number;y?:number;angle?:number;scale?:number;tint?:number}[]):string{
-  const key='bake:'+layers.map(f=>[f.path,f.x??0,f.y??33,f.angle??0,f.scale??.4,f.tint??0xffffff].join(',')).join('|');
+  const key='bake-v2:' // 版本入 key，避免舊快取貼圖殘留+layers.map(f=>[f.path,f.x??0,f.y??33,f.angle??0,f.scale??.4,f.tint??0xffffff].join(',')).join('|');
   const hit=this.baked.get(key);if(hit&&this.scene.textures.exists(hit))return hit;
   const tex=this.scene.textures.createCanvas(key,192,288);
   if(!tex)return layers[0].path;

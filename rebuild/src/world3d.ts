@@ -267,23 +267,8 @@ export class World3D{
    const m=this.ground('assets/dungeons/'+id+'.jpg',430,330,7); // 地面隨面積5倍延伸
    m.visible=id==='forest';this.groundMats[id]=m;g.add(m);
   }
-  // 翠語森林立體物件：樹幹圓柱＋樹冠球體（真 3D 體積）＋GPT 物件 billboard 混排
-  let seed=20261212;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
-  const trunkMat=new T.MeshStandardMaterial({color:0x5b3d24,roughness:1});
-  const rockMat=new T.MeshStandardMaterial({color:0x8d8a7c,flatShading:true,roughness:1});
-  for(let i=0;i<46;i++){
-   const a=rnd()*Math.PI*2,d=25+rnd()*24,x=Math.cos(a)*d,z=Math.sin(a)*d*.78;
-   if(i%5===4){
-    const rock=new T.Mesh(new T.DodecahedronGeometry(1+rnd()*1.3,0),rockMat);
-    rock.position.set(x,.7,z);rock.rotation.set(rnd()*3,rnd()*3,0);rock.castShadow=rock.receiveShadow=true;g.add(rock);
-   }else{
-    const h=3.4+rnd()*2.2;
-    const trunk=new T.Mesh(new T.CylinderGeometry(.32,.48,h,7),trunkMat);
-    trunk.position.set(x,h/2,z);trunk.castShadow=true;g.add(trunk);
-    const crown=this.leafPlanes(4.6+rnd()*2,4.4+rnd()*1.6,i%4===0);
-    crown.position.set(x,h+2.1,z);crown.rotation.y=rnd()*3;g.add(crown);
-   }
-  }
+  // 裝飾 3D 樹/岩石環已移除（2026-12-12）：不在碰撞清單內，角色/怪物會穿模站上樹冠；
+  // 副本物件只用 DUNGEON_PROPS 單一來源，視覺=碰撞=遮擋。
   // 與 2D/碰撞共用 DUNGEON_PROPS：視覺佔地=碰撞，不站上石柱樹冠。
   const h3:Record<string,number>={tree:8,pine:8,pillar:6.4,lamp:4.6,rock:2.6,bush:2.4,stump:2.4,fence:2.2};
   for(const pr of DUNGEON_PROPS){const h=h3[pr.name]??3;const grp=this.sprite('assets/props/'+pr.name+'.png',wx(pr.x),wz(pr.y),h*.78,h,.94);
@@ -303,8 +288,8 @@ export class World3D{
   // 玩家在高物件後方（北側）時物件半透明：Phaser 角色在 3D 畫布之上，
   // 不淡化會看起來站在樹冠/石柱上；淡化後正確讀作被遮擋。
   if(!isTown)for(const pm of this.dungeonPropMats){
-   const behind=pm.h>=100&&f.y<pm.y&&pm.y-f.y<pm.h&&Math.abs(f.x-pm.x)<70;
-   const target=behind?.32:1;pm.mat.opacity+=(target-pm.mat.opacity)*.25;}
+   const behind=pm.h>=46&&f.y<pm.y+10&&pm.y-f.y<pm.h+40&&Math.abs(f.x-pm.x)<95;
+   const target=behind?.22:1;pm.mat.opacity+=(target-pm.mat.opacity)*.6;}
   if(!isTown&&this.dungeonId!==f.mode){
    this.dungeonId=f.mode;
    for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;

@@ -70,8 +70,8 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
       const off=document.createElement('canvas');off.width=96;off.height=156;const oc=off.getContext('2d')!;
       oc.drawImage(i,48,78,96,156,0,0,96,156);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,96,156);
       oc.globalCompositeOperation='destination-in';oc.drawImage(i,48,78,96,156,0,0,96,156);
-      c.drawImage(off,42,14,156,254);
-     }else c.drawImage(i,48,78,96,156,42,14,156,254);});});
+      c.drawImage(off,42,24,156,254); // 髮型下移貼合頭部（與 hair-anchor s +6 同步）
+     }else c.drawImage(i,48,78,96,156,42,idx===1?24:14,156,254);});});
  };
  refresh();
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};
