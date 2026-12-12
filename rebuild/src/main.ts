@@ -16,7 +16,7 @@ import {createCharacter,HAIR_COLORS,HAIR_TINTS} from './characters';
 import {creationForm} from './town-ui';
 import {changeJob,choices,choose,pending,jobs,loadoutOf,BRANCH_NAMES,branchEffectText,type Job} from './skills';
 import {QUALITY_NAMES,QUALITY_MUL} from './quality';
-import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance} from './equipment';
+import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance,DUNGEON_EQUIP_TIER} from './equipment';
 import type {Stats} from './domain';
 import {pick,reroll,banish,lootNames} from './loot';
 import {skillIcons,lootIcons,skillEffectLine,lootEffectLine} from './skill-info';
@@ -108,11 +108,11 @@ class Arena extends Phaser.Scene {
  button(230,'自動掛機',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoIdle:!a.autoIdle});this.showNotice('自動掛機 '+(a.autoIdle?'OFF（手動移動）':'ON'));});
  button(720,'自動選',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoPick:!a.autoPick});this.showNotice('自動選技能道具 '+(a.autoPick?'OFF（三選一停下手選）':'ON'));});
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
- button(455,'退出',()=>{this.state.profile=finish(collectGroundDrops(this.state.profile,this.state.battle),'exit');});
+ button(455,'退出',()=>{const pr=this.state.profile;if(pr.run)this.state.profile={...pr,run:{...pr.run,durationSec:Math.floor(Math.min(900,this.state.battle.time))}};this.state.profile=finish(collectGroundDrops(this.state.profile,this.state.battle),'exit');});
  button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;});
  button(0,'重置視角',()=>{const r=this.state.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  button(0,'音效開關',()=>{this.soundOn=!this.soundOn;audio.setMuted(!this.soundOn);this.showNotice(this.soundOn?'音效：開':'音效：關');});
- button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){try{this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.region??0));}catch{this.hud.setText('背包已滿，通關獎勵裝備未發放，請先整理背包');}this.save();}if(!this.blocked){const before=this.state.profile;const runId=before.run?.id??'';const outcome=before.run?.outcome??'exit';const goldBefore=before.gold;this.state=settleSaved(localStorage);
+ button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){try{this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.region??0,3,3,this.state.profile.job??'novice',Math.random,DUNGEON_EQUIP_TIER[this.state.battle.dungeonId??'forest']??1));}catch{this.hud.setText('背包已滿，通關獎勵裝備未發放，請先整理背包');}this.save();}if(!this.blocked){const before=this.state.profile;const runId=before.run?.id??'';const outcome=before.run?.outcome??'exit';const goldBefore=before.gold;this.state=settleSaved(localStorage);
    // 輔助設定：結算自動販售本局低品質裝備＋統計累計（免費功能）。
    let prof=recordSettleStats(this.state.profile,outcome,this.state.profile.gold-goldBefore);
    const sold=autoSellRunItems(prof,runId);prof=sold.profile;
@@ -488,7 +488,7 @@ class Arena extends Phaser.Scene {
   if(r.phase==='finished'&&this.prevPhase!=='finished')audio.play('return');this.prevPhase=r.phase;
   const dx=b.player.x-oldPos.x,dy=b.player.y-oldPos.y;const moving=Math.hypot(dx,dy)>.1;
   if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
-  if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.42,angle:ang});} // 弧光與渲染腳底同點
+  if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;const mode=[...events].find(ev=>ev.startsWith('attack:'))?.slice(7)??'arc';const fxColor:Record<string,number>={arc:0xffe08a,slam:0xffa63d,combo:0xb07fe8,projectile:0xff7a4a,arrow:0x9ad8e8,bolt:0xb07fe8};pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:mode==='combo'?.3:.42,angle:ang,color:fxColor[mode]??0xffe08a,power:mode==='slam'?1.35:mode==='projectile'||mode==='arrow'||mode==='bolt'?.8:1});if(mode==='slam')pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.4,color:0xffa63d,power:1.4});if(mode==='combo')pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.42,angle:ang+2.6,color:0xb07fe8,power:.85});} // 武器特效區別：弧光/盾擊震圈/匕首雙弧/投射箭矢召喚彈色光
   else this.attackT=Math.min(1,this.attackT+delta/750);
   for(const h of hits){if(h.n<=0)continue;this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}
   // 打擊感分級：普攻小頓幀+微震、暴擊中頓幀+震屏、多目標命中加重（特效設定 off 時只留音效）

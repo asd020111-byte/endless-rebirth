@@ -14,7 +14,7 @@ export function renderSettlement(root:HTMLElement,b:Battle,p:Profile){
  if(s.equipment.length){
   for(const e of s.equipment){
    const affixes=legacyAffixes(e.item).map(a=>a.key+' +'+a.val).join(' / ');
-   el('div','裝備｜'+qualityNames[e.item.quality]+' '+e.name+'（'+slotNames[e.item.slot]+'）｜'+e.source+(affixes?'｜'+affixes:''),'settlement-row settlement-equipment');
+   el('div','裝備｜'+qualityNames[e.item.quality]+' T'+(e.item.equipTier??1)+' '+e.name+'（'+slotNames[e.item.slot]+'）｜'+e.source+(affixes?'｜'+affixes:''),'settlement-row settlement-equipment');
   }
  }else if(!s.pendingClearReward){
   el('div','本局無裝備掉落','settlement-row');
@@ -38,7 +38,7 @@ export function renderSettlement(root:HTMLElement,b:Battle,p:Profile){
  el('h4','結算換算（非背包物品）','settlement-head');
  if(s.carryGold)el('div','永久金幣 +'+s.carryGold+'（精靈國度獎勵，已入帳）','settlement-row');
  el('div','永久金幣 +'+s.clearGold+(s.outcome==='clear'?'（通關獎勵）':'（未通關，無通關金幣）'),'settlement-row');
- el('div','角色經驗 +'+s.characterXp+'｜技能經驗 +'+s.skillXp,'settlement-row');
+ el('div','角色經驗 +'+s.characterXp+'（依時長：'+s.xpText+'）｜技能經驗 +'+s.skillXp,'settlement-row');
  el('h4','副本內（不帶出）','settlement-head');
  el('div','副本金幣 '+s.dungeonGold+'｜副本 Lv.'+s.runLevel+'｜副本技能不帶出','settlement-row');
  el('div',s.runLoot.length?'寶箱道具｜'+s.runLoot.map(([name,n])=>name+' ×'+n).join(' · ')+'（副本內使用）':'寶箱道具｜無','settlement-row');

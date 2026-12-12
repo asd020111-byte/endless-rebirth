@@ -17,7 +17,7 @@ import {SLOT_NAMES} from './rarity';
 
 const pct=(v:number)=>{const n=v*100;return (Number.isInteger(n)?String(n):n.toFixed(1))+'%';};
 export const qualityChanceText=QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+pct(QUALITY_CHANCE[q])).join('／');
-export const EQUIP_DROP_TEXT=`裝備掉率：普通怪 ${pct(BALANCE.boss.dropRate)}／精英 ${pct(BALANCE.boss.eliteDropRate)}／小王・大王必掉；品質保底 普通怪一般起、精英優良起、小王稀有起、大王史詩起（傳說靠機率+尋寶率）`;
+export const EQUIP_DROP_TEXT=`裝備掉率：普通怪 ${pct(BALANCE.boss.dropRate)}／精英 ${pct(BALANCE.boss.eliteDropRate)}／小王・大王必掉；品質保底 普通怪一般起、精英優良起、小王稀有起、大王史詩起（傳說靠機率+尋寶率）；詞條數 一般1/優良2/稀有3/史詩4/傳說5，傳說第5詞條為當前職業技能強化；武器依當前職業（初心者短劍/劍士長劍/法師法杖/遊俠弓/守護者盾錘/召喚師魔導書/暗影者匕首）`;
 export const CARD_DROP_TEXT=`卡片掉率：普通怪 ${pct(BALANCE.cards.normalChance)}／精英 ${pct(BALANCE.cards.eliteChance)}／小王 ${pct(BALANCE.cards.miniChance)}／大王必掉`;
 export const CHEST_DROP_TEXT=`寶箱：每殺 ${pct(BALANCE.chest.dropChance)} 掉落（地上最多 ${BALANCE.chest.maxOnGround} 個，開箱費 ${BALANCE.chest.baseCost}G 起每開一個 +${BALANCE.chest.costStep}G 副本金幣）`;
 
@@ -42,9 +42,10 @@ export function bossDropText(region:number):string{
  return `小王／大王：裝備「${eq.name}」（${eq.slot}）必掉（小王稀有起／大王史詩起）｜卡片 小王 ${pct(BALANCE.cards.miniChance)}／大王「${cardName('boss-big')}」必掉｜材料 ${monsterMaterialDrop(0,region,true)} 必得`;
 }
 /** 每關掉落一覽（副本詳情顯示；dungeon 需含 id/region/monsters）。 */
-export function dungeonDropLines(d:{id:string;region:number;monsters:readonly number[]}):string[]{
+export function dungeonDropLines(d:{id:string;region:number;monsters:readonly number[];tier?:number}):string[]{
  return [
   monsterLevelRangeText(d.id)+'，隨時間遞增',
+  '裝備階級：T'+(d.tier??1)+'（第一關 T1、第二關 T2、遺跡 T3、火山 T4、深淵 T5，基礎強度依 T 階遞增）',
   '掉落一覽：'+EQUIP_DROP_TEXT,
   '品質機率（基礎）：'+qualityChanceText+'（尋寶率提高高品質機率）',
   CARD_DROP_TEXT+'；'+CHEST_DROP_TEXT,

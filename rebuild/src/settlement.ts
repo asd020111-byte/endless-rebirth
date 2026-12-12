@@ -1,8 +1,8 @@
 import {BALANCE} from './balance';
 import {difficulties} from './content';
 import type {Battle} from './combat';
-import type {Profile} from './domain';
-import {BACKPACK_CAPACITY,type Item} from './equipment';
+import {permanentXpForDuration,type Profile} from './domain';
+import {BACKPACK_CAPACITY,type Item,DUNGEON_EQUIP_TIER} from './equipment';
 import {regionalRewardPreview} from './forge';
 import {lootNames,type Loot} from './loot';
 import {cardName,cardTierNames,cardTierOf,cardEffectText} from './cards';
@@ -32,7 +32,7 @@ export type Settlement={
  cards:{id:string;name:string;tier:string;count:number;effect:string}[];
  carryGold:number|null; // 精靈金幣等本局已入帳永久金幣；null＝舊局未追蹤
  clearGold:number; // 結算時換算的永久金幣（通關才有）
- characterXp:number;skillXp:number;
+ characterXp:number;skillXp:number;durationSec:number;xpText:string;
  dungeonGold:number; // 副本內貨幣，不帶出
  runLoot:[string,number][]; // 寶箱道具，副本內使用、不帶出
  runLevel:number;
@@ -55,7 +55,7 @@ export function settlement(p:Profile,b:Battle):Settlement|null{
   .map(item=>({item,name:String(item.legacyData?.name??slotNames[item.slot]),source:equipmentSource(item.id,r.id)}));
  let pendingClearReward:Settlement['pendingClearReward']=null;
  if(r.outcome==='clear'&&!items.some(i=>i.id===r.id+'-reward')){
-  const preview=regionalRewardPreview(b.region??0);
+  const preview=regionalRewardPreview(b.region??0,3,3,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);
   pendingClearReward={name:preview.name,slot:slotNames[preview.slot],quality:qualityNames[preview.quality],backpackFull:items.length>=BACKPACK_CAPACITY};
  }
  const diff=difficulties[r.difficulty??'normal'];
@@ -70,8 +70,10 @@ export function settlement(p:Profile,b:Battle):Settlement|null{
    .map(([id,count])=>({id,name:cardName(id),tier:cardTierNames[cardTierOf(id)],count,effect:cardEffectText(id)})),
   carryGold:r.carryMaterials?(r.carryGold??0):null,
   clearGold,
-  characterXp:r.characterXp,
+  characterXp:r.durationSec===undefined?r.characterXp:permanentXpForDuration(r.durationSec,r.dungeon),
   skillXp:r.skillXp,
+  durationSec:r.durationSec??Math.floor(Math.min(900,b.time)),
+  xpText:'存活 '+Math.floor((r.durationSec??Math.min(900,b.time))/60)+' 分 '+Math.floor((r.durationSec??Math.min(900,b.time))%60)+' 秒｜T'+(DUNGEON_EQUIP_TIER[r.dungeon??'forest']??1)+' 階｜每 90 秒 1 點×T階倍率（15 分鐘通關 T1=10 點）',
   dungeonGold:r.gold,
   runLoot:Object.entries(b.loot?.owned??{}).filter(([,n])=>n>0).map(([k,n])=>[lootNames[k as Loot]??k,n] as [string,number]),
   runLevel:r.progress.level,

@@ -3,7 +3,7 @@ import {supportStat,selected} from './support';
 import {forgeStat} from './forge';
 import {awakeningStat,options,data} from './awakening';
 import {talentStat} from './growth';
-import {effective} from './equipment';
+import {effective,equippedSkillStack} from './equipment';
 import type {Profile} from './domain';
 import {rollQualityTreasure,treasureRate,QUALITY_MUL,type QualityId} from './quality';
 export type Job='novice'|'sword'|'mage'|'ranger'|'guardian'|'summoner'|'shadow';
@@ -45,10 +45,13 @@ export const skills:readonly SkillDef[]=[
  {id:'tough',name:'堅韌',job:'novice',kind:'passive',cd:0,power:1,buffCd:16,buffDur:9},
 ];
 export const MAX_SKILL_RANK=5;
-// 轉職條件（2026-12-12）：Lv10 且至少通關第二關迷霧沼澤；舊存檔已轉職不受影響。
-export function jobChangeStatus(p:Profile){const mistClears=Object.entries(p.records?.clears??{}).filter(([k])=>k.startsWith('mist:')).reduce((a,[,n])=>a+n,0);
- return {level:p.character.level,levelOk:p.character.level>=10,mistClears,mistOk:mistClears>=1,can:p.character.level>=10&&mistClears>=1&&(p.job??'novice')==='novice'&&!p.run};}
-export function changeJob(p:Profile,job:Job):Profile{if(!jobChangeStatus(p).can||job==='novice'||!Object.hasOwn(jobs,job))throw Error('轉職條件未滿足：需 Lv10 且通關迷霧沼澤');return {...p,job};}
+// 轉職條件定版（2026-12-12）：永久 Lv10 ＋ 擊殺過森王（第一關大王，防刷）。
+// 通關第一關即含擊殺森王；舊存檔以 forest 通關記錄作為擊殺證明相容，已轉職不受影響。
+export function jobChangeStatus(p:Profile){
+ const forestClears=Object.entries(p.records?.clears??{}).filter(([k])=>k.startsWith('forest:')).reduce((a,[,n])=>a+n,0);
+ const forestKingKills=Math.max(p.records?.forestKingKills??0,forestClears>0?1:0);
+ return {level:p.character.level,levelOk:p.character.level>=10,forestClears,forestOk:forestClears>=1,forestKingKills,kingOk:forestKingKills>=1,can:p.character.level>=10&&forestKingKills>=1&&(p.job??'novice')==='novice'&&!p.run};}
+export function changeJob(p:Profile,job:Job):Profile{if(!jobChangeStatus(p).can||job==='novice'||!Object.hasOwn(jobs,job))throw Error('轉職條件未滿足：需永久 Lv10 且擊殺過森王');return {...p,job};}
 // 可選技能池：職業相符且未滿級（滿級技能不再出現）。
 export function eligibleSkills(p:Profile){
  const lo=loadoutOf(p);
@@ -69,7 +72,7 @@ export function branchPool(s:SkillDef):BranchKind[]{
  return ['damage','targets','cd'];
 }
 export type ChoiceOffer=SkillDef&{branch:BranchKind;quality:QualityId};
-export function branchStack(p:Profile,id:SkillId,kind:BranchKind):number{return p.run?.branches?.[id]?.[kind]??0;}
+export function branchStack(p:Profile,id:SkillId,kind:BranchKind):number{return (p.run?.branches?.[id]?.[kind]??0)+equippedSkillStack(p,id,kind);} // 傳說第5詞條技能強化同公式疊加
 export function branchEffectText(kind:BranchKind,quality:QualityId):string{
  const m=QUALITY_MUL[quality];
  return kind==='damage'?`技能傷害 +${Math.round(12*m)}%`:kind==='cd'?`冷卻時間 -${Math.round(8*m)}%`:kind==='targets'?`目標數 +${m>=2.5?2:1}（累積）`:kind==='duration'?`持續時間 +${(1.5*m).toFixed(1)} 秒`:kind==='heal'?`回復量 +${Math.round(15*m)}%`:`範圍 +${Math.round(15*m)}`;

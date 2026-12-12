@@ -66,14 +66,14 @@ export const ELF_COLLECTION_OUTFIT_NAME = '精靈之森';
  * - 稱號「精靈獵手」（成就 elf-hunter，＋60G，經 trackElfKingdom 評估發放）。
  * 背包滿時稀有裝備略過，不中斷獎勵；其餘獎勵照發。
  */
-export function grantElfKingdomRewards(p: Profile, region: number, rng: () => number = Math.random): Profile {
+export function grantElfKingdomRewards(p: Profile, region: number, rng: () => number = Math.random, equipTier = 1): Profile {
   let q: Profile = {...p, gold: p.gold + BALANCE.elf.goldBonus};
   const s = supplies(q);
   q = {...q, supplies: {...s, materials: {...s.materials, '精靈粉末': (s.materials['精靈粉末'] ?? 0) + BALANCE.elf.powder}}};
   // 結算畫面追蹤：精靈金幣／粉末是實際帶出的永久獎勵（舊局無追蹤欄位時不補記，避免低報冒充完整）。
   if (q.run?.carryMaterials) q = {...q, run: {...q.run, carryGold: (q.run.carryGold ?? 0) + BALANCE.elf.goldBonus, carryMaterials: {...q.run.carryMaterials, '精靈粉末': (q.run.carryMaterials['精靈粉末'] ?? 0) + BALANCE.elf.powder}}};
   try {
-    q = grant(q, regionalReward((q.run?.id ?? 'elf') + '-elf-reward', region, Math.floor(rng() * 4), 2));
+    q = grant(q, regionalReward((q.run?.id ?? 'elf') + '-elf-reward', region, Math.floor(rng() * 4), 2, q.job ?? 'novice', rng, equipTier));
   } catch { /* 背包滿時裝備略過 */ }
   const w = q.wardrobe ?? {outfits: []};
   if (!w.outfits.some(o => o.id === ELF_COLLECTION_OUTFIT_ID) && w.outfits.length < MAX_OUTFITS) {

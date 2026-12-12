@@ -95,11 +95,11 @@ describe('settlement auto-collect ground drops',()=>{
   b.bossDrops=[{name:'翠木長劍',quality:'rare',x:10,y:10}];
   p=collectGroundDrops(p,b);
   expect(b.drops).toHaveLength(0);expect(b.cardDrops).toHaveLength(0);expect(b.bossDrops).toHaveLength(0);
-  expect(p.run!.characterXp).toBe(12);expect(p.run!.gold).toBe(7);
+  expect(p.run!.characterXp).toBe(0); // 永久經驗依時長結算，回收經驗為副本經驗expect(p.run!.gold).toBe(7);
   expect(p.run!.carryCards!['slime-normal']).toBe(1);
   expect(p.run!.autoCollected).toEqual({xp:12,gold:7,cards:1,equipment:1});
   const p2=collectGroundDrops(p,b); // idempotent, no double count
-  expect(p2.run!.characterXp).toBe(12);
+  expect(p2.run!.characterXp).toBe(0);
   const fin={...p,run:{...p.run!,phase:'finished' as const,outcome:'dead' as const}};
   expect(settlement(fin,b)!.autoCollected).toEqual({xp:12,gold:7,cards:1,equipment:1});
  });

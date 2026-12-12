@@ -15,9 +15,9 @@ import {enter} from './domain';
 // 階段 D：balance.ts 凍結值、表驅動證明、魔法數字掃描、經濟曲線模擬。
 describe('balance table',()=>{
  it('freezes the §1.3 values at their original numbers (level thresholds excluded by design)',()=>{
-  expect(BALANCE_VERSION).toBe(6);
-  expect(BALANCE.version).toBe(6);
-  expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
+  expect(BALANCE_VERSION).toBe(7);
+  expect(BALANCE.version).toBe(7);
+  expect(BALANCE.kill).toEqual({xp:2,gold:2,skillXp:2,skillRate:0.01});
   // 版本 2（2026-12-11 使用者新設計，有意變更）：寶箱改為 20% 掉落＋階梯開箱費，
   // BOSS 波次改為定時小／大 BOSS，擊殺目標通關廢除。
   expect(BALANCE.chest).toEqual({dropChance:0.2,baseCost:5,costStep:5,maxOnGround:5});
@@ -103,7 +103,7 @@ describe('economy curve',()=>{
   const spy=seededRun();
   try{
    let p:import('./domain').Profile={...profile(),skillLoadout:['burst','power','haste','crit'] as import('./skills').SkillId[],itemLoadout:['damage','haste','heal','guard','vitality'] as import('./loot').Loot[],assist:{autoSkill:true,autoChest:true,skillPriority:[],lootPriority:[],focusSkills:['burst','power','haste','crit'],banishSkills:[],focusLoot:[],banishLoot:[],autoMove:true,dodgeBoss:true,lowHpDodge:true,pickup:true,openChests:true,autoSell:false,sellMaxQuality:0,keepQuality:3,stats:{runs:0,deaths:0,goldEarned:0,itemsSold:0}}};
-   p={...accept(accept(accept(p,'hunt'),'boss'),'clear'),records:{clears:{'mist:normal':1}}}; // 模擬已通關第二關，滿足轉職條件
+   p={...accept(accept(accept(p,'hunt'),'boss'),'clear'),character:{level:10,xp:0},records:{clears:{'forest:normal':1},forestKingKills:1}}; // 模擬已達 Lv10 並擊殺森王（時長經驗 10點/場，Lv1→10 需 450 點=45 場）
    let jobChanged=false;
    for(let run=1;run<=10;run++){
     p=enterRun(p,`sim-${run}`,'forest','normal',null);
@@ -122,10 +122,10 @@ describe('economy curve',()=>{
    }
    expect(jobChanged).toBe(true);
    expect(p.job).toBe('sword');
-   expect(p.character.level).toBeGreaterThanOrEqual(18);
-   expect(p.character.level).toBeLessThanOrEqual(35); // 後期怪潮割草密度提高，擊殺經驗回收增加，實測 33
-   expect(p.skill.level).toBeGreaterThanOrEqual(12);
-   expect(p.skill.level).toBeLessThanOrEqual(23); // 怪潮擊殺增加，實測 21
+   expect(p.character.level).toBeGreaterThanOrEqual(10);
+   expect(p.character.level).toBeLessThanOrEqual(12); // 時長經驗 10 點/場，10 場 +100 點，Lv10→11
+   expect(p.skill.level).toBeGreaterThanOrEqual(1);
+   expect(p.skill.level).toBeLessThanOrEqual(6); // 技能經驗依副本經驗 1% 累積
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。
    expect(p.gold).toBeGreaterThanOrEqual(1050);
    expect(p.gold).toBeLessThanOrEqual(1280);

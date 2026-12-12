@@ -20,7 +20,7 @@ describe('difficulty v4 scaling',()=>{
   expect(BALANCE.difficulties.hard.dmgMul).toBeGreaterThan(1);
   expect(BALANCE.difficulties.abyss.dmgMul).toBeGreaterThan(BALANCE.difficulties.hard.dmgMul);
   expect(BALANCE.difficulties.abyss.dropMul).toBe(2);
-  expect(BALANCE.kill).toEqual({xp:5,gold:2,skillXp:2});
+  expect(BALANCE.kill).toEqual({xp:2,gold:2,skillXp:2,skillRate:0.01});
  });
  it('boss hp scaled up from v3',()=>{
   expect(miniBossHp(0,'normal')).toBe(270);

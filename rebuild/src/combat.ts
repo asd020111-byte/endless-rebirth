@@ -2,7 +2,7 @@ import {deal,type Report,type Source} from './report';
 import {advance} from './guild';
 import {harvest,enchantHit} from './supplies';
 import {supportStat} from './support';
-import {regionalReward} from './forge';import {grant} from './equipment';
+import {regionalReward} from './forge';import {grant,equippedWeaponStyle,DUNGEON_EQUIP_TIER} from './equipment';
 import {forgeStat} from './forge';import {awakeningStat} from './awakening';
 import {awakeTick,trialKill} from './awakening';
 import {resonance,hit} from './reactions';
@@ -48,8 +48,9 @@ export function collectGroundDrops(p:Profile,b:Battle):Profile{
  for(const c of cards)carryCards[c.id]=(carryCards[c.id]??0)+1;
  const prev=r.autoCollected??{xp:0,gold:0,cards:0,equipment:0};
  b.drops=[];b.cardDrops=[];b.bossDrops=[];
+ const carry=(r.skillXpCarry??0)+xp*BALANCE.kill.skillRate;const gained=Math.floor(carry);
  return {...p,run:{...r,progress:gainRun(r.progress,xp),gold:r.gold+gold,
-  characterXp:r.characterXp+xp,skillXp:r.skillXp+drops.length*BALANCE.kill.skillXp,carryCards,
+  skillXp:r.skillXp+gained,skillXpCarry:carry-gained,carryCards,
   autoCollected:{xp:prev.xp+xp,gold:prev.gold+gold,cards:prev.cards+cards.length,equipment:prev.equipment+equip.length}}};
 }
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],chests:[],time:0,spawn:0,attack:0,kills:0});
@@ -84,7 +85,7 @@ export function clampBattleDrops(b:Battle):void{
 }
 export type HitFx={x:number;y:number;n:number;crit:boolean};
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
-export type BattleEvent=`cast:${string}`|`matk:${string}`|`combo:${number}`|'attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn'|'cardDrop'|'cardPickup';
+export type BattleEvent=`cast:${string}`|`attack:${string}`|`matk:${string}`|`combo:${number}`|'attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn'|'cardDrop'|'cardPickup';
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
  if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
@@ -93,7 +94,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const cores=talentCores(p);const tfx=talentFx(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
  const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-buffRank(p,b,'guard')-buffRank(p,b,'ward')-0.8*buffRank(p,b,'tough')-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
- const b=structuredClone(old);b.time+=dt;
+ const b=structuredClone(old);b.time+=dt;if(p.run)p={...p,run:{...p.run,durationSec:Math.floor(Math.min(900,b.time))}}; // 永久經驗依時長結算
  // 被動觸發式增益 tick：冷卻到自動觸發、持續秒數倒數、到期進冷卻；生命強化臨時最大 HP 到期回收。
  b.buffs??={};
  for(const s of skills){if(s.kind!=='passive')continue;const rank=effectiveRank(p,s.id);if(!rank)continue;
@@ -199,9 +200,14 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   if(!busy){if(behavior==='ranged'&&distT<130){/* 遠程怪保持射程，不貼身 */}
    else{const q=toward(e,t,speed*dt);e.x+=q.x;e.y+=q.y;clampToArena(e,16);}}pushOutOfProps(e,e.boss?14:7); // 怪物不站上物件
   if('hp' in t&&distance(e,t)<20&&Math.floor(b.time*5)>Math.floor(old.time*5)){const a=allyPassive(t);t.hp=Math.max(0,t.hp-3*(1-Math.min(.9,(a.guard??0)/100)));deal(b,e,(a.thorn??0)*.2,'ally');};}
- if(b.attack<=0){const bloodrage=cores.has('bloodrage')&&p.run!.hp<p.run!.maxHp*.4;b.attack=Math.max(.3,(attackCooldown(p,b)-.04*(b.loot.owned.haste??0))*(bloodrage?.7:1));for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<85+enemyRadius(e)-16){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k)+supportStat(p,k),crit=Math.random()<(dv.critRate+(cores.has('execute')&&e.maxHp&&e.hp<e.maxHp*.35?.35:0)),d=(attackPower(p,b)*1.4+2*(b.loot.owned.damage??0))*(crit?dv.critDamage:1)*(bloodrage?1.35:1);events.push('attack');const hpBefore=e.hp;hit(b,e,d,'physical','player',dv.reactionBonus);hits.push({x:e.x,y:e.y,n:Math.max(0,hpBefore-e.hp),crit});
+ if(b.attack<=0){const bloodrage=cores.has('bloodrage')&&p.run!.hp<p.run!.maxHp*.4;const ws=equippedWeaponStyle(p);b.attack=Math.max(.3,(attackCooldown(p,b)-.04*(b.loot.owned.haste??0))*(bloodrage?.7:1)*ws.cdMul);
+  // 武器區別：近戰弧/盾擊/匕首連擊打範圍內全部；法杖投射/弓箭矢/魔導書召喚彈打射程內最近單體。
+  const ranged=ws.mode==='projectile'||ws.mode==='arrow'||ws.mode==='bolt';
+  const inRange=b.enemies.filter(e=>e.hp>0&&distance(e,b.player)<ws.range+enemyRadius(e)-16).sort((x,y)=>distance(x,b.player)-distance(y,b.player));
+  const targets=ranged?inRange.slice(0,1):inRange;
+  for(const e of targets){const stat=(k:string)=>forgeStat(p,k)+awakeningStat(p,k)+supportStat(p,k),crit=Math.random()<(dv.critRate+ws.critBonus+(cores.has('execute')&&e.maxHp&&e.hp<e.maxHp*.35?.35:0)),d=(attackPower(p,b)*1.4+2*(b.loot.owned.damage??0))*ws.dmgMul*(crit?dv.critDamage:1)*(bloodrage?1.35:1);events.push('attack');events.push(('attack:'+ws.mode) as BattleEvent);const hpBefore=e.hp;for(let h=0;h<ws.hits&&e.hp>0;h++)hit(b,e,d,'physical','player',dv.reactionBonus);hits.push({x:e.x,y:e.y,n:Math.max(0,hpBefore-e.hp),crit});
  // 打擊感：擊退（BOSS／小精靈抗性高，只微退；小精靈逃跑邏輯不被擊退干擾）。
- if(!e.elf&&e.hp>0){const kb=(e.boss?2:crit?12:7)*7,dd=Math.max(1,distance(e,b.player));e.kbx=(e.kbx??0)+(e.x-b.player.x)/dd*kb;e.kby=(e.kby??0)+(e.y-b.player.y)/dd*kb;}const eh=e.hp,ph=p.run!.hp;p=enchantHit(p,e);const ed=eh-e.hp;e.hp=eh;deal(b,e,ed,'player');b.healing=(b.healing??0)+Math.max(0,p.run!.hp-ph);if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'));for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);
+ if(!e.elf&&e.hp>0){const kb=(e.boss?2:crit?12:7)*7*ws.knockMul,dd=Math.max(1,distance(e,b.player));e.kbx=(e.kbx??0)+(e.x-b.player.x)/dd*kb;e.kby=(e.kby??0)+(e.y-b.player.y)/dd*kb;}const eh=e.hp,ph=p.run!.hp;p=enchantHit(p,e);const ed=eh-e.hp;e.hp=eh;deal(b,e,ed,'player');b.healing=(b.healing??0)+Math.max(0,p.run!.hp-ph);if(stat('burn')>0){e.burn=3;e.burnPower=stat('burn');}const chain=Math.floor(stat('chain'))+ws.chain;for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,chain))hit(b,q,d*.5,'lightning','player',dv.reactionBonus);
  const others=b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<160).sort((x,y)=>distance(x,e)-distance(y,e));
  if(cores.has('split'))for(const q of others.slice(0,2))hit(b,q,d*.5,'physical','player',dv.reactionBonus);
  if(cores.has('arrowrain'))for(const q of others.slice(0,2+(tfx.proj??0)))hit(b,q,d*.4,'physical','player',dv.reactionBonus);
@@ -235,7 +241,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   if(e.kingdomMini&&b.kingdom)b.kingdom.minisKilled++;
   p=advance(p,'hunt');if(e.boss)p=advance(p,'boss');p=trackKill(p,e.type??0,!!e.elite,!!e.boss);
   if(e.type===6&&b.enemies.length+spawned.length<80)for(let i=0;i<2;i++){const hp=Math.round(MINION_HP.splitter*diff.hpMul*monsterHpMul(b.time,region)*monsterLevelHpMul(e.level??monsterLevelAt(b.dungeonId,b.time),b.dungeonId));spawned.push(clampToArena({x:e.x+(i?8:-8),y:e.y,hp,maxHp:hp,type:0,level:e.level,cd:0},16));}
-  if(e.boss){b.bossKills=(b.bossKills??0)+1;if(p.run)p={...p,run:{...p.run,bossKills:(p.run.bossKills??0)+1}};}
+  if(e.boss){b.bossKills=(b.bossKills??0)+1;if(p.run)p={...p,run:{...p.run,bossKills:(p.run.bossKills??0)+1,forestKingKill:p.run.forestKingKill||(!!e.bigBoss&&(b.dungeonId??p.run.dungeon)==='forest')}};}
   if(e.elite){b.eliteKills=(b.eliteKills??0)+1;if(p.run)p={...p,run:{...p.run,eliteKills:(p.run.eliteKills??0)+1}};}
   // 大 BOSS 擊殺：進入 5 秒結算窗口，時間到即通關回主城。
   if(e.boss&&e.bigBoss&&!b.kingdom){b.settleAt=b.time;events.push('bossDown');}
@@ -254,7 +260,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
 
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
   const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
-  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const minTier=e.bigBoss?3:e.boss?2:e.elite?1:0;const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),qualityTier(rollQualityTreasure(treasureRate(p),Math.random,minTier)));p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
+  if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const minTier=e.bigBoss?3:e.boss?2:e.elite?1:0;const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),qualityTier(rollQualityTreasure(treasureRate(p),Math.random,minTier)),p.job??'novice',Math.random,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
   // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
   if(Math.random()<BALANCE.chest.dropChance&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push(clampToArena({x:e.x,y:e.y}));
   // 怪物卡片掉落：種類與被擊殺怪物一致，精英/小王/大王機率較高（balance.cards）。
@@ -278,7 +284,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   restored.drops=[...(restored.drops??[]),...b.drops];
   restored.chests=[...(restored.chests??[]),...b.chests].slice(0,BALANCE.chest.maxOnGround);
   restored.cardDrops=[...(restored.cardDrops??[]),...(b.cardDrops??[])];
-  p=grantElfKingdomRewards(p,region);
+  p=grantElfKingdomRewards(p,region,Math.random,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);
   for(const k of Object.keys(b) as (keyof Battle)[])delete b[k];
   Object.assign(b,restored);
   events.push('kingdomReturn');

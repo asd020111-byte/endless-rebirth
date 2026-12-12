@@ -1,5 +1,6 @@
 import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
+import {weaponStyle} from './weapon';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
 import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
@@ -223,8 +224,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const cell=document.createElement('button');cell.type='button';cell.className='backpack-cell';
   cell.style.borderColor=rar.color;cell.setAttribute('aria-label',rar.name+' '+(SLOT_NAMES[item.slot]??item.slot));
   cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
-  cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
-  const nm=cell.querySelector('.cell-name')!;nm.textContent=(SLOT_NAMES[item.slot]??item.slot);(nm as HTMLElement).style.color=rar.color;
+  cell.querySelector('.cell-icon')!.textContent=item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).icon:(SLOT_ICONS[item.slot]??'◆');
+  const nm=cell.querySelector('.cell-name')!;nm.textContent='T'+(item.equipTier??1)+' '+(item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).name:(SLOT_NAMES[item.slot]??item.slot));(nm as HTMLElement).style.color=rar.color;
   cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G '+(eq?'穿':'')+(isLocked(p,item.id)?'🔒':'');
   cell.onclick=()=>{
    const diffs=compareItem(p,item);
@@ -332,7 +333,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     cell.style.borderColor=rar.color;
     cell.setAttribute('aria-label','販賣 '+rar.name+' '+(SLOT_NAMES[item.slot]??item.slot));
     cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
-    cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
+    cell.querySelector('.cell-icon')!.textContent=item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).icon:(SLOT_ICONS[item.slot]??'◆');
     const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
     cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+sellPriceFor(item)+'G'+(eq?' 穿':'')+(isLocked(p,item.id)?' 🔒':'');
     let armed=false;
@@ -359,7 +360,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     const cell=document.createElement('button');cell.type='button';cell.className='backpack-cell';
     cell.style.borderColor=rar.color;
     cell.innerHTML='<span class="cell-icon"></span><span class="cell-name"></span><span class="cell-badge"></span>';
-    cell.querySelector('.cell-icon')!.textContent=SLOT_ICONS[item.slot]??'◆';
+    cell.querySelector('.cell-icon')!.textContent=item.slot==='weapon'?weaponStyle(item.weaponKind,p.job).icon:(SLOT_ICONS[item.slot]??'◆');
     const nm=cell.querySelector('.cell-name')!;nm.textContent=SLOT_NAMES[item.slot]??item.slot;(nm as HTMLElement).style.color=rar.color;
     cell.querySelector('.cell-badge')!.textContent=(item.upgrade?'+'+item.upgrade+' ':'')+(equippedSlot(p,item)?'穿':'');
     cell.onclick=()=>apply(equip(p,item.id));
@@ -629,7 +630,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     const sub=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
     sub('一轉轉職');{const st=jobChangeStatus(p);const info=document.createElement('p');
      info.textContent=(p.job??'novice')!=='novice'?'已轉職：'+jobs[p.job??'novice']:
-      '條件：角色 Lv10（目前 Lv.'+st.level+(st.levelOk?' ✓':'，還差 '+(10-st.level)+' 級')+'）＋通關第二關迷霧沼澤（'+(st.mistOk?'已通關 ✓':'尚未通關')+'）';
+      '轉職三條件：①永久 Lv10（目前 Lv.'+st.level+(st.levelOk?' ✓':'，還差 '+(10-st.level)+' 級')+'）②通關第一關翠語森林（'+(st.forestOk?'已通關 ✓':'尚未通關')+'）③擊殺森王（'+(st.kingOk?'已擊殺 ✓':'尚未擊殺，通關第一關即擊殺森王')+'）';
      panel.append(info);
      if((p.job??'novice')==='novice')for(const j of Object.keys(jobs).filter(j=>j!=='novice') as Job[]){
       const b=document.createElement('button');b.type='button';b.textContent='轉職：'+jobs[j];
