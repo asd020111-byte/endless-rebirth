@@ -69,7 +69,7 @@ export const BALANCE: Balance = {
   // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
   // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
   // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。
-  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.75, spawnRampSec: 900, maxEnemies: 90 },
+  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.55, spawnRampSec: 900, maxEnemies: 110 },
 };
 
 // 2026-12-11 使用者確認的掉落調校（模擬報告）：普通怪裝備掉率 0.8%、

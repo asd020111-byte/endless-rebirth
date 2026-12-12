@@ -103,7 +103,7 @@ describe('economy curve',()=>{
   const spy=seededRun();
   try{
    let p:import('./domain').Profile={...profile(),skillLoadout:['burst','power','haste','crit'] as import('./skills').SkillId[],itemLoadout:['damage','haste','heal','guard','vitality'] as import('./loot').Loot[],assist:{autoSkill:true,autoChest:true,skillPriority:[],lootPriority:[],focusSkills:['burst','power','haste','crit'],banishSkills:[],focusLoot:[],banishLoot:[],autoMove:true,dodgeBoss:true,lowHpDodge:true,pickup:true,openChests:true,autoSell:false,sellMaxQuality:0,keepQuality:3,stats:{runs:0,deaths:0,goldEarned:0,itemsSold:0}}};
-   p=accept(accept(accept(p,'hunt'),'boss'),'clear');
+   p={...accept(accept(accept(p,'hunt'),'boss'),'clear'),records:{clears:{'mist:normal':1}}}; // 模擬已通關第二關，滿足轉職條件
    let jobChanged=false;
    for(let run=1;run<=10;run++){
     p=enterRun(p,`sim-${run}`,'forest','normal',null);
@@ -123,9 +123,9 @@ describe('economy curve',()=>{
    expect(jobChanged).toBe(true);
    expect(p.job).toBe('sword');
    expect(p.character.level).toBeGreaterThanOrEqual(18);
-   expect(p.character.level).toBeLessThanOrEqual(28); // R2 磁吸拾取後掉落經驗回收更完整，實測 27（原 26）
+   expect(p.character.level).toBeLessThanOrEqual(35); // 後期怪潮割草密度提高，擊殺經驗回收增加，實測 33
    expect(p.skill.level).toBeGreaterThanOrEqual(12);
-   expect(p.skill.level).toBeLessThanOrEqual(17);
+   expect(p.skill.level).toBeLessThanOrEqual(23); // 怪潮擊殺增加，實測 21
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。
    expect(p.gold).toBeGreaterThanOrEqual(1050);
    expect(p.gold).toBeLessThanOrEqual(1280);

@@ -96,7 +96,7 @@ export class BattleUI{
   const bossIn=b.bigBossSpawned?'':' ｜大王 '+mmss(bigBossTime(r.affix??null)-b.time); // 大王出現後不常駐顯示（中央橫幅提醒 5 秒），只保留出現前倒數
   const elfInfo=b.elf?.state==='active'?' ｜小精靈 '+Math.ceil(b.elf.countdown)+'秒':b.elf?.state==='escaped'?' ｜小精靈逃走了！「還要再練練！」':'';
   const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:'';
-  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+bossIn+' ｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
+  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+((b.combo??0)>=10?' ｜🔥'+b.combo+'連擊':'')+bossIn+' ｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
   // DPS 統計（現有 report 口徑，不新增統計）：預設收合，只顯示一行。
   const total=Object.values(b.report??{}).reduce((n,v)=>n+(v??0),0);
   const dps=total/Math.max(1,b.time);

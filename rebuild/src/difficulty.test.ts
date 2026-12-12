@@ -13,7 +13,7 @@ describe('difficulty v4 scaling',()=>{
  });
  it('spawn interval shrinks over the run',()=>{
   expect(spawnInterval(0)).toBe(1);
-  expect(spawnInterval(900)).toBeCloseTo(0.75);
+  expect(spawnInterval(900)).toBeCloseTo(0.55); // 後期怪潮
   expect(spawnInterval(450)).toBeLessThan(spawnInterval(0));
  });
  it('hard/abyss add damage multiplier, drop economy unchanged',()=>{

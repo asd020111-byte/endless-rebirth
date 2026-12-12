@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "owner": "bgm-pickup-2026-12-12",
- "acquiredAt": 1797075762432,
- "expiresAt": 1797077562432
+ "owner": null,
+ "acquiredAt": 0,
+ "expiresAt": 0
 }

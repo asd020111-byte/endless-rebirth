@@ -1,16 +1,27 @@
 // 免費音效：WebAudio 程序合成，無外部素材、無授權問題。
-export type SfxName='swing'|'hit'|'crit'|'die'|'coin'|'chest'|'levelup'|'choose'|'click'|'return'|'hurt'|'elf'|'boss'|'cast';
+export type SfxName='swing'|'hit'|'crit'|'die'|'chest'|'levelup'|'choose'|'click'|'return'|'hurt'|'elf'|'boss'|'cast'|'arrow'|'magic'|'bite'|'leap'|'charge';
 export const TOWN_MELODY=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,523.25,587.33,659.25,587.33,523.25,0,440,0];
 export const BATTLE_MELODY=[440,440,523.25,440,659.25,587.33,523.25,440,392,392,493.88,392,587.33,523.25,493.88,440];
 // 成熟音效參數（2026-12-12 使用者回饋偏幼稚）：全低頻域、低通、噪聲包絡，無高頻玩具音。
 export const SFX_PROFILE={maxToneFreq:990,lowpass:1500,swingBand:[950,280],hitThud:[115,52],critThud:[92,38],dieGroan:[175,48]} as const;
+
+// 五副本主題 BGM（2026-12-12）：調式/音色/節奏/環境音各異，程序合成、低頻不幼稚。
+export interface BgmProfile{chords:number[][];melody:number[];stepMs:number;padVol:number;pluckVol:number;filter:number;ambient:'birds'|'drip'|'bell'|'drum'|'drone'|'none';bassEvery:number}
+export const BGM_PROFILES:Record<string,BgmProfile>={
+ town:{chords:[[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]],melody:TOWN_MELODY,stepMs:600,padVol:.07,pluckVol:.2,filter:720,ambient:'none',bassEvery:0},
+ forest:{chords:[[261.63,329.63,392],[293.66,369.99,440],[220,261.63,329.63],[246.94,293.66,392]],melody:[523.25,659.25,587.33,783.99,659.25,587.33,523.25,440,493.88,587.33,659.25,587.33,523.25,0,440,0],stepMs:520,padVol:.06,pluckVol:.17,filter:900,ambient:'birds',bassEvery:2},
+ mist:{chords:[[220,261.63,311.13],[207.65,246.94,311.13],[196,233.08,293.66],[174.61,220,261.63]],melody:[440,0,415.3,0,392,0,349.23,0,440,0,466.16,0,415.3,0,0,0],stepMs:720,padVol:.09,pluckVol:.13,filter:520,ambient:'drip',bassEvery:4},
+ ruins:{chords:[[293.66,349.23,440],[261.63,329.63,392],[246.94,293.66,369.99],[220,261.63,329.63]],melody:[587.33,0,0,523.25,0,0,493.88,0,587.33,0,0,659.25,0,0,0,0],stepMs:680,padVol:.07,pluckVol:.15,filter:800,ambient:'bell',bassEvery:4},
+ ember:{chords:[[196,246.94,293.66],[185,233.08,277.18],[174.61,220,261.63],[164.81,196,246.94]],melody:[392,392,0,466.16,392,0,349.23,392,311.13,311.13,0,392,349.23,0,0,0],stepMs:440,padVol:.08,pluckVol:.15,filter:600,ambient:'drum',bassEvery:1},
+ abyss:{chords:[[164.81,196,233.08],[155.56,185,220],[146.83,174.61,220],[138.59,164.81,207.65]],melody:[329.63,0,311.13,0,0,349.23,0,0,329.63,0,0,277.18,0,0,0,0],stepMs:780,padVol:.1,pluckVol:.12,filter:420,ambient:'drone',bassEvery:4},
+};
 export function clampVolume(v:number){return Math.max(0,Math.min(1,Number.isFinite(v)?v:0));}
 interface AudioSettings{sfx:number;music:number;muted:boolean;master:number;ambient:number;ui:number;bgMute:boolean}
 function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted,master:clampVolume(v.master??1),ambient:clampVolume(v.ambient??.7),ui:clampVolume(v.ui??.6),bgMute:!!v.bgMute};}catch{}return{sfx:.55,music:.22,muted:false,master:1,ambient:.7,ui:.6,bgMute:false};}
 export class AudioEngine{
  settings=loadSettings();
  private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;private masterGain?:GainNode;private ambientGain?:GainNode;private uiGain?:GainNode;
- private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:'town'|'battle'|null=null;
+ private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:string|null=null;
  private lastPlay=new Map<string,number>();
  unlock(){ // 手機自動播放限制：第一次使用者互動後才建立/恢復 AudioContext
   try{
@@ -77,7 +88,6 @@ export class AudioEngine{
    case 'hit':this.noise(.1,.42,520);this.tone(SFX_PROFILE.hitThud[0],.13,'sine',.5,0,SFX_PROFILE.hitThud[1]);break;
    case 'crit':this.noise(.18,.55,760);this.tone(SFX_PROFILE.critThud[0],.24,'sine',.65,0,SFX_PROFILE.critThud[1]);this.tone(233,.16,'triangle',.22,0,117);break;
    case 'die':this.tone(SFX_PROFILE.dieGroan[0],.42,'triangle',.34,0,SFX_PROFILE.dieGroan[1]);this.noise(.3,.16,320);break;
-   case 'coin':this.tone(988,.1,'sine',.1);this.tone(1319,.18,'sine',.08,.06);break;
    case 'chest':this.noise(.35,.18,420);[262,330,392].forEach((f,i)=>this.tone(f,.5,'triangle',.2,i*.07));break;
    case 'levelup':[262,330,392,523].forEach((f,i)=>this.tone(f,.55,'triangle',.24,i*.09));this.tone(131,.7,'sine',.3);break;
    case 'choose':this.tone(523,.18,'sine',.22);this.tone(659,.28,'sine',.2,.09);break;
@@ -87,20 +97,21 @@ export class AudioEngine{
    case 'elf':[784,988,784].forEach((f,i)=>this.tone(f,.3,'sine',.14,i*.13));break;
    case 'boss':this.tone(55,.9,'sine',.6);this.tone(58,.9,'triangle',.4,.12);this.noise(.8,.22,180,.05);break;
    case 'cast':this.noise(.3,.16,900,0,340);this.tone(220,.32,'sine',.18,0,330);break;
+   case 'arrow':this.noise(.14,.22,1400,0,500);break;
+   case 'magic':this.tone(196,.4,'sine',.2,0,392);this.noise(.35,.1,700,0,240);break;
+   case 'bite':this.noise(.09,.4,600);this.tone(98,.12,'sine',.45,0,55);break;
+   case 'leap':this.noise(.2,.2,500,0,180);this.tone(82,.18,'sine',.35,0,49);break;
+   case 'charge':this.noise(.4,.28,300,0,120);this.tone(65,.4,'triangle',.4,0,44);break;
   }
  }
- startMusic(mode:'town'|'battle'){
-  if(this.mode===mode&&this.musicTimer)return;this.mode=mode;this.step=0;
+ startMusic(mode:string){
+  const prof=BGM_PROFILES[mode]??BGM_PROFILES.forest;const key=BGM_PROFILES[mode]?mode:'forest';
+  if(this.mode===key&&this.musicTimer)return;this.mode=key;this.step=0;
   if(this.musicTimer)clearInterval(this.musicTimer);
-  // 柔和 RPG 音樂：溫暖和弦墊底（雙振盪器微失諧＋低通＋延遲混響感）、
-  // 稀疏五聲音階撥弦旋律、柔和根音。無方波/鋸齒波的復古電子感。
-  const chords=mode==='town'
-   ?[[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]]
-   :[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]];
-  const melody=mode==='town'?TOWN_MELODY:BATTLE_MELODY;
+  const chords=prof.chords;const melody=prof.melody;
   const pad=(freq:number,t:number,dur:number,vol:number)=>{
    if(!this.ctx||!this.musicGain)return;
-   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=720;f.Q.value=.3;
+   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=prof.filter;f.Q.value=.3;
    const g=this.ctx.createGain();
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);
    g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
@@ -126,16 +137,23 @@ export class AudioEngine{
   };
   const tick=()=>{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
-   const t=this.ctx.currentTime+.05;const stepMs=mode==='town'?600:460;
+   const t=this.ctx.currentTime+.05;const stepMs=prof.stepMs;
    if(this.step%8===0){const chord=chords[(this.step/8)%chords.length];
-    for(const f of chord)pad(f,t,stepMs*8/1000+.6,.07);
-    pad(chord[0]/2,t,stepMs*8/1000+.6,.08);}
+    for(const f of chord)pad(f,t,stepMs*8/1000+.6,prof.padVol);
+    pad(chord[0]/2,t,stepMs*8/1000+.6,prof.padVol+.01);}
    const freq=melody[this.step%melody.length];
-   if(freq&&this.step%2===0)pluck(freq/2,t,mode==='town'?.2:.17); // 旋律降八度，鋼琴氛圍不尖
-   if(mode==='battle'&&this.step%2===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.15);
+   if(freq&&this.step%2===0)pluck(freq/2,t,prof.pluckVol);
+   if(prof.bassEvery&&this.step%prof.bassEvery===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.14);
+   // 環境音：森林鳥鳴/沼澤水滴/遺跡鐘聲/火山低鼓/深淵 drone，低音量氛圍不搶戲。
+   const amb=(f:number,dur:number,vol:number,slide?:number)=>{if(!this.ctx||!this.ambientGain)return;const o=this.ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.ambientGain);o.start(t);o.stop(t+dur+.05);};
+   if(prof.ambient==='birds'&&this.step%16===6){amb(880,.18,.035,660);amb(990,.14,.025,740);}
+   if(prof.ambient==='drip'&&this.step%8===4)amb(520,.22,.05,180);
+   if(prof.ambient==='bell'&&this.step%16===0){amb(392,1.6,.06);amb(587,1.2,.03);}
+   if(prof.ambient==='drum'&&this.step%2===0)amb(58,.28,.16,40);
+   if(prof.ambient==='drone'&&this.step%16===0){amb(55,3.2,.09);amb(58.27,3.2,.06);}
    this.step++;
   };
-  this.musicTimer=setInterval(tick,mode==='town'?600:460);tick();
+  this.musicTimer=setInterval(tick,prof.stepMs);tick();
  }
 }
 export const audio=new AudioEngine();

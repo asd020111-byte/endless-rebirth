@@ -25,7 +25,7 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.30); // 普通≈主角高
+    expect(monsterScale(foe({}))).toBe(0.235); // 普通小怪約主角0.78倍
     expect(monsterScale(foe({elite: true}))).toBe(0.33); // 精英1.1倍
     expect(monsterScale(foe({boss: true}))).toBe(0.35); // 小王1.5倍
     expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(0.47); // 大王2倍
@@ -54,7 +54,7 @@ describe('monster manifest', () => {
     const r = validate(manifest);
     expect(r.clips).toBe(48);
     const m = manifest.monsters ?? {};
-    expect(Object.keys(m)).toHaveLength(105) // 65 靜態 + 40 動畫幀（骷髏9/蝙蝠7/野豬8/射手8/召喚者8）;
+    expect(Object.keys(m)).toHaveLength(113) // 65 靜態 + 48 動畫幀（骷髏9/蝙蝠7/野豬8/射手8/召喚者8/分裂體8）;
     expect(m['elf/s']).toBe('assets/monsters/elf-thief.png');
     for (const id of [...MONSTER_IDS, 'boss']) {
       for (const d of MONSTER_DIRS) {

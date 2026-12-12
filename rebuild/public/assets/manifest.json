@@ -3035,7 +3035,15 @@
   "summoner/walk/4": "assets/monsters/summoner/walk/04.png",
   "summoner/walk/5": "assets/monsters/summoner/walk/05.png",
   "summoner/walk/6": "assets/monsters/summoner/walk/06.png",
-  "summoner/walk/7": "assets/monsters/summoner/walk/07.png"
+  "summoner/walk/7": "assets/monsters/summoner/walk/07.png",
+  "splitter/walk/0": "assets/monsters/splitter/walk/00.png",
+  "splitter/walk/1": "assets/monsters/splitter/walk/01.png",
+  "splitter/walk/2": "assets/monsters/splitter/walk/02.png",
+  "splitter/walk/3": "assets/monsters/splitter/walk/03.png",
+  "splitter/walk/4": "assets/monsters/splitter/walk/04.png",
+  "splitter/walk/5": "assets/monsters/splitter/walk/05.png",
+  "splitter/walk/6": "assets/monsters/splitter/walk/06.png",
+  "splitter/walk/7": "assets/monsters/splitter/walk/07.png"
  },
  "effects": {
   "town-ground": "assets/town/ground.jpg",

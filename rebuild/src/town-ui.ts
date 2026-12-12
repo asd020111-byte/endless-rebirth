@@ -20,7 +20,7 @@ import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
 import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,type Difficulty} from './content';
 import {miniBossTimes,bigBossTime} from './timed';
-import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX} from './skills';
+import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,changeJob,type Job} from './skills';
 import {skillInfoText} from './skill-info';
 import {assistOf,withAssist} from './assist';
 import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
@@ -616,6 +616,14 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   try{
    if(tab==='職業'){
     const sub=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
+    sub('一轉轉職');{const st=jobChangeStatus(p);const info=document.createElement('p');
+     info.textContent=(p.job??'novice')!=='novice'?'已轉職：'+jobs[p.job??'novice']:
+      '條件：角色 Lv10（目前 Lv.'+st.level+(st.levelOk?' ✓':'，還差 '+(10-st.level)+' 級')+'）＋通關第二關迷霧沼澤（'+(st.mistOk?'已通關 ✓':'尚未通關')+'）';
+     panel.append(info);
+     if((p.job??'novice')==='novice')for(const j of Object.keys(jobs).filter(j=>j!=='novice') as Job[]){
+      const b=document.createElement('button');b.type='button';b.textContent='轉職：'+jobs[j];
+      b.onclick=()=>{try{apply(changeJob(p,j));}catch(e){info.textContent=String(e);}};
+      if(!st.can){b.disabled=true;b.style.opacity='.45';}panel.append(b);}}
     sub('職業覺醒');sections.get('職業覺醒')?.();
     sub('技能配置');sections.get('技能配置')?.();
     sub('道具配置');sections.get('道具配置')?.();

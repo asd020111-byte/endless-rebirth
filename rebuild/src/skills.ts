@@ -35,7 +35,10 @@ export const skills:readonly SkillDef[]=[
  {id:'burst',name:'能量衝擊',job:'all',kind:'active',cd:3,power:1.5},
 ];
 export const MAX_SKILL_RANK=5;
-export function changeJob(p:Profile,job:Job):Profile{if(p.run||p.character.level<10||(p.job??'novice')!=='novice'||job==='novice'||!Object.hasOwn(jobs,job))throw Error('Cannot change job');return {...p,job};}
+// 轉職條件（2026-12-12）：Lv10 且至少通關第二關迷霧沼澤；舊存檔已轉職不受影響。
+export function jobChangeStatus(p:Profile){const mistClears=Object.entries(p.records?.clears??{}).filter(([k])=>k.startsWith('mist:')).reduce((a,[,n])=>a+n,0);
+ return {level:p.character.level,levelOk:p.character.level>=10,mistClears,mistOk:mistClears>=1,can:p.character.level>=10&&mistClears>=1&&(p.job??'novice')==='novice'&&!p.run};}
+export function changeJob(p:Profile,job:Job):Profile{if(!jobChangeStatus(p).can||job==='novice'||!Object.hasOwn(jobs,job))throw Error('轉職條件未滿足：需 Lv10 且通關迷霧沼澤');return {...p,job};}
 // 可選技能池：職業相符且未滿級（滿級技能不再出現）。
 export function eligibleSkills(p:Profile){
  const lo=loadoutOf(p);

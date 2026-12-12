@@ -281,7 +281,7 @@ export function billboard(g:G,x:number,y:number,upright:number,fn:(x:number,y:nu
 /** 怪物影子（非小精靈怪）：程式剪影與正式美術共用。 */
 export function drawMonsterShadow(g: G, e: Enemy, pos?: {x:number;y:number}, upright=0): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
-  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
+  const s = e.boss ? 1.7 : e.elite ? 1.15 : 0.8; // 普通小怪影子同步縮小
   // 接觸影子貼地面（蝙蝠飛行時影子在正下方地面），夠大夠深才不顯浮空。
   billboard(g,pos?.x??e.x,(pos?.y??e.y)+2,upright,(x,y)=>{
     g.fillStyle(0x000000, 0.34); g.fillEllipse(x, y, 24 * s, 7 * s);
@@ -295,7 +295,7 @@ export function drawMonsterOverlays(g: G, e: Enemy, time: number, pos?: {x:numbe
 }
 function drawMonsterOverlaysInner(g: G, e: Enemy, time: number, pos?: {x:number;y:number}): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
-  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
+  const s = e.boss ? 1.7 : e.elite ? 1.15 : 0.8; // 普通小怪影子同步縮小
   const x = pos?.x??e.x;
   const y = pos?.y??e.y;
   if (e.elite) {
@@ -370,7 +370,7 @@ function drawMonsterInner(g: G, e: Enemy, time: number, flash: boolean): void {
       g.fillTriangle(e.x + 7 * s, e.y - 12 * s, e.x + 11 * s, e.y - 20 * s, e.x + 13 * s, e.y - 12 * s);
     }
   } else {
-  const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
+  const s = e.boss ? 1.7 : e.elite ? 1.15 : 0.8; // 普通小怪影子同步縮小
   const x = e.x;
   const y = e.y;
   const type = e.type ?? 0;
@@ -621,12 +621,18 @@ function drawFxInner(g: G, f: Fx): void {
     g.fillTriangle(f.x, f.y,
       f.x + Math.cos(sweep - 0.85) * R, f.y + Math.sin(sweep - 0.85) * R,
       f.x + Math.cos(sweep + 0.1) * R, f.y + Math.sin(sweep + 0.1) * R);
-    for (let i = 0; i < 5; i++) {
-      const aa = sweep - i * 0.17;
-      g.lineStyle(8 - i * 1.4, i === 0 ? 0xffffff : (f.color ?? 0xffe08a), (0.95 - i * 0.18) * k);
+    for (let i = 0; i < 8; i++) {
+      const aa = sweep - i * 0.13;
+      g.lineStyle(9 - i * 1.05, i === 0 ? 0xffffff : (f.color ?? 0xffe08a), (0.95 - i * 0.11) * k);
       g.beginPath();
-      g.arc(f.x, f.y, R - i * 4, aa - 0.6, aa + 0.15);
+      g.arc(f.x, f.y, R - i * 3.2, aa - 0.65, aa + 0.15);
       g.strokePath();
+    }
+    // 拖尾粒子火花沿弧飛散
+    for (let i = 0; i < 12; i++) {
+      const aa = sweep - (i % 6) * 0.16, rr = R - (i % 3) * 9 + prog * 14;
+      g.fillStyle(i % 3 ? (f.color ?? 0xffe08a) : 0xffffff, 0.9 * k);
+      g.fillCircle(f.x + Math.cos(aa) * rr, f.y + Math.sin(aa) * rr, 2.2 * k + .6);
     }
     g.fillStyle(0xffffff, 0.9 * k);
     g.fillCircle(f.x + Math.cos(sweep) * R, f.y + Math.sin(sweep) * R, 4);
@@ -706,17 +712,48 @@ function drawFxInner(g: G, f: Fx): void {
     };
     const cfg = P[f.skill ?? 'burst'] ?? P.burst;
     const R = 18 + prog * 52;
+    // 通用層次：光暈核心＋地面衝擊波橢圓＋環繞粒子（不遮擋座標，半透明）
+    g.fillStyle(cfg.c, 0.16 * k); g.fillCircle(f.x, f.y - 6, 26 + prog * 30);
+    g.fillStyle(0xffffff, 0.22 * k); g.fillCircle(f.x, f.y - 6, 12 + prog * 14);
+    g.lineStyle(3, cfg.c, 0.75 * k); g.strokeEllipse(f.x, f.y + 10, R * 2.1, R * .62);
+    g.lineStyle(1.8, cfg.c2, 0.6 * k); g.strokeEllipse(f.x, f.y + 10, R * 1.55, R * .45);
+    for (let i = 0; i < 14; i++) { const a = i * 2.399 + prog * 2.2; const rr = R * (0.55 + (i % 4) * .16);
+      g.fillStyle(i % 2 ? cfg.c : cfg.c2, 0.85 * k);
+      g.fillCircle(f.x + Math.cos(a) * rr, f.y - 6 + Math.sin(a) * rr * .55 - prog * 16, 2.4 * k + .7); }
     if (cfg.shape === 'slash' || cfg.shape === 'arc') {
       for (let i = 0; i < 3; i++) { g.lineStyle(8 - i * 2, i ? cfg.c : cfg.c2, k * (1 - i * .25));
         g.beginPath(); g.arc(f.x, f.y, R - i * 7, -2.4 + prog * 2.2, -1.2 + prog * 2.2); g.strokePath(); }
-    } else if (cfg.shape === 'flame' || cfg.shape === 'bubbles') {
-      for (let i = 0; i < 10; i++) { const a = i * 2.4; const rr = prog * (26 + (i % 4) * 9);
-        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k * .85);
-        g.fillCircle(f.x + Math.cos(a) * rr, f.y - prog * 26 + Math.sin(a) * rr * .5, 7 - prog * 4); }
-    } else if (cfg.shape === 'snow' || cfg.shape === 'star') {
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + prog;
-        g.lineStyle(3, cfg.c, k); g.lineBetween(f.x, f.y, f.x + Math.cos(a) * R, f.y + Math.sin(a) * R);
-        g.fillStyle(cfg.c2, k); g.fillCircle(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R, 3); }
+    } else if (cfg.shape === 'flame') {
+      // 火球爆炸：白熱核心＋火焰舌＋餘燼上升＋地面焦痕殘留
+      g.fillStyle(0xffffff, .9 * k); g.fillCircle(f.x, f.y - 8, 13 * k + 3);
+      g.fillStyle(cfg.c2, .85 * k); g.fillCircle(f.x, f.y - 8, 20 * k + 5);
+      for (let i = 0; i < 12; i++) { const a = i * 2.4; const rr = prog * (30 + (i % 4) * 11);
+        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k * .9);
+        g.fillEllipse(f.x + Math.cos(a) * rr, f.y - 8 - prog * 30 + Math.sin(a) * rr * .5, 9 - prog * 4, 13 - prog * 6); }
+      for (let i = 0; i < 10; i++) { g.fillStyle(0xffcc66, k);
+        g.fillCircle(f.x + Math.sin(i * 3.7) * 30, f.y - prog * 58 - (i % 3) * 9, 1.8); }
+      g.fillStyle(0x3a2415, .35 * k); g.fillEllipse(f.x, f.y + 11, R * 1.5, R * .4);
+    } else if (cfg.shape === 'bubbles') {
+      // 毒霧擴散：地面霧團＋泡泡上升＋殘留毒圈
+      g.fillStyle(cfg.c, .22 * k); g.fillEllipse(f.x, f.y + 8, R * 2.2, R * .7);
+      for (let i = 0; i < 14; i++) { const a = i * 2.4; const rr = prog * (26 + (i % 4) * 10);
+        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k * .8);
+        g.fillCircle(f.x + Math.cos(a) * rr, f.y - prog * 34 + Math.sin(a) * rr * .45, 6.5 - prog * 3);
+        g.fillStyle(0xffffff, k * .5); g.fillCircle(f.x + Math.cos(a) * rr - 2, f.y - prog * 34 + Math.sin(a) * rr * .45 - 2, 1.6); }
+    } else if (cfg.shape === 'snow') {
+      // 冰霜碎裂：冰晶尖刺＋碎片飛散＋地面凍圈
+      g.fillStyle(cfg.c, .18 * k); g.fillEllipse(f.x, f.y + 10, R * 2, R * .58);
+      for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9 + prog * .6;
+        const tx = f.x + Math.cos(a) * R, ty = f.y - 4 + Math.sin(a) * R * .7;
+        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k * .95);
+        g.fillTriangle(f.x + Math.cos(a + 1.57) * 6, f.y - 4 + Math.sin(a + 1.57) * 4, f.x + Math.cos(a - 1.57) * 6, f.y - 4 + Math.sin(a - 1.57) * 4, tx, ty);
+        g.fillCircle(tx, ty, 2.6); }
+      for (let i = 0; i < 10; i++) { const a = i * 2.8; g.fillStyle(0xffffff, k);
+        g.fillCircle(f.x + Math.cos(a) * prog * 58, f.y - 14 + Math.sin(a) * prog * 30 + prog * prog * 22, 1.9); }
+    } else if (cfg.shape === 'star') {
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + prog;
+        g.lineStyle(3.5, cfg.c, k); g.lineBetween(f.x, f.y - 6, f.x + Math.cos(a) * R, f.y - 6 + Math.sin(a) * R);
+        g.fillStyle(cfg.c2, k); g.fillCircle(f.x + Math.cos(a) * R, f.y - 6 + Math.sin(a) * R, 3.4); }
     } else if (cfg.shape === 'arrows' || cfg.shape === 'lines') {
       for (let i = -2; i <= 2; i++) { g.lineStyle(3, cfg.c, k);
         g.lineBetween(f.x - 34 + prog * 50, f.y + i * 13, f.x - 8 + prog * 50, f.y + i * 13); }
@@ -724,10 +761,17 @@ function drawFxInner(g: G, f: Fx): void {
       g.lineStyle(3, cfg.c2, k);
       for (let i = 0; i < 7; i++) { const a = i * .9; g.lineBetween(f.x, f.y + 8, f.x + Math.cos(a) * R, f.y + 8 + Math.sin(a) * R * .35); }
       g.fillStyle(cfg.c, k * .7); g.fillEllipse(f.x, f.y + 8, R * 1.7, R * .5);
+      for (let i = 0; i < 9; i++) { const a = i * 2.5; const rr = prog * 52;
+        g.fillStyle(i % 2 ? cfg.c : cfg.c2, k);
+        g.fillRect(f.x + Math.cos(a) * rr - 3, f.y + 4 + Math.sin(a) * rr * .35 - prog * (1 - prog) * 90, 6, 5); }
     } else if (cfg.shape === 'bolt') {
       g.lineStyle(3.5, cfg.c, k); let px = f.x - 26, py = f.y - 34;
       for (let i = 1; i <= 5; i++) { const nx = f.x - 26 + i * 11, ny = f.y - 34 + i * 13 + (i % 2 ? 9 : -9);
         g.lineBetween(px, py, nx, ny); px = nx; py = ny; }
+      for (let br = 0; br < 3; br++) { g.lineStyle(2.2, cfg.c, k * .85); let qx = f.x, qy = f.y - 10; const ba = br * 2.1 + .6;
+        for (let i = 1; i <= 4; i++) { const nx = f.x + Math.cos(ba) * i * 15 + (i % 2 ? 7 : -7), ny = f.y - 10 + Math.sin(ba) * i * 11 + (i % 2 ? -6 : 6);
+          g.lineBetween(qx, qy, nx, ny); qx = nx; qy = ny; } }
+      g.fillStyle(0xffffff, .8 * k); g.fillCircle(f.x, f.y - 10, 6 * k + 2);
       g.lineStyle(2, cfg.c2, k); g.strokeCircle(f.x, f.y, R * .7);
     } else if (cfg.shape === 'shield') {
       g.lineStyle(3.5, cfg.c, k * .9); g.strokeEllipse(f.x, f.y - 8, 52, 72);
