@@ -16,7 +16,7 @@ describe('selectClip fallback',()=>{
   expect(selectClip(m2,'male','sw','attack',true)?.direction).toBe('w');
   expect(selectClip(m2,'male','ne','attack',false)?.direction).toBe('e');
   expect(selectClip(m2,'male','nw','attack',false)?.direction).toBe('w');
-  expect(selectClip(m2,'male','n','attack',false)?.direction).toBe('s');
+  expect(selectClip(m2,'male','n','attack',false)?.direction).toBe('e'); // 無 n clip 時最近方向（正式 manifest 男角八方向齊全）
   // 女角尚無 attack：不拿男圖冒充，照舊 idle/walk fallback（此 manifest 無女 clip 故 null）
   expect(selectClip(m2,'female','s','attack',false)).toBeNull();
  });
