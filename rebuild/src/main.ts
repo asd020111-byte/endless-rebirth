@@ -172,8 +172,20 @@ class Arena extends Phaser.Scene {
    if(sold.sold>0)this.showNotice('自動販售 '+sold.sold+' 件裝備，+'+sold.gold+'G');
    this.state={...this.state,profile:prof};this.save();
    this.showUnlocks(before,this.state.profile);}}});
- for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>{if(this.blocked)return;const p=this.state.profile;try{if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;}else if(i===3)this.state.battle.loot=reroll(c,p);else if(i===4)this.state.battle.loot=banish(c,c.offers[0],p);}else if(pending(p)){const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(c){this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');}this.cachedChoices=[];}else if(!p.run){this.showNotice('請到公會找接待員轉職（公會委託）');}this.save();}catch(e){this.hud.setText(String(e));}});this.options.push(t);}
- this.battleUI=new BattleUI(actions,i=>this.options[i]?.emit('pointerdown'));
+ // 三選一/寶箱選擇直接處理（不經 Phaser 隱藏文字 emit）：點擊即生效，
+ // 失敗顯示中文提示且面板保留可重選，絕不靜默卡住（2026-12-13 寶箱卡住根治）。
+ const handleChoice=(i:number)=>{const p=this.state.profile;try{
+   if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;
+    if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;audio.play('choose');}
+    else if(i===3){if(c.rerolls<1){this.showNotice('重抽次數已用完，請直接選擇獎勵');return;}this.state.battle.loot=reroll(c,p);}
+    else if(i===4){if(c.banished.length>=3){this.showNotice('放逐已達上限，請直接選擇獎勵');return;}this.state.battle.loot=banish(c,c.offers[0],p);}}
+   else if(pending(p)){const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(c){this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');}this.cachedChoices=[];}
+   else if(!p.run){this.showNotice('請到公會找接待員轉職（公會委託）');return;}
+   else return;
+   this.blocked=false;this.save();
+  }catch(e){this.showNotice('選擇失敗，請再點一次：'+String(e));}};
+ for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>handleChoice(i));this.options.push(t);}
+ this.battleUI=new BattleUI(actions,handleChoice);
  window.addEventListener('er-reset-view',()=>{const r=this.state?.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  // R2 三種移動：點擊走過去（短按）、按住移動（按住/拖曳往該方向）、虛擬搖桿。
  // 面板展開／結算／三選一開啟時不移動，避免誤觸。
@@ -820,7 +832,7 @@ class Arena extends Phaser.Scene {
   else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,!!assistOf(p).autoIdle);
   if(this.townMoving)this.tutorialMoved=true;
   {const tp=autoAdvanceTutorial(this.state.profile,{moved:this.tutorialMoved,chestOpened:b.loot?.opened??0});if(tp!==this.state.profile){this.state.profile=tp;this.save();}}
-  this.tutorialUI?.update(this.state.profile);
+  this.tutorialUI?.update(this.state.profile,labels.some(l=>!!l)); // 選擇面板開啟時引導隱藏不遮擋
   if(this.hud.visible)this.hud.setVisible(false);
   this.art.clear();this.monsterOverlay.clear();
   if(!r){

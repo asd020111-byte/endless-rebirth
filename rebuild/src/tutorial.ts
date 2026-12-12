@@ -79,7 +79,8 @@ export function mountTutorial(onNext:()=>void,onSkip:()=>void){
  let lastKey='';
  return {
   root,
-  update(p:Profile){
+  update(p:Profile,hide=false){
+   if(hide){if(!root.hidden)root.hidden=true;return;} // 三選一/寶箱面板開啟時引導讓位，絕不遮擋點擊
    const step=tutorialStep(p);
    if(step===null){if(!root.hidden)root.hidden=true;lastKey='';return;}
    const s=TUTORIAL_STEPS[step];

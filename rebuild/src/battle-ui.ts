@@ -152,7 +152,7 @@ export class BattleUI{
   const hasChoices=labels.some(l=>l);
   if(this.choicesOverlay.hidden===hasChoices)this.choicesOverlay.hidden=!hasChoices;
   if(hasChoices){const remain=Math.max(1,r.progress.level-1-(r.chosen??0));this.setText('choicesTitle',this.choicesTitle,labels.includes('重抽')?'🎁 開寶箱・選擇獎勵':'⬆ 升級！選擇技能'+(remain>1?'（還有 '+remain+' 次）':''));}
-  Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label;
+  Array.from(this.options.children).forEach((e,i)=>{const button=e as HTMLButtonElement;if(button.disabled)button.disabled=false;const label=labels[i]??'';if(button.hidden===!!label)button.hidden=!label; // 逾時保險：選擇鈕永不禁用卡死
    if(button.dataset.label!==label){button.dataset.label=label;
     const sk=skills.find(x=>label.includes(x.name));const lt=(Object.entries(lootNames) as [Loot,string][]).find(([,n])=>label.includes(n));
     const icon=sk?import.meta.env.BASE_URL+'assets/icons/skills/'+sk.id+'.png':lt?import.meta.env.BASE_URL+'assets/icons/items/'+lt[0]+'.png':'';
