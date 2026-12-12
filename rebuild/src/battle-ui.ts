@@ -13,7 +13,7 @@ export class BattleUI{
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
   this.root.id='battle-ui';this.root.hidden=true;
-  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="120" height="90" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices-overlay" hidden><div class="choices-card"><h2 class="choices-title"></h2><div class="choices"></div></div></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
+  this.root.innerHTML='<div class="vitals"><div data-info></div><progress aria-label="生命值" data-hp></progress><progress aria-label="副本經驗" data-xp></progress><button class="dps-toggle" aria-label="傷害統計"></button><div class="dps-detail" hidden></div></div><button class="settings" aria-label="設定">⚙</button><div class="radar"><canvas width="240" height="180" aria-label="小地圖"></canvas><div class="battle-timer"></div><div data-counts></div></div><div class="controls"></div><div class="battle-menu" hidden></div><div class="choices-overlay" hidden><div class="choices-card"><h2 class="choices-title"></h2><div class="choices"></div></div></div><div class="notices" aria-live="polite"></div><div class="battle-status"></div><div class="skill-bar" aria-label="技能列"></div><div class="loadout"><div data-loot></div></div>';
   const q=<T extends HTMLElement>(s:string)=>this.root.querySelector<T>(s)!;
   this.hp=q('[data-hp]');this.xp=q('[data-xp]');this.info=q('[data-info]');this.counts=q('[data-counts]');
   this.skillBar=q('.skill-bar');this.loot=q('[data-loot]');this.map=q('.radar canvas');this.menu=q('.battle-menu');
@@ -37,7 +37,7 @@ export class BattleUI{
   this.pauseLoading.className='pause-loading';
   const resumeBtn=document.createElement('button');resumeBtn.className='pause-resume';resumeBtn.textContent='繼續遊戲';
   resumeBtn.onclick=()=>actions['暫停/續玩']?.();
-  const pauseHint=document.createElement('p');pauseHint.className='pause-hint';pauseHint.textContent='點擊、按住或虛擬搖桿都能移動';
+  const pauseHint=document.createElement('p');pauseHint.className='pause-hint';pauseHint.textContent='短點走過去，或按住拖曳浮動搖桿移動';
   this.pauseOverlay.append(pauseTitle,this.pauseLoading,resumeBtn,pauseHint);
   this.pauseOverlay.hidden=true;this.root.append(this.pauseOverlay);
   this.report.className='settlement-report';this.reportBody.className='settlement-body';
@@ -77,7 +77,7 @@ export class BattleUI{
   if(r.phase==='paused')this.setText('pauseLoading',this.pauseLoading,loadingText||'素材已就緒');
   if(r.phase==='finished'&&this.reported!==r.id){this.menu.hidden=true;renderSettlement(this.reportBody,b,p);this.reported=r.id;}
   if(this.runId!==r.id){this.runId=r.id;this.lastGold=r.gold;this.lastSkillSig='';}
-  this.setText('info',this.info,(p.name??'冒險者')+' Lv.'+p.character.level+'｜HP '+Math.ceil(r.hp)+'/'+r.maxHp+'｜副本 Lv.'+r.progress.level);
+  this.setText('info',this.info,(p.name??'冒險者')+' Lv.'+p.character.level+'｜副本'+r.progress.level+'\nHP '+Math.ceil(r.hp)+'/'+r.maxHp);
   if(this.hp.max!==r.maxHp)this.hp.max=r.maxHp;
   if(Math.abs(this.hp.value-r.hp)>.5)this.hp.value=r.hp;
   const xpMax=r.progress.level*5; // 副本 LV 門檻 level×5（顯示用，與 domain 一致）
@@ -130,6 +130,14 @@ export class BattleUI{
     button.querySelector('.choice-desc')!.textContent=rest.join('\n');}});
   // 小地圖節流：120ms 重畫一次（原每幀重畫是卡頓來源之一）。
   const now=performance.now();if(now-this.lastRadar<120)return;this.lastRadar=now;
-  const c=this.map.getContext('2d');if(c){c.fillStyle='#14241d';c.fillRect(0,0,120,90);const dot=(x:number,y:number,color:string,size:number)=>{c.fillStyle=color;c.fillRect(Math.max(0,Math.min(118,x/800*120)),Math.max(0,Math.min(88,y/600*90)),size,size);};for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?4:e.elite?3:2);for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',5);if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',6);dot(b.player.x,b.player.y,'#a4e3ff',4);}
+  const c=this.map.getContext('2d');if(c){const W=240,H=180;c.fillStyle='#14241d';c.fillRect(0,0,W,H);
+   // 小地圖局部範圍1500x1125置中玩家（全圖5400x4050標記會擠成一點）
+   const mx=(x:number)=>Math.max(5,Math.min(W-5,W/2+(x-b.player.x)/950*W)),my=(y:number)=>Math.max(5,Math.min(H-5,H/2+(y-b.player.y)/712*H)); // 局部雷達置中玩家，邊緣標記夾邊
+   const dot=(x:number,y:number,color:string,r:number)=>{c.fillStyle=color;c.beginPath();c.arc(mx(x),my(y),r,0,7);c.fill();};
+   for(const d of b.drops)dot(d.x,d.y,'#f4d06f',2.5);
+   for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?7:e.elite?5:3.5);
+   for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',6);
+   if(b.portal)dot(b.portal.x,b.portal.y,'#c9a2ff',7);
+   c.strokeStyle='#a4e3ff';c.lineWidth=2.5;c.beginPath();c.arc(mx(b.player.x),my(b.player.y),8,0,7);c.stroke();dot(b.player.x,b.player.y,'#a4e3ff',5);}
  }
 }

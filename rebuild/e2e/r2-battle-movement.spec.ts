@@ -42,15 +42,14 @@ test('R2 town: joystick, hold and click movement',async({page})=>{
  const errors=errorsOf(page);
  await page.setViewportSize({width:1280,height:800});
  await create(page,'移動員');
- await expect(page.locator('#virtual-joystick')).toBeVisible();
+ await expect(page.locator('#virtual-joystick')).toHaveCount(0); // 固定搖桿已移除
  await expect.poll(async()=>dotX(page),{timeout:30000}).toBeGreaterThan(140);
  await page.waitForTimeout(6000);
  const before=await dotX(page);
- // 虛擬搖桿向右推
- const joy=await page.locator('#virtual-joystick').boundingBox();
- await page.mouse.move(joy!.x+joy!.width/2,joy!.y+joy!.height/2);
+ // 浮動搖桿：任意處按住向右拖曳
+ await page.mouse.move(640,400);
  await page.mouse.down();
- await page.mouse.move(joy!.x+joy!.width/2+40,joy!.y+joy!.height/2,{steps:5});
+ await page.mouse.move(700,400,{steps:5});
  await expect.poll(async()=>dotX(page),{timeout:10000}).toBeGreaterThan(before+8);
  await page.mouse.up();
  await page.screenshot({path:SHOTS+'desktop-town-joystick.png'});
@@ -75,7 +74,7 @@ test('R2 portrait battle: ground, HUD, skill bar, joystick, boundary drops',asyn
  await expect(page.locator('.battle-timer')).toContainText('1:');
  await expect(page.locator('.skill-chip')).toHaveCount(3);
  await expect(page.locator('.dps-toggle')).toContainText('DPS');
- await expect(page.locator('#virtual-joystick')).toBeVisible();
+ await expect(page.locator('#virtual-joystick')).toHaveCount(0); // 固定搖桿已移除
  await page.locator('.dps-toggle').click();
  await expect(page.locator('.dps-detail')).toBeVisible();
  await page.waitForTimeout(7000); // 手繪地面 lazy load

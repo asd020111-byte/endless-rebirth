@@ -12,6 +12,7 @@ class MockG {
   fillTriangle(...a: unknown[]) { this.calls.push({m: 'fillTriangle', args: a}); return this; }
   lineStyle(...a: unknown[]) { this.calls.push({m: 'lineStyle', args: a}); return this; }
   strokeCircle(...a: unknown[]) { this.calls.push({m: 'strokeCircle', args: a}); return this; }
+  strokeEllipse(...a: unknown[]) { this.calls.push({m: 'strokeEllipse', args: a}); return this; }
   lineBetween(...a: unknown[]) { this.calls.push({m: 'lineBetween', args: a}); return this; }
   beginPath() { this.calls.push({m: 'beginPath', args: []}); return this; }
   arc(...a: unknown[]) { this.calls.push({m: 'arc', args: a}); return this; }
@@ -168,7 +169,7 @@ describe('drawChest and drawDrop', () => {
     expect(a.count('fillRoundedRect')).toBeGreaterThanOrEqual(2);
     const b = g();
     drawDrop(b, 50, 50, 0);
-    expect(b.count('fillCircle')).toBeGreaterThanOrEqual(2);
+    expect(b.count('fillEllipse')).toBeGreaterThanOrEqual(3); // 落地影子＋貼地幣面
   });
 });
 

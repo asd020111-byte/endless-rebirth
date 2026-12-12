@@ -1,4 +1,4 @@
-// R2 移動輸入：點擊走過去／按住移動／虛擬搖桿（＋鍵盤保留）。
+// 移動輸入：短點走過去／浮動搖桿拖曳（＋鍵盤保留）。
 // 純邏輯與 DOM 搖桿分開，純函式可單元測試；主城與副本共用同一套。
 export type Vec={x:number;y:number};
 export const ZERO:Vec={x:0,y:0};
@@ -26,7 +26,7 @@ export function floatingVector(down:Vec,current:Vec,radius=60):Vec{
  return joystickVector(current.x-down.x,current.y-down.y,radius,.12);
 }
 /**
- * 四種輸入合成，優先序：虛擬搖桿 > 按住 > 鍵盤 > 點擊目標。
+ * 輸入合成，優先序：浮動搖桿 > 鍵盤 > 點擊目標。
  * 任一手動輸入出現即取消點擊目標（由呼叫端清掉 target）。
  */
 export function resolveInput(o:{joystick:Vec;hold:Vec;keys:Vec;clickTarget:Vec|null;pos:Vec}):Vec{
@@ -43,50 +43,4 @@ export function arrived(pos:Vec,target:Vec|null,r=4):boolean{
  return !target||Math.hypot(target.x-pos.x,target.y-pos.y)<=r;
 }
 
-/** 虛擬搖桿 DOM 元件（左下角固定，不擋重要 HUD）。 */
-export class VirtualJoystick{
- root=document.createElement('div');
- private knob=document.createElement('div');
- vector:Vec={...ZERO};
- private pointerId:number|null=null;
- constructor(){
-  this.root.id='virtual-joystick';
-  this.root.setAttribute('aria-label','虛擬搖桿');
-  this.knob.className='vj-knob';
-  this.root.append(this.knob);
-  const R=42;
-  const setFromEvent=(e:PointerEvent)=>{
-   const r=this.root.getBoundingClientRect();
-   const cx=r.left+r.width/2,cy=r.top+r.height/2;
-   let dx=e.clientX-cx,dy=e.clientY-cy;
-   const d=Math.hypot(dx,dy);
-   if(d>R){dx=dx/d*R;dy=dy/d*R;}
-   this.knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
-   this.vector=joystickVector(dx,dy,R);
-  };
-  const release=(e:PointerEvent)=>{
-   if(this.pointerId!==e.pointerId)return;
-   this.pointerId=null;this.vector={...ZERO};
-   this.knob.style.transform='translate(-50%,-50%)';
-   this.root.classList.remove('active');
-  };
-  this.root.addEventListener('pointerdown',e=>{
-   e.preventDefault();e.stopPropagation();
-   this.pointerId=e.pointerId;
-   this.root.setPointerCapture(e.pointerId);
-   this.root.classList.add('active');
-   setFromEvent(e);
-  });
-  this.root.addEventListener('pointermove',e=>{
-   if(this.pointerId!==e.pointerId)return;
-   e.preventDefault();setFromEvent(e);
-  });
-  this.root.addEventListener('pointerup',release);
-  this.root.addEventListener('pointercancel',release);
-  document.body.append(this.root);
- }
- setVisible(v:boolean){
-  this.root.hidden=!v;
-  if(!v&&this.pointerId!==null){this.pointerId=null;this.vector={...ZERO};this.knob.style.transform='translate(-50%,-50%)';this.root.classList.remove('active');}
- }
-}
+// 左下固定搖桿已移除（2026-12-12 使用者要求）：只保留浮動搖桿＋點擊＋鍵盤。

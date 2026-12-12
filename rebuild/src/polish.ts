@@ -277,8 +277,11 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
 export function drawMonsterShadow(g: G, e: Enemy): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
-  g.fillStyle(0x000000, 0.3);
-  g.fillEllipse(e.x, e.y + 1, 18 * s, 5 * s);
+  // 接觸影子貼地面（蝙蝠飛行時影子在正下方地面），夠大夠深才不顯浮空。
+  g.fillStyle(0x000000, 0.38);
+  g.fillEllipse(e.x, e.y + 2, 34 * s, 10 * s);
+  g.fillStyle(0x000000, 0.25);
+  g.fillEllipse(e.x, e.y + 2, 22 * s, 6 * s);
 }
 
 /** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */
@@ -506,28 +509,25 @@ export function drawPortal(g: G, x: number, y: number, time: number): void {
 
 /** Little treasure chest with a pulsing gold halo. */
 export function drawChest(g: G, x: number, y: number, time: number): void {
-  const halo = 0.25 + 0.15 * Math.sin(time * 3);
-  g.lineStyle(1.5, 0xf4d06f, halo);
-  g.strokeCircle(x, y, 15);
-  g.fillStyle(0x7a5230, 1);
-  g.fillRoundedRect(x - 9, y - 7, 18, 14, 3);
-  g.fillStyle(0x5d3d22, 1);
-  g.fillRoundedRect(x - 9, y - 11, 18, 6, 3);
-  g.fillStyle(0xe8cb65, 1);
-  g.fillRect(x - 1.5, y - 11, 3, 18);
-  g.fillStyle(0x2b1d12, 1);
-  g.fillCircle(x, y - 1, 2);
+  // 落地：接觸影子在地面、光圈貼地橢圓、箱底壓在 y+8，不浮空。
+  const halo = 0.35 + 0.15 * Math.sin(time * 3);
+  g.fillStyle(0x000000, 0.4); g.fillEllipse(x, y + 8, 30, 9);
+  g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 36, 13);
+  g.fillStyle(0xf4d06f, 0.10); g.fillTriangle(x - 10, y + 7, x + 10, y + 7, x, y - 34);
+  g.fillStyle(0x7a5230, 1); g.fillRoundedRect(x - 11, y - 8, 22, 16, 3);
+  g.fillStyle(0x5d3d22, 1); g.fillRoundedRect(x - 11, y - 13, 22, 7, 3);
+  g.fillStyle(0xe8cb65, 1); g.fillRect(x - 2, y - 13, 4, 21);
+  g.fillStyle(0x2b1d12, 1); g.fillCircle(x, y, 2.4);
 }
 
 /** Gold coin drop with shine. */
 export function drawDrop(g: G, x: number, y: number, time: number): void {
+  // 金幣/經驗落地：地面接觸影子＋貼地橢圓幣面，磁吸時整體移動不飄。
   const shimmer = 0.85 + 0.15 * Math.sin(time * 5 + x);
-  g.fillStyle(0xe8cb65, shimmer);
-  g.fillCircle(x, y, 5);
-  g.fillStyle(0xf7dc8a, shimmer);
-  g.fillCircle(x, y, 3);
-  g.fillStyle(0xffffff, 0.9);
-  g.fillCircle(x - 1.5, y - 1.5, 1);
+  g.fillStyle(0x000000, 0.38); g.fillEllipse(x, y + 3, 16, 5);
+  g.fillStyle(0xc9a24a, shimmer); g.fillEllipse(x, y, 13, 9);
+  g.fillStyle(0xe8cb65, shimmer); g.fillEllipse(x, y - 1, 11, 7);
+  g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 2, y - 2.5, 1.2);
 }
 
 export type Fx = {

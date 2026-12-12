@@ -706,7 +706,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    panel.append(note);
   }else{
    const lines=[
-    '移動：點擊地面走過去、按住往該方向移動、虛擬搖桿、方向鍵／WASD。',
+    '移動：短點地面走過去、按住拖曳浮動搖桿（往拖曳方向走）、方向鍵／WASD。',
     '互動：走近 NPC，點畫面中央互動按鈕（例如「和商人交談」）。',
     '戰鬥暫停：點右上齒輪選單「暫停/續玩」，或切換分頁自動暫停。',
     '存檔：設定→遊戲→存檔管理。',

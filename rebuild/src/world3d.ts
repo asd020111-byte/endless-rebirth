@@ -1,6 +1,7 @@
 // 3D 地圖層（Three.js）：主城與副本的立體地面/建築/物件，
 // 角色、怪物、特效與 UI 仍由 Phaser/DOM 繪製在其上（2.5D 角色站在 3D 世界）。
 // WebGL 不可用或載入失敗時 ready=false，主程式自動保留原本 2D 地面（不黑屏）。
+import {DUNGEON_PROPS} from './dungeon-props';
 export type WorldMode='town'|'forest'|'mist'|'ruins'|'ember'|'abyss';
 export interface WorldFrame{mode:WorldMode;x:number;y:number;zoom:number;rot:number;crowd:{x:number;y:number}[];fpsCap?:number}
 type Any=any;
@@ -14,7 +15,7 @@ const K=2.3; // 主城場景統一縮放：建築/噴泉/NPC/物件/相機目標
 export class World3D{
  ready=false;private THREE:Any;private renderer:Any;private scene:Any;private cam:Any;
  private town:Any;private dungeon:Any;private buildingMats:{x:number;y:number;mats:Any[]}[]=[];private crowdSprites:Any[]=[];private dungeonId='';
- private groundMats:Record<string,Any>={};private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
+ private groundMats:Record<string,Any>={};private dungeonPropMats:{x:number;y:number;h:number;mat:Any}[]=[];private leafTexCache:Record<string,Any>={};private roofTexCache:Any;private lastRender=0;private targetPos={x:0,z:0};
  constructor(){void this.init();}
  private async init(){
   try{
@@ -30,7 +31,7 @@ export class World3D{
    el.id='world3d';el.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none';
    document.body.prepend(el);
    this.scene=new T.Scene();this.scene.background=new T.Color(0x8fb8a4);
-   this.scene.fog=new T.Fog(0x8fb8a4,58,165);
+   this.scene.fog=new T.Fog(0x8fb8a4,70,220);
    this.cam=new T.PerspectiveCamera(50,innerWidth/innerHeight,.1,400);
    this.scene.add(new T.HemisphereLight(0xfff2d8,0x5d7a4a,1.25));this.scene.add(new T.AmbientLight(0xfff4e0,.38));
    const sun=new T.DirectionalLight(0xffe8b8,1.55);sun.position.set(24,36,16);sun.castShadow=true;
@@ -140,7 +141,7 @@ export class World3D{
  private buildTown(){
   const T=this.THREE,g=new T.Group();
   const grassTex=this.tex('assets/dungeons/forest.jpg');grassTex.wrapS=grassTex.wrapT=T.RepeatWrapping;grassTex.repeat.set(26,26);
-  const grass=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:grassTex,color:0x9db98a,roughness:1}));
+  const grass=new T.Mesh(new T.PlaneGeometry(1700,1700),new T.MeshStandardMaterial({map:grassTex,color:0x9db98a,roughness:1}));
   grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;g.add(grass);
   const plazaTex=this.tex('assets/town/plaza.jpg');plazaTex.wrapS=plazaTex.wrapT=T.MirroredRepeatWrapping;plazaTex.repeat.set(1.35,1.35);
   const plaza=new T.Mesh(new T.PlaneGeometry(96,72),new T.MeshStandardMaterial({map:plazaTex,roughness:1}));
@@ -260,10 +261,10 @@ export class World3D{
  private buildDungeon(){
   const T=this.THREE,g=new T.Group();
   const underTex=this.tex('assets/dungeons/forest.jpg');underTex.wrapS=underTex.wrapT=T.RepeatWrapping;underTex.repeat.set(26,26);
-  const under=new T.Mesh(new T.PlaneGeometry(720,720),new T.MeshStandardMaterial({map:underTex,color:0x8aa87c,roughness:1}));
+  const under=new T.Mesh(new T.PlaneGeometry(1700,1700),new T.MeshStandardMaterial({map:underTex,color:0x8aa87c,roughness:1}));
   under.rotation.x=-Math.PI/2;under.position.y=-.08;under.receiveShadow=true;g.add(under);
   for(const id of ['forest','mist','ruins','ember','abyss']){
-   const m=this.ground('assets/dungeons/'+id+'.jpg',190,146,3);
+   const m=this.ground('assets/dungeons/'+id+'.jpg',430,330,7); // 地面隨面積5倍延伸
    m.visible=id==='forest';this.groundMats[id]=m;g.add(m);
   }
   // 翠語森林立體物件：樹幹圓柱＋樹冠球體（真 3D 體積）＋GPT 物件 billboard 混排
@@ -283,8 +284,10 @@ export class World3D{
     crown.position.set(x,h+2.1,z);crown.rotation.y=rnd()*3;g.add(crown);
    }
   }
-  for(const [n,x,y,h] of [['tree',90,80,8],['pine',710,90,8],['tree',80,520,8],['pine',720,515,8],['stump',250,140,3.4],['pillar',560,150,6],['bush',180,430,3.6],['rock',630,440,3.8]] as [string,number,number,number][])
-   g.add(this.sprite('assets/props/'+n+'.png',wx(x),wz(y),h*.78,h,.94));
+  // 與 2D/碰撞共用 DUNGEON_PROPS：視覺佔地=碰撞，不站上石柱樹冠。
+  const h3:Record<string,number>={tree:8,pine:8,pillar:6.4,lamp:4.6,rock:2.6,bush:2.4,stump:2.4,fence:2.2};
+  for(const pr of DUNGEON_PROPS){const h=h3[pr.name]??3;const grp=this.sprite('assets/props/'+pr.name+'.png',wx(pr.x),wz(pr.y),h*.78,h,.94);
+   g.add(grp);const sp=grp.children.find((c:Any)=>c.isSprite);if(sp)this.dungeonPropMats.push({x:pr.x,y:pr.y,h:pr.h,mat:sp.material});}
   return g;
  }
  update(f:WorldFrame){
@@ -297,6 +300,11 @@ export class World3D{
   if(Math.abs(this.renderer.getPixelRatio()-pr)>.01)this.renderer.setPixelRatio(pr);
   const isTown=f.mode==='town';
   this.town.visible=isTown;this.dungeon.visible=!isTown;
+  // 玩家在高物件後方（北側）時物件半透明：Phaser 角色在 3D 畫布之上，
+  // 不淡化會看起來站在樹冠/石柱上；淡化後正確讀作被遮擋。
+  if(!isTown)for(const pm of this.dungeonPropMats){
+   const behind=pm.h>=100&&f.y<pm.y&&pm.y-f.y<pm.h&&Math.abs(f.x-pm.x)<70;
+   const target=behind?.32:1;pm.mat.opacity+=(target-pm.mat.opacity)*.25;}
   if(!isTown&&this.dungeonId!==f.mode){
    this.dungeonId=f.mode;
    for(const [id,m] of Object.entries(this.groundMats))m.visible=id===f.mode;

@@ -36,7 +36,7 @@ test('R2 stuck fix: paused old run cold load, resume, safe chests',async({page})
  // 中央按鈕真的恢復
  await page.getByRole('button',{name:'繼續遊戲'}).click();
  await expect(page.locator('.pause-overlay')).toBeHidden();
- await expect(page.locator('#virtual-joystick')).toBeVisible();
+ await expect(page.locator('#virtual-joystick')).toHaveCount(0); // 固定搖桿已移除
  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('endless-rebirth-v1')!).profile.run.phase),{timeout:10000}).toBe('active');
  await page.waitForTimeout(1500);
  await page.screenshot({path:SHOTS+'portrait-resumed.png'});

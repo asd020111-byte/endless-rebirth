@@ -22,8 +22,9 @@ import {cardIdFor,cardDropChance} from './cards';
 import {miniBossTimes,bigBossTime,chestCostFor,rollElf,elfSpawnAt,miniBossHp,bigBossHp,kingdomMiniHp,kingdomBossHp,grantElfKingdomRewards,ELF_COLORS} from './timed';
 import {trackKill,trackChest} from './achievements';
 import {talentCores,talentFx} from './talent-web';
+import {pushOutOfProps} from './dungeon-props';
 export type Point={x:number;y:number};
-export function enemyRadius(e:Enemy){return e.bigBoss||e.kingdomBoss?42:e.boss?30:e.elite?22:16;}
+export function enemyRadius(e:Enemy){return e.bigBoss||e.kingdomBoss?34:e.boss?24:e.elite?18:16;} // 與新體型同步
 export type Enemy=Point&{type?:number;boss?:boolean;bigBoss?:boolean;kingdomBoss?:boolean;kingdomMini?:boolean;elf?:boolean;elfColor?:number;fleeUntil?:number;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;maxHp?:number;phase?:number;kbx?:number;kby?:number};
 export type Drop=Point&{xp:number;gold:number};
 export type BossDrop={name:string;quality:string;x?:number;y?:number;slot?:string};
@@ -36,7 +37,8 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // 上方 HUD 約佔 110 世界單位、下方技能列約 70；掉落／寶箱／傳送門夾在
 // HUD 安全區（x56..744、y124..500），不再被 HUD 切掉。舊存檔已卡邊緣的
 // 掉落，暫停中也會被夾回安全區（clampBattleDrops）。
-export const ARENA={w:2400,h:1800,x0:-800,y0:-600,dropMargin:40,pickupRadius:28,magnetRadius:120,safe:{left:-760,right:1560,top:-560,bottom:1160}};
+// 副本面積擴大5倍（2026-12-12）：5400x4050（舊2400x1800的5.06倍面積），中心仍(400,300)舊存檔位置不變。
+export const ARENA={w:5400,h:4050,x0:-2300,y0:-1725,dropMargin:40,pickupRadius:28,magnetRadius:120,safe:{left:-2260,right:3060,top:-1685,bottom:2285}};
 export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
  if(margin===ARENA.dropMargin){
   pt.x=Math.max(ARENA.safe.left,Math.min(ARENA.safe.right,pt.x));
@@ -49,8 +51,8 @@ export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
 }
 /** 把掉落／寶箱／傳送門夾回 HUD 安全區（暫停恢復舊局時也要呼叫）。 */
 export function clampBattleDrops(b:Battle):void{
- for(const d of b.drops)clampToArena(d);
- for(const c of b.chests??[])clampToArena(c);
+ for(const d of b.drops){clampToArena(d);pushOutOfProps(d,6);}
+ for(const c of b.chests??[]){clampToArena(c);pushOutOfProps(c,8);}
  if(b.portal)clampToArena(b.portal);
 }
 export type HitFx={x:number;y:number;n:number;crit:boolean};
@@ -111,13 +113,13 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  b.vel.x+=(tv.x-b.vel.x)*accel;b.vel.y+=(tv.y-b.vel.y)*accel;
  if(Math.hypot(tv.x,tv.y)<1&&Math.hypot(b.vel.x,b.vel.y)<4)b.vel={x:0,y:0};
  b.player.x=Math.max(ARENA.x0+12,Math.min(ARENA.x0+ARENA.w-12,b.player.x+b.vel.x*dt));
- b.player.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,b.player.y+b.vel.y*dt));
+ b.player.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,b.player.y+b.vel.y*dt));pushOutOfProps(b.player,8); // 不穿石柱/樹木/岩石
  p=partyTick(p,b,dt);
  for(const e of b.enemies){e.mark=Math.max(0,(e.mark??0)-dt);e.slow=Math.max(0,(e.slow??0)-dt);
   // 擊退改速度衰減滑動，不再瞬間瞬移 7-12px（隨機跳動感來源之一）。
   if(e.kbx||e.kby){e.x+=(e.kbx??0)*dt;e.y+=(e.kby??0)*dt;const decay=Math.exp(-dt*10);e.kbx=(e.kbx??0)*decay;e.kby=(e.kby??0)*decay;if(Math.hypot(e.kbx,e.kby)<3){e.kbx=0;e.kby=0;}clampToArena(e,16);}
   // 小精靈：每受擊往玩家反方向逃跑（受擊加速見 report.ts deal），平時也緩慢遠離玩家；不攻擊、不承接隊友反擊。
-  if(e.elf){const boost=b.time<(e.fleeUntil??0)?BALANCE.elf.fleeBoostMul:1;const away=toward(e,{x:e.x+(e.x-b.player.x),y:e.y+(e.y-b.player.y)},BALANCE.elf.speed*boost*dt);e.x=Math.max(ARENA.x0+12,Math.min(ARENA.x0+ARENA.w-12,e.x+away.x));e.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,e.y+away.y));continue;}
+  if(e.elf){const boost=b.time<(e.fleeUntil??0)?BALANCE.elf.fleeBoostMul:1;const away=toward(e,{x:e.x+(e.x-b.player.x),y:e.y+(e.y-b.player.y)},BALANCE.elf.speed*boost*dt);e.x=Math.max(ARENA.x0+12,Math.min(ARENA.x0+ARENA.w-12,e.x+away.x));e.y=Math.max(ARENA.y0+12,Math.min(ARENA.y0+ARENA.h-12,e.y+away.y));pushOutOfProps(e,7);continue;}
   const type=e.type??0,behavior=e.boss?'chase':monsterTypes[type]?.behavior??'chase';
   if((e.cd??0)>0)e.cd=Math.max(0,(e.cd??0)-dt);const wasCharging=(e.charge??0)>0;if(wasCharging)e.charge=Math.max(0,(e.charge??0)-dt);
   if(behavior==='charger'&&(e.cd??0)<=0){e.cd=4;e.charge=.6;}
@@ -125,7 +127,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   let speed=45*monsterTypes[type].speed*((e.slow??0)>0?.5:1)*(affix==='swift'?BALANCE.affix.swiftSpeedMul:1)*(e.boss&&(e.phase??0)>=1?1.4:1);
   if(behavior==='charger'&&(e.charge??0)>0)speed*=3;
   if(behavior==='ranged'&&distT<130){/* 遠程怪保持射程，不貼身 */}
-  else{const q=toward(e,t,speed*dt);e.x+=q.x;e.y+=q.y;clampToArena(e,16);}
+  else{const q=toward(e,t,speed*dt);e.x+=q.x;e.y+=q.y;clampToArena(e,16);}pushOutOfProps(e,e.boss?14:7); // 怪物不站上物件
   if(behavior==='ranged'&&t===b.player&&(e.cd??0)<=0&&distT<170){e.cd=2;if(p.run?.phase==='active')p=damage(p,hitDamage(2));}
   if(behavior==='summoner'&&(e.cd??0)<=0&&b.enemies.length<80){e.cd=6;const hp=Math.round(MINION_HP.summoner*diff.hpMul);b.enemies.push(clampToArena({x:e.x+12,y:e.y,hp,maxHp:hp,type:0,cd:0},16));}
   if(e.boss&&(e.phase??0)===2){if((e.cd??0)<=0){e.cd=4;e.charge=.6;events.push('bossWarn');}else if(wasCharging&&(e.charge??0)<=0){if(distance(e,b.player)<170&&p.run?.phase==='active')p=damage(p,hitDamage(6));events.push('cast');}}

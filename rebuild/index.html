@@ -99,15 +99,9 @@ button:disabled{opacity:.45;cursor:default}
 .skill-lv{font-size:10px;color:#a4e3ff;line-height:1.2}
 .skill-cd{position:absolute;left:0;right:0;bottom:0;background:#000a;pointer-events:none}
 .skill-cd-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
-#virtual-joystick{position:fixed;left:16px;bottom:16px;width:112px;height:112px;border-radius:50%;background:#14241d66;border:2px solid #ffffff44;z-index:7;touch-action:none;pointer-events:auto}
-#virtual-joystick[hidden]{display:none}
-#virtual-joystick.active{border-color:var(--gold)}
-.vj-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;transform:translate(-50%,-50%);pointer-events:none}
-#virtual-joystick.active .vj-knob{background:#f4d06f66}
 @media (orientation:portrait){
  .settings{right:104px}
  .skill-bar{max-width:calc(100vw - 142px);left:auto;right:6px;transform:none}
- .skill-chip{width:46px;height:52px}
  .battle-status{bottom:118px;max-width:52vw}
  .choices{bottom:150px}
  .radar{width:118px}
@@ -116,8 +110,7 @@ button:disabled{opacity:.45;cursor:default}
 @media (orientation:landscape) and (max-height:500px){
  .controls{top:132px;gap:4px}
  .controls button{min-height:30px;padding:4px 8px;font-size:12px}
- #virtual-joystick{width:92px;height:92px;left:10px;bottom:10px}
- .vitals{width:min(34%,220px)}
+  .vitals{width:min(34%,220px)}
 }
 @keyframes floatup{to{transform:translateY(-45px);opacity:0}}
 @media (orientation:portrait){
@@ -343,6 +336,34 @@ body.show-save #save-controls{display:flex!important}
 .skill-chip{width:calc(60px*var(--font-scale,1));height:calc(66px*var(--font-scale,1))}
 .loot-chip{width:calc(56px*var(--font-scale,1));height:calc(56px*var(--font-scale,1))}
 @media (orientation:portrait){#town .town-nav button{min-width:calc(60px*var(--font-scale,1));min-height:calc(62px*var(--font-scale,1))}.skill-chip{width:calc(58px*var(--font-scale,1));height:calc(64px*var(--font-scale,1))}}
+
+/* HUD 放大（2026-12-12）：小地圖/技能/道具/狀態計時清楚可讀，觸控>=64px，不溢出 */
+.vitals{width:min(44%,260px);padding:9px 11px}
+.vitals [data-info]{font-size:calc(15px*var(--font-scale,1));line-height:1.35;white-space:pre-line}
+.vitals progress{height:11px;margin-top:4px}
+.radar{width:min(42vw,176px)}
+.radar canvas{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px}
+.radar [data-counts]{font-size:calc(12.5px*var(--font-scale,1))}
+.battle-timer{font-size:calc(22px*var(--font-scale,1));padding:3px 12px}
+.settings{left:10px;right:auto;top:172px;width:46px;height:46px;min-height:46px;font-size:20px}
+.skill-chip{width:calc(68px*var(--font-scale,1));height:calc(76px*var(--font-scale,1))}
+.skill-icon img{width:40px;height:40px}
+.skill-name{font-size:11.5px}.skill-lv{font-size:11.5px}
+.skill-cd-text{font-size:19px}
+.loot-chip{width:calc(64px*var(--font-scale,1));height:calc(64px*var(--font-scale,1))}
+.loot-icon img{width:46px;height:46px}.loot-count{font-size:14px}
+.loadout{bottom:calc(92px*var(--font-scale,1));right:8px;max-width:72vw}
+.loadout [data-loot]{flex-wrap:wrap}
+.skill-bar{max-width:calc(100vw - 16px);right:6px;left:auto;transform:none;bottom:8px}
+.battle-status{bottom:calc(166px*var(--font-scale,1));font-size:calc(13px*var(--font-scale,1))}
+.controls button{min-height:44px;font-size:calc(14px*var(--font-scale,1))}
+@media (orientation:portrait){
+ .vitals{width:min(46%,196px)}
+ .radar{width:min(40vw,156px)}
+ .settings{top:176px}
+ .skill-chip{width:calc(66px*var(--font-scale,1));height:calc(74px*var(--font-scale,1))}
+ .controls{top:232px}
+}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
