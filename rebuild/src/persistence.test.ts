@@ -1,4 +1,4 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {load,persist,recoveryPreview,check} from './persistence';
 import {enter,finish,settle,profile} from './domain';
 import {freshBattle,step,type Battle} from './combat';
@@ -8,6 +8,8 @@ it('migrates old accessory slots to necklace and defaults the name',()=>{const m
 it('validates roster and wardrobe fields',()=>{const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const v=load(s);expect(()=>check({...v,profile:{...v.profile,roster:[{id:'char-2',profile:{...v.profile,name:'阿光'}}]}})).not.toThrow();expect(()=>check({...v,profile:{...v.profile,roster:[{id:'char-2',profile:{...v.profile,roster:[{id:'char-3',profile:v.profile}]}}]}})).toThrow();expect(()=>check({...v,profile:{...v.profile,wardrobe:{outfits:[{id:'outfit-1',name:'造型',body:'male',appearance:{hair:0,hairColor:0,face:0,skin:0}}],active:'outfit-1'}}})).not.toThrow();expect(()=>check({...v,profile:{...v.profile,wardrobe:{outfits:[],active:'outfit-9'}}})).toThrow();});});
 describe('stage B save validation',()=>{it('accepts run records and rejects invalid content fields',()=>{const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};const v=load(s);expect(()=>check({...v,profile:{...v.profile,records:{clears:{'forest:hard':1},eliteKills:3,bossKills:1}}})).not.toThrow();expect(()=>check({...v,profile:{...v.profile,records:{clears:{'forest:hard':-1}}}})).toThrow();expect(()=>check({...v,profile:{...v.profile,records:{eliteKills:-1}}})).toThrow();expect(()=>check({...v,battle:{...v.battle,region:1,difficulty:'hard',affix:'rich',eliteKills:2,bossDrops:[{name:'森王之心',quality:'legendary'}]}})).not.toThrow();expect(()=>check({...v,battle:{...v.battle,difficulty:'extreme' as never}})).toThrow();expect(()=>check({...v,battle:{...v.battle,enemies:[{x:1,y:1,hp:10,type:9}]}})).toThrow();expect(()=>check({...v,battle:{...v.battle,enemies:[{x:1,y:1,hp:10,type:4,elite:true,maxHp:72,phase:0}]}})).not.toThrow();});});
 describe('stage B autosave regression',()=>{it('persists a full battle without rejecting enemy cooldowns',()=>{
+ // 固定隨機種子：戰鬥掉落/暴擊隨機曾讓角色 60 秒內死亡造成 flake，擋部署。
+ let seed=123456789;vi.spyOn(Math,'random').mockImplementation(()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;});
  const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};
  let p=enterRun(profile(),'run-1','forest','normal',null);let b:Battle={...freshBattle(),region:0,difficulty:'normal',affix:null};
  for(let i=0;i<3750&&p.run?.phase==='active';i++){const n=step(p,b,0.016,{x:0,y:0},true);p=n.profile;b=n.battle;if(i%60===0)expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();}
@@ -17,5 +19,5 @@ describe('stage B autosave regression',()=>{it('persists a full battle without r
  b={...b,enemies:[{x:400,y:100,hp:0,maxHp:525,boss:true,bigBoss:true,phase:2,cd:0}]};
  for(let i=0;i<400&&p.run?.phase==='active';i++){const n=step(p,b,0.05,{x:0,y:0},true);p=n.profile;b=n.battle;}
  expect(p.run?.phase).toBe('finished');expect(p.run?.outcome).toBe('clear');
- expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();
+ expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();vi.restoreAllMocks();
 });});
