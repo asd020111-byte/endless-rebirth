@@ -60,7 +60,7 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
   const body=state.body;
   const loadImg=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
   Promise.all([loadImg('assets/characters/bald/'+body+'/s.png'),
-   hairLayerAvailable(body,state.appearance.hair)?loadImg('assets/characters/hair/male-0'+(state.appearance.hair+1)+'/s.png'):Promise.resolve(null)])
+   hairLayerAvailable(body,state.appearance.hair)?loadImg('assets/characters/hair/'+body+'-0'+(state.appearance.hair+1)+'/s.png'):Promise.resolve(null)])
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,240,300);
     // 只顯示 GPT 光頭素體正式圖（裁切內容區放大置中）；向量髮型/臉型/眼睛疊加已移除，
     // GPT 髮型圖層到貨前不假裝換上。素體內容 bbox 約 x61-131,y91-227（192x288）。
@@ -70,8 +70,8 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
       const off=document.createElement('canvas');off.width=96;off.height=156;const oc=off.getContext('2d')!;
       oc.drawImage(i,48,78,96,156,0,0,96,156);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,96,156);
       oc.globalCompositeOperation='destination-in';oc.drawImage(i,48,78,96,156,0,0,96,156);
-      c.drawImage(off,42,24,156,254); // 髮型下移貼合頭部（與 hair-anchor s +6 同步）
-     }else c.drawImage(i,48,78,96,156,42,idx===1?24:14,156,254);});});
+      c.drawImage(off,42,body==='male'?24:14,156,254); // 髮型下移貼合頭部（男 hair-anchor s +6、女齊肩短髮錨點 0）
+     }else c.drawImage(i,48,78,96,156,42,idx===1?(body==='male'?24:14):14,156,254);});});
  };
  refresh();
  const group=(title:string,labels:string[],pick:(i:number)=>void)=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'：';g.append(t);labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pick(i);refresh();};g.append(b);});root.append(g);};

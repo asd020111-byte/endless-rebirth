@@ -47,4 +47,4 @@ export function switchCharacter(p:Profile,id:string):Profile{town(p);const roste
 export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('Confirm required');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('Unknown character');return {...p,roster:roster.filter(r=>r.id!==id)};}
 
 // 正式髮型圖層到貨款式（GPT 圖層，非向量）：男第1款蓬鬆短髮已整合（無耳朵版），第2款刺蝟頭已整合，其餘製作中。
-export function hairLayerAvailable(body:'male'|'female',index:number){return body==='male'&&(index===0||index===1);}
+export function hairLayerAvailable(body:'male'|'female',index:number){return (body==='male'&&(index===0||index===1))||(body==='female'&&index===0);}
