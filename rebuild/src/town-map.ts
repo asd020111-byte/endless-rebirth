@@ -29,17 +29,18 @@ const HOUSES:[number,number][]=[[150,190],[650,190],[150,500],[650,500],[400,118
 // 建築碰撞=完整地面佔地（四邊一致）：3D 建築寬11/深6.5單位、場景縮放2.3
 // 換算世界約134×79px，碰撞盒取半寬72、hy-46..hy+46 完整覆蓋基座，
 // 北側也不能走上屋頂。門前互動點在盒外（見 NPC_POINTS）。
-const houseRect=([hx,hy]:[number,number])=>({x0:hx-76,x1:hx+76,y0:hy-50,y1:hy+50}); // v8 視覺基座全覆蓋（寬144/深89px）+餘裕，屋頂下不可站
+const houseRect=([hx,hy]:[number,number])=>({x0:hx-84,x1:hx+84,y0:hy-62,y1:hy+62}); // 視覺佔地(半寬67/半深49)+屋簷投影餘裕：腳底停在牆外不穿牆/不站屋頂下
 // 路燈/樹木/灌木/岩石碰撞圈貼腳底視覺；NPC 本身不設碰撞不擋路。
 const PROPS:[number,number,number][]=[[300,250,9],[500,250,9],[300,390,9],[500,390,9],
  [60,90,14],[740,80,14],[70,540,14],[735,545,14],[210,330,10],[590,330,10],[120,410,10],[680,410,10]];
-/** 每個 NPC 的可達互動點（門前空地，碰撞盒外）與站位。南側建築門朝北。 */
+/** 每個 NPC 的可達互動點與站位：站在門前廣場地面，並移出屋頂螢幕投影區
+ * （屋高投影約57px，舊站位258/432落在屋頂投影內看似站屋頂）。南側建築門朝北。 */
 export const NPC_POINTS=[
- {name:'旅館／補給',x:150,y:264,npcX:150,npcY:258},
- {name:'鐵匠鋪',x:650,y:264,npcX:650,npcY:258},
- {name:'公會委託',x:150,y:426,npcX:150,npcY:432},
- {name:'副本',x:650,y:426,npcX:650,npcY:432},
- {name:'商店',x:400,y:192,npcX:400,npcY:186},
+ {name:'旅館／補給',x:150,y:320,npcX:150,npcY:312},
+ {name:'鐵匠鋪',x:650,y:320,npcX:650,npcY:312},
+ {name:'公會委託',x:150,y:380,npcX:150,npcY:388},
+ {name:'副本',x:650,y:380,npcX:650,npcY:388},
+ {name:'商店',x:400,y:246,npcX:400,npcY:238},
 ];
 export function nearestNpcPoint(x:number,y:number,radius=78){
  let best:typeof NPC_POINTS[number]|null=null,bd=radius;

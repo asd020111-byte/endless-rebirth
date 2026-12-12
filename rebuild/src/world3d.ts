@@ -56,7 +56,7 @@ export class World3D{
  private sprite(path:string,x:number,z:number,w:number,h:number,foot=.82){
   const T=this.THREE;
   const sp=new T.Sprite(new T.SpriteMaterial({map:this.tex(path),transparent:true,depthWrite:false}));
-  sp.scale.set(w,h,1);sp.position.set(x,h*foot-h/2,z);
+  sp.scale.set(w,h,1);sp.position.set(x,h*foot-h/2,z);sp.renderOrder=5; // 透明物件排序：NPC/物件在建築後渲染，深度測試正確遮擋不浮屋頂
   const sh=new T.Mesh(new T.CircleGeometry(w*.17,18),new T.MeshBasicMaterial({color:0x14200f,transparent:true,opacity:.3,depthWrite:false}));
   sh.rotation.x=-Math.PI/2;sh.position.set(x,.03,z);sh.scale.y=Z_COMP;
   const g=new T.Group();g.add(sh,sp);return g;
@@ -139,16 +139,25 @@ export class World3D{
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(7,5.25);
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
  }
+ private edgeFadeAlpha(){
+  const T=this.THREE,c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d')!,img=x.createImageData(256,256);
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+   const d=Math.min(i,j,255-i,255-j)/42,t=Math.max(0,Math.min(1,d)),a=t*t*(3-2*t)*255,o=(j*256+i)*4;
+   img.data[o]=img.data[o+1]=img.data[o+2]=a;img.data[o+3]=255;}
+  x.putImageData(img,0,0);const t=new T.CanvasTexture(c);return t;
+ }
  private buildTown(){
   const T=this.THREE,g=new T.Group();
-  const grassTex=this.tex('assets/dungeons/forest.jpg');grassTex.wrapS=grassTex.wrapT=T.RepeatWrapping;grassTex.repeat.set(26,26);
+  const grassTex=this.tex('assets/dungeons/forest.jpg');grassTex.wrapS=grassTex.wrapT=T.MirroredRepeatWrapping;grassTex.repeat.set(18,18); // 鏡像平鋪消除草地接縫色差線
   const grass=new T.Mesh(new T.PlaneGeometry(1700,1700),new T.MeshStandardMaterial({map:grassTex,color:0x9db98a,roughness:1}));
   grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;g.add(grass);
   const plazaTex=this.tex('assets/town/plaza.jpg');plazaTex.wrapS=plazaTex.wrapT=T.MirroredRepeatWrapping;plazaTex.repeat.set(1.35,1.35);
-  const plaza=new T.Mesh(new T.PlaneGeometry(96,72*Z_COMP),new T.MeshStandardMaterial({map:plazaTex,roughness:1}));
+  const fade=this.edgeFadeAlpha();
+  const plaza=new T.Mesh(new T.PlaneGeometry(96,72*Z_COMP),new T.MeshStandardMaterial({map:plazaTex,alphaMap:fade,transparent:true,roughness:1})); // 邊緣淡入草地，無地磚接縫色差直線
   plaza.rotation.x=-Math.PI/2;plaza.position.y=.01;plaza.receiveShadow=true;g.add(plaza);
   const cobble=this.cobbleTexture();cobble.repeat.set(9,6.75);
-  const overlay=new T.Mesh(new T.PlaneGeometry(96,72*Z_COMP),new T.MeshStandardMaterial({map:cobble,transparent:true,opacity:.30,roughness:1,depthWrite:false}));
+  const overlay=new T.Mesh(new T.PlaneGeometry(96,72*Z_COMP),new T.MeshStandardMaterial({map:cobble,alphaMap:fade,transparent:true,opacity:.30,roughness:1,depthWrite:false}));
   overlay.rotation.x=-Math.PI/2;overlay.position.y=.025;overlay.receiveShadow=true;g.add(overlay);
   // 廣場中央圓環石紋（打破平鋪重複感）＋草地邊緣融合環
   const ring=new T.Mesh(new T.RingGeometry(7.9,8.35,48),new T.MeshStandardMaterial({color:0x9a8a68,roughness:1,transparent:true,opacity:.55}));
@@ -217,8 +226,8 @@ export class World3D{
   // 取代幾何圓柱/球體；碰撞橢圓與水池不可走由 town-map 保留不變。
   g.add(this.sprite('assets/town/fountain.png',0,wz(310,K),6.4,6.5,.97));
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  for(const [id,nx,ny] of [['innkeeper',150,258],['blacksmith',650,258],['guild',150,432],['gatekeeper',650,432],['merchant',400,186]] as const)
-   g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),4.6,6.9,.79));
+  for(const [id,nx,ny] of [['innkeeper',150,312],['blacksmith',650,312],['guild',150,388],['gatekeeper',650,388],['merchant',400,238]] as const)
+   g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),3.9,5.8,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
   for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x,K),wz(y,K),h*.78,h,.94));
@@ -235,7 +244,7 @@ export class World3D{
   }
   // 50 假人（?crowd=50）：共用兩張貼圖的 sprite，位置由主程式同步
   for(let i=0;i<50;i++){
-   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,4.6,6.9,.79);
+   const s=this.sprite(i%2?'assets/npcs/blacksmith/s/00.png':'assets/npcs/merchant/s/00.png',0,0,3.9,5.8,.79);
    s.visible=false;g.add(s);this.crowdSprites.push(s);
   }
   return g;
@@ -292,7 +301,7 @@ export class World3D{
   });
   // 相機軌道：繞角色旋轉（rot）＋縮放（zoom），平滑跟隨避免跳動。
   const KK=isTown?K:DUNGEON_K;const tx=wx(f.x,KK),tz=wz(f.y,KK);
-  if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<95&&f.y<b.y+50&&f.y>b.y-190;for(const m of b.mats)m.opacity=behind?.28:1;}
+  if(isTown)for(const b of this.buildingMats){const behind=Math.abs(f.x-b.x)<112&&f.y<b.y-40&&f.y>b.y-215;for(const m of b.mats)m.opacity=behind?.45:1;} // 角色在建築後方時建築淡化，讀作遮擋不站屋頂
   // 傳送/切場景時直接吸附，避免相機慢慢追角色造成脫節飛出感。
   this.targetPos.x=tx;this.targetPos.z=tz; // 輸入已是主相機平滑位置，不再二次平滑（雙重平滑造成2D/3D相對抖動）
   // 正交 frustum 依 Phaser zoom 校準：3D 地面每世界 px 螢幕位移 = Phaser zoom，

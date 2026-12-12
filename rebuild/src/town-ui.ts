@@ -55,9 +55,9 @@ export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance
 // progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
 let creationDraft:CreationOpts|null=null;
 export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void,progress?:Profile){
- root.replaceChildren();const h=document.createElement('h3');h.textContent='創建角色';root.append(h);
- const err=document.createElement('p');root.append(err);
- const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=12;nameInput.placeholder='請輸入角色名字（中文/英文/數字）';nameInput.autocomplete='off';nameInput.setAttribute('aria-label','角色名字');nameInput.style.cssText='min-height:52px;padding:10px 14px;font-size:18px;width:min(92%,340px);box-sizing:border-box;border-radius:12px';for(const ev of ['keydown','keyup','keypress'])nameInput.addEventListener(ev,e=>e.stopPropagation());nameLabel.append(nameInput);root.append(nameLabel);
+ root.replaceChildren();root.className='creation-form';const h=document.createElement('h3');h.textContent='創建角色';root.append(h);
+ const err=document.createElement('p');err.setAttribute('role','alert');err.style.cssText='position:sticky;top:64px;z-index:3;margin:6px 0;padding:0;border-radius:10px';root.append(err);
+ const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=12;nameInput.placeholder='請輸入角色名字（中文/英文/數字）';nameInput.autocomplete='off';nameInput.setAttribute('aria-label','角色名字');nameInput.style.cssText='min-height:52px;padding:10px 14px;font-size:18px;width:min(92%,340px);box-sizing:border-box;border-radius:12px';for(const ev of ['keydown','keyup','keypress'])nameInput.addEventListener(ev,e=>e.stopPropagation());nameLabel.style.cssText='position:sticky;top:0;z-index:3;display:block;background:#f3e7c8;padding:8px 0;font-weight:800';nameLabel.append(nameInput);root.append(nameLabel); // 名字欄置頂常駐可見，不需捲動尋找
  const state:CreationOpts=creationDraft?{name:creationDraft.name,body:creationDraft.body,appearance:{...creationDraft.appearance}}:{name:'',body:'male',appearance:defaultAppearance()};
  nameInput.value=state.name;nameInput.addEventListener('input',()=>{state.name=nameInput.value;creationDraft={...state,appearance:{...state.appearance}};});
  const summary=document.createElement('p');root.append(summary);
@@ -95,12 +95,12 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;},()=>state.appearance.hairColor);
  const soon=(title:string,labels:string[])=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'（製作中）：';g.append(t);labels.forEach(label=>{const b=document.createElement('button');b.textContent=label;b.disabled=true;b.title=title+'圖層製作中，尚未開放選擇';g.append(b);});root.append(g);};
  soon('臉型',[...FACES]);soon('眼睛',[...EYES]);soon('膚色',[...SKINS]);
- const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';
- const fail=(msg:string)=>{submit.disabled=false;submit.textContent='建立角色';err.textContent='⚠️ '+msg;err.style.cssText='color:#a03a2a;font-weight:700;font-size:17px';err.scrollIntoView({block:'nearest'});};
+ const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';submit.style.cssText='position:sticky;bottom:0;z-index:3;width:100%;min-height:56px;font-size:20px;font-weight:800;background:#7a4a21;color:#fff;border-radius:12px';
+ const fail=(msg:string)=>{submit.disabled=false;submit.textContent='建立角色';err.textContent='⚠️ 建立失敗：'+msg;err.style.cssText='position:sticky;top:64px;z-index:3;margin:6px 0;padding:10px 12px;border-radius:10px;background:#f8d7ce;color:#8c2415;font-weight:800;font-size:18px;border:2px solid #c0392b';nameInput.focus({preventScroll:true});}; // 失敗不關面板，錯誤醒目常駐
  submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');err.textContent='';submit.disabled=true;submit.textContent='建立中…';
   // 建立流程逾時/靜默失敗保險：表單還在畫面上就恢復按鈕，絕不卡「建立中…」（2026-12-13）
   const guard=setTimeout(()=>{if(submit.isConnected&&submit.disabled)fail('建立逾時，請再按一次建立角色');},4000);
-  onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null;
+  onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null; // onSubmit 拋錯走 fail，表單保留不關閉
   if(submit.isConnected){clearTimeout(guard);submit.disabled=false;submit.textContent='建立角色';}
  }catch(e){fail(e instanceof Error?e.message:'建立失敗，請重新再試');}};root.append(submit);
 }
@@ -763,9 +763,10 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }
   if((p.roster?.length??0)<2){
    const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='roster-add';addBtn.textContent='＋ 新增角色';
-   addBtn.onclick=()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);
+   addBtn.onclick=()=>{activeNav='角色';panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);
     const form=document.createElement('div');panel.append(form);
-    creationForm(form,opts=>{apply(addCharacter(p,opts));},p);}; // 錯誤由創角表單中文提示顯示
+    creationForm(form,opts=>{const next=addCharacter(p,opts);if(next.name!==opts.name||(next.roster?.length??0)!==(p.roster?.length??0)+1)throw Error('名冊未更新，請重新再試');apply(next);},p);
+    panel.scrollTop=0;form.scrollIntoView({block:'start'});}; // 開表單捲回頂部，名字欄第一眼可見；成功名冊+1且新角色為目前角色
    rosterRow.append(addBtn);
   }
   const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);

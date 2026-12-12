@@ -62,9 +62,10 @@ describe('town map art',()=>{
   expect(blockedAtWorld(400,412)).toBe(false);
   expect(blockedAtWorld(162,177)).toBe(true); // 旅館 NPC 在房子阻擋區內
   expect(blockedAtWorld(162,222)).toBe(true); // 完整佔地：南緣基座內不可站
-  expect(blockedAtWorld(150,252)).toBe(false); // 門前互動點可站
+  expect(blockedAtWorld(150,252)).toBe(true); // 牆外餘裕內不可站（不穿牆）
+  expect(blockedAtWorld(150,268)).toBe(false); // 門前空地可站
   expect(blockedAtWorld(150,150)).toBe(true); // 北側完整佔地，不能走上屋頂
-  expect(blockedAtWorld(150,130)).toBe(false); // 建築北側空地可站（被遮擋/半透明）
+  expect(blockedAtWorld(150,112)).toBe(false); // 建築北側空地可站（被遮擋/半透明）
   expect(blockedAtWorld(20,300)).toBe(false); // 世界放大，廣場外可走
   expect(blockedAtWorld(-600,-400)).toBe(false);
   expect(blockedAtWorld(1400,1000)).toBe(false);
@@ -73,7 +74,7 @@ describe('town map art',()=>{
   expect(blockedAtWorld(400,340)).toBe(true);
   expect(blockedAtWorld(400,365)).toBe(false);
   expect(blockedAtWorld(300,250)).toBe(true); // 路燈
-  expect(blockedAtWorld(650,258)).toBe(false); // NPC 本身不擋路
+  expect(blockedAtWorld(650,312)).toBe(false); // NPC 本身不擋路
   expect(blockedAtWorld(400,448)).toBe(false); // 出生點
  });
  it('nearestNpc finds NPCs within 35 map px and nothing far away',()=>{
@@ -88,12 +89,12 @@ describe('town collision (2026-12-12 stuck fix)',()=>{
   let cur={...p};for(let i=0;i<steps;i++)cur=moveTownCollision(cur,dx,dy,3.5);return cur;};
  it('slides along building wall instead of stopping dead',()=>{
   // 旅館南牆外斜向往東北推：應沿牆往東滑行大幅前進。
-  const end=walk({x:110,y:252},1,-0.6);
+  const end=walk({x:110,y:268},1,-0.6);
   expect(end.x).toBeGreaterThan(230);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
  });
  it('slides around building corners',()=>{
-  const end=walk({x:60,y:252},1,-1);
+  const end=walk({x:60,y:268},1,-1);
   expect(end.x).toBeGreaterThan(200);
   expect(blockedAtWorld(end.x,end.y)).toBe(false);
  });
@@ -110,9 +111,9 @@ describe('town collision (2026-12-12 stuck fix)',()=>{
  });
  it('click-target behind building pathfinds around instead of deadlock',()=>{
   // 目標在旅館正北，起點在正南：A* 繞行路徑逐點跟隨應抵達。
-  const pts=townPath({x:150,y:260},{x:150,y:90});
+  const pts=townPath({x:150,y:280},{x:150,y:90});
   expect(pts.length).toBeGreaterThan(1);
-  let p={x:150,y:260};
+  let p={x:150,y:280};
   for(const t of pts)for(let i=0;i<300&&Math.hypot(t.x-p.x,t.y-p.y)>5;i++)
    p=moveTownCollision(p,t.x-p.x,t.y-p.y,3.5);
   expect(Math.hypot(150-p.x,90-p.y)).toBeLessThan(12);
