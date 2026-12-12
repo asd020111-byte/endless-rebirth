@@ -236,8 +236,8 @@ export class World3D{
    new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
   orb.position.set(0,4.5,wz(310,K));g.add(orb);
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  g.add(this.sprite('assets/npcs/blacksmith/s/00.png',wx(650,K),wz(246,K),4.6,6.9,.79));
-  g.add(this.sprite('assets/npcs/merchant/s/00.png',wx(400,K),wz(176,K),4.6,6.9,.79));
+  for(const [id,nx,ny] of [['innkeeper',150,246],['blacksmith',650,246],['guild',245,444],['gatekeeper',555,444],['merchant',400,176]] as const)
+   g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),4.6,6.9,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];
   for(const [n,x,y,h] of props)g.add(this.sprite('assets/props/'+n+'.png',wx(x,K),wz(y,K),h*.78,h,.94));

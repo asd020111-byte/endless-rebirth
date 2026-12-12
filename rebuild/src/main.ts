@@ -41,7 +41,7 @@ import {direction,type Direction,type Action} from './art';
 import {World3D,type WorldMode} from './world3d';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
- private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'blacksmith',x:650,y:246},{id:'merchant',x:400,y:176}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
+ private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:246,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:246,labelText:'鐵匠',frames:4},{id:'guild',x:245,y:444,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:555,y:444,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:176,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
@@ -428,18 +428,18 @@ class Arena extends Phaser.Scene {
  }
  private setPropsVisible(props:Phaser.GameObjects.Image[],v:boolean){for(const o of props)if(o.visible!==v)o.setVisible(v);}
 
- // GPT NPC（鐵匠/商人）：待機 4 幀 s/e，站主城店門口，腳底陰影＋Y 排序＋名牌；
- // 其他 NPC（旅館/公會/副本）暫只有名牌，不假造人物。
+ // 主城 NPC：鐵匠/商人待機 4 幀 s/e；旅館老闆娘/公會接待員/副本守門人正面單幀。
+ // 全部站門前互動點旁，腳底陰影＋Y 排序＋名牌，與玩家同高（內容高136/基準228）。
  private ensureNpcSprites(){
   if(this.npcSprites[0].img||this.npcLoading)return;this.npcLoading=true;
-  for(const n of this.npcSprites)for(const d of ['s','e'])for(let i=0;i<4;i++)
+  for(const n of this.npcSprites)for(const d of (n.frames>1?['s','e']:['s']))for(let i=0;i<n.frames;i++)
    this.load.image(`npc-${n.id}-${d}-${i}`,import.meta.env.BASE_URL+`assets/npcs/${n.id}/${d}/0${i}.png`);
   this.load.once('complete',()=>{
    this.ensurePropTextures();
    for(const n of this.npcSprites){
     n.shadow=this.add.image(n.x,n.y+1,'prop-shadow').setOrigin(.5,.5).setDisplaySize(36,11).setAlpha(.9).setDepth(n.y*0.01-0.02);
     n.img=this.add.image(n.x,n.y,`npc-${n.id}-s-0`).setOrigin(.5,228/288).setScale(.264).setDepth(n.y*0.01);
-    n.label=this.add.text(n.x,n.y-44,n.id==='blacksmith'?'鐵匠':'商人',{fontSize:'13px',color:'#ffe08a',backgroundColor:'#1a2436cc',padding:{x:5,y:2}}).setOrigin(.5,1).setDepth(n.y*0.01+0.001);
+    n.label=this.add.text(n.x,n.y-44,n.labelText,{fontSize:'13px',color:'#ffe08a',backgroundColor:'#1a2436cc',padding:{x:5,y:2}}).setOrigin(.5,1).setDepth(n.y*0.01+0.001);
    }
   });
   this.load.start();
@@ -450,8 +450,8 @@ class Arena extends Phaser.Scene {
   for(const n of this.npcSprites){
    if(!n.img)continue;
    const dx=this.townPos.x-n.x,dy=this.townPos.y-n.y;
-   const dir=Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)<170?'e':'s';
-   n.img.setTexture(`npc-${n.id}-${dir}-${frame}`).setFlipX(dir==='e'&&dx<0);
+   const dir=n.frames>1&&Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)<170?'e':'s';
+   n.img.setTexture(`npc-${n.id}-${dir}-${n.frames>1?frame:0}`).setFlipX(dir==='e'&&dx<0);
    const v=!this.state.profile.run;
    n.img.setVisible(v);n.shadow?.setVisible(v);n.label?.setVisible(v);
   }
