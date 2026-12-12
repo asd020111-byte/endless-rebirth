@@ -6,7 +6,7 @@ const manifest=manifestJson as unknown as Manifest;
 describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
  it('has idle/walk 32 clips + bald male attack 8 dirs; old haired attack never registered',()=>{
   const r=validate(manifest);
-  expect(r.clips).toBe(41);expect(r.missing).toBe(87);
+  expect(r.clips).toBe(47);expect(r.missing).toBe(81);
   const idle=manifest.clips.filter((c)=>c.action==='idle');
   const walk=manifest.clips.filter((c)=>c.action==='walk');
   expect(idle).toHaveLength(16);expect(walk).toHaveLength(16);
@@ -15,7 +15,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
   expect(walk.filter((c)=>c.body==='male').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   expect(walk.filter((c)=>c.body==='female').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   const attack=manifest.clips.filter((c)=>c.action==='attack');
-  expect(attack).toHaveLength(9);expect(attack.filter(c=>c.body==='male').map(c=>c.direction).sort()).toEqual(['e','n','ne','nw','s','se','sw','w']);expect(attack.filter(c=>c.body==='female').map(c=>c.direction)).toEqual(['s']); // 男光頭 attack 八方向＋女正面；舊有髮永不註冊
+  expect(attack).toHaveLength(15);expect(attack.filter(c=>c.body==='male').map(c=>c.direction).sort()).toEqual(['e','n','ne','nw','s','se','sw','w']);expect(attack.filter(c=>c.body==='female').map(c=>c.direction).sort()).toEqual(['e','ne','nw','s','se','sw','w']); // 男光頭 attack 八方向＋女七方向（缺 n）；舊有髮永不註冊
   for(const c of manifest.clips){
    expect(['male','female']).toContain(c.body);
    expect(c.frames).toHaveLength(c.action==='idle'?4:c.action==='attack'?6:8);
