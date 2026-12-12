@@ -25,10 +25,10 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.52); // 普通≈主角高
-    expect(monsterScale(foe({elite: true}))).toBe(0.57); // 精英1.1倍
-    expect(monsterScale(foe({boss: true}))).toBe(0.62); // 小王1.5倍
-    expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(0.82); // 大王2倍
+    expect(monsterScale(foe({}))).toBe(0.30); // 普通≈主角高
+    expect(monsterScale(foe({elite: true}))).toBe(0.33); // 精英1.1倍
+    expect(monsterScale(foe({boss: true}))).toBe(0.35); // 小王1.5倍
+    expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(0.47); // 大王2倍
   });
 });
 

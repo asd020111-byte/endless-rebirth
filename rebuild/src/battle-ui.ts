@@ -9,7 +9,7 @@ function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s
 // 底部技能列（等級＋冷卻）。所有文字更新走快取，避免每幀 DOM 重排（主城／戰鬥卡頓來源之一）。
 export class BattleUI{
  root=document.createElement('section');private hp!:HTMLProgressElement;private xp!:HTMLProgressElement;private info!:HTMLElement;private counts!:HTMLElement;private skillBar!:HTMLElement;private loot!:HTMLElement;private map!:HTMLCanvasElement;private menu!:HTMLElement;private options!:HTMLElement;private controls!:HTMLElement;private notices!:HTMLElement;private status!:HTMLElement;private timer!:HTMLElement;private dpsBtn!:HTMLButtonElement;private dpsDetail!:HTMLElement;private pauseOverlay=document.createElement('div');private pauseLoading=document.createElement('p');private report=document.createElement('section');private reportBody=document.createElement('div');private settleBtn=document.createElement('button');private reported='';private lastGold=0;private runId='';
- private cache=new Map<string,string>();private lastRadar=0;private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private choicesOverlay!:HTMLElement;private choicesTitle!:HTMLElement;private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
+ private cache=new Map<string,string>();private lastRadar=0;private terrainImg:HTMLImageElement|null=null;private terrainId='';private lastSkillSig='';private lastLootSig='';private infoPanel=document.createElement('div');private choicesOverlay!:HTMLElement;private choicesTitle!:HTMLElement;private skillChips=new Map<string,{root:HTMLElement;cd:HTMLElement;cdText:HTMLElement}>();
  private setText(key:string,el:HTMLElement,text:string){if(this.cache.get(key)!==text){this.cache.set(key,text);el.textContent=text;}}
  constructor(actions:Record<string,()=>void>,private select:(i:number)=>void){
   this.root.id='battle-ui';this.root.hidden=true;
@@ -130,10 +130,23 @@ export class BattleUI{
     button.querySelector('.choice-desc')!.textContent=rest.join('\n');}});
   // 小地圖節流：120ms 重畫一次（原每幀重畫是卡頓來源之一）。
   const now=performance.now();if(now-this.lastRadar<120)return;this.lastRadar=now;
-  const c=this.map.getContext('2d');if(c){const W=240,H=180;c.fillStyle='#14241d';c.fillRect(0,0,W,H);
-   // 小地圖局部範圍1500x1125置中玩家（全圖5400x4050標記會擠成一點）
-   const mx=(x:number)=>Math.max(5,Math.min(W-5,W/2+(x-b.player.x)/950*W)),my=(y:number)=>Math.max(5,Math.min(H-5,H/2+(y-b.player.y)/712*H)); // 局部雷達置中玩家，邊緣標記夾邊
-   const dot=(x:number,y:number,color:string,r:number)=>{c.fillStyle=color;c.beginPath();c.arc(mx(x),my(y),r,0,7);c.fill();};
+  const c=this.map.getContext('2d');if(c){const W=240,H=180;
+   // 地形底圖：副本地面圖依世界座標平鋪（地面貼圖每800x600世界px一格），
+   // 小地圖顯示玩家周圍950x712世界範圍的實際地形，不是黑底彩點。
+   const dungeonId=b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest');
+   if(this.terrainId!==dungeonId){this.terrainId=dungeonId;this.terrainImg=null;
+    const img=new Image();img.onload=()=>{if(this.terrainId===dungeonId)this.terrainImg=img;};
+    img.src=import.meta.env.BASE_URL+'assets/dungeons/'+dungeonId+'.jpg';}
+   const viewW=950,viewH=712,left=b.player.x-viewW/2,top=b.player.y-viewH/2;
+   if(this.terrainImg){const tw=800/viewW*W,th=600/viewH*H;
+    const ox=-(((left%800)+800)%800)/viewW*W,oy=-(((top%600)+600)%600)/viewH*H;
+    for(let tx=ox-tw;tx<W;tx+=tw)for(let ty=oy-th;ty<H;ty+=th)c.drawImage(this.terrainImg,tx,ty,tw+1,th+1);
+    c.fillStyle='rgba(10,20,14,.18)';c.fillRect(0,0,W,H);}
+   else{c.fillStyle='#3d5a3a';c.fillRect(0,0,W,H);c.fillStyle='#46663f';
+    for(let i=0;i<40;i++)c.fillRect((i*67)%W,(i*41)%H,14,9);}
+   c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;c.strokeRect(.5,.5,W-1,H-1);
+   const mx=(x:number)=>Math.max(5,Math.min(W-5,W/2+(x-b.player.x)/viewW*W)),my=(y:number)=>Math.max(5,Math.min(H-5,H/2+(y-b.player.y)/viewH*H)); // 局部雷達置中玩家，邊緣標記夾邊
+   const dot=(x:number,y:number,color:string,r:number)=>{c.fillStyle=color;c.strokeStyle='rgba(10,16,12,.85)';c.lineWidth=1.4;c.beginPath();c.arc(mx(x),my(y),r,0,7);c.fill();c.stroke();};
    for(const d of b.drops)dot(d.x,d.y,'#f4d06f',2.5);
    for(const e of b.enemies)dot(e.x,e.y,e.elf?'#8affc9':e.boss?'#ff5a4a':e.elite?'#ffd700':e.kingdomMini?'#ff8ab1':'#e98a80',e.boss?7:e.elite?5:3.5);
    for(const ch of b.chests??[])dot(ch.x,ch.y,'#f4d06f',6);

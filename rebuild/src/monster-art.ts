@@ -21,11 +21,13 @@ export function monsterKey(e: Enemy): string | null {
 // 小怪約 40-45px 高、精英約 50px、BOSS 約 95px，避免蝙蝠比角色大一倍的畸形比例。
 export function monsterScale(e: Enemy): number {
   // 四階大小（2026-12-12 使用者定版）：普通≈主角高、精英1.1倍（靠名牌/光環/血條區分）、
-  // 小王1.5倍、大王2倍。怪物圖內容高約120px、主角約62px，故普通0.52≈62px。
-  if (e.bigBoss || e.kingdomBoss) return 0.82; // BOSS圖內容高153px，0.82≈125px=2倍主角
-  if (e.boss) return 0.62; // ≈95px=1.5倍主角
-  if (e.elite) return 0.57;
-  return 0.52;
+  // 小王1.5倍、大王2倍。主角世界內容高=136*0.4*0.66≈36px（render-art 比例標準）；
+  // 小怪圖內容高108-129px（均~118），普通0.30≈35px≈主角高。舊版誤以主角62px計，
+  // 普通怪變1.7倍主角高壓滿畫面（2026-12-12 截圖不合格）。
+  if (e.bigBoss || e.kingdomBoss) return 0.47; // BOSS圖內容高153px，0.47≈72px=2倍主角
+  if (e.boss) return 0.35; // 153*0.35≈54px=1.5倍主角
+  if (e.elite) return 0.33; // ≈39px=1.1倍主角
+  return 0.30;
 }
 export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
   if (e.bigBoss || e.kingdomBoss) return 'big';

@@ -518,7 +518,7 @@ class Arena extends Phaser.Scene {
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
    for(const e of b.enemies){const tier=monsterTier(e);if(tier==='normal'||e.hp<=0)continue;
-    const hgt={elite:72,mini:96,big:128}[tier];const wdt={elite:52,mini:72,big:104}[tier];
+    const hgt={elite:44,mini:60,big:80}[tier];const wdt={elite:44,mini:60,big:84}[tier];
     const name=tier==='big'?'大王・森王':tier==='mini'?'小王・'+(monsterTypes[e.type??0]?.name??'守護者'):'精英・'+(monsterTypes[e.type??0]?.name??'怪物');
     let label=this.tierLabels[li];
     if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.6);this.tierLabels[li]=label;}
@@ -557,14 +557,21 @@ class Arena extends Phaser.Scene {
    g.fillStyle(0x000000,.4);g.fillEllipse(d.x,d.y+4,30,9);
    g.lineStyle(2,rar.hex,.9);g.strokeEllipse(d.x,d.y+3,32+rar.tier*5,12+rar.tier*2);
    if(rar.tier>=2){g.fillStyle(rar.hex,.14);g.fillTriangle(d.x-9,d.y,d.x+9,d.y,d.x,d.y-70);}
-   g.fillStyle(0xf7efdb,1);g.fillRoundedRect(d.x-9,d.y-26+bob,18,25,3);
-   g.lineStyle(2,rar.hex,1);g.strokeRoundedRect(d.x-9,d.y-26+bob,18,25,3);
-   g.fillStyle(rar.hex,1);g.fillCircle(d.x,d.y-16+bob,5);
+   // 正式卡片圖形：稀有度框＋深色卡面＋怪物代表色肖像圓＋星標，不得灰白佔位。
+   const cardColors:Record<string,number>={slime:0x57c46a,bat:0x8a6fd8,skeleton:0xd8d3c8,archer:0xf0a13c,charger:0xe07a5f,summoner:0x9a7fd0,splitter:0x4fc4b5,boss:0xf0b84a};
+   const ci=cardColors[d.id]??0xb48be5;
+   g.fillStyle(rar.hex,1);g.fillRoundedRect(d.x-11,d.y-30+bob,22,30,4);
+   g.fillStyle(0x2e2a3d,1);g.fillRoundedRect(d.x-9,d.y-28+bob,18,26,3);
+   g.fillStyle(ci,1);g.fillCircle(d.x,d.y-19+bob,6.5);
+   g.fillStyle(0xffffff,.9);g.fillCircle(d.x-2.2,d.y-20.5+bob,1.4);g.fillCircle(d.x+2.2,d.y-20.5+bob,1.4);
+   g.fillStyle(0x2e2a3d,1);g.fillCircle(d.x-2.2,d.y-20.5+bob,.7);g.fillCircle(d.x+2.2,d.y-20.5+bob,.7);
+   g.fillStyle(rar.hex,1);g.fillTriangle(d.x,d.y-11+bob,d.x-3,d.y-5+bob,d.x+3,d.y-5+bob);
+   g.fillStyle(0xf7efdb,.95);g.fillRect(d.x-6,d.y-4+bob,12,1.6);
    let label=this.cardLabels[i];
    if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5);this.cardLabels[i]=label;}
    const text='🃏 '+cardName(d.id);
    if(label.text!==text)label.setText(text);
-   label.setColor(rar.color).setPosition(d.x,d.y-30+bob).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
+   label.setColor(rar.color).setPosition(d.x,d.y-34+bob).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
   });
   for(let i=cardDrops.length;i<this.cardLabels.length;i++)this.cardLabels[i].setVisible(false);
   const carryCards=Object.values(r.carryCards??{}).reduce((a,n)=>a+n,0);
@@ -641,7 +648,7 @@ class Arena extends Phaser.Scene {
   const lerp=1-Math.exp(-frameDelta/1000*9);
   this.camPos.x+=(desired.x-this.camPos.x)*lerp;this.camPos.y+=(desired.y-this.camPos.y)*lerp;
   if(Math.hypot(desired.x-this.camPos.x,desired.y-this.camPos.y)>520)this.camPos={...desired};
-  cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.32:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*14));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);
+  cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.58:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*14));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);
   const upright=-this.camRot;
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
   for(const n of this.npcSprites){n.img?.setRotation(upright);n.label?.setRotation(upright);}
