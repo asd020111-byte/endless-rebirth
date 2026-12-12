@@ -15,7 +15,7 @@ describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
   expect(walk.filter((c)=>c.body==='male').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   expect(walk.filter((c)=>c.body==='female').map((c)=>c.direction).sort()).toEqual([...directions].sort());
   const attack=manifest.clips.filter((c)=>c.action==='attack');
-  expect(attack).toHaveLength(8);expect(attack.every(c=>c.body==='male')).toBe(true);expect(attack.map(c=>c.direction).sort()).toEqual(['e','n','ne','nw','s','se','sw','w']); // 光頭 attack 八方向齊全；舊有髮永不註冊
+  expect(attack).toHaveLength(9);expect(attack.filter(c=>c.body==='male').map(c=>c.direction).sort()).toEqual(['e','n','ne','nw','s','se','sw','w']);expect(attack.filter(c=>c.body==='female').map(c=>c.direction)).toEqual(['s']); // 男光頭 attack 八方向＋女正面；舊有髮永不註冊
   for(const c of manifest.clips){
    expect(['male','female']).toContain(c.body);
    expect(c.frames).toHaveLength(c.action==='idle'?4:c.action==='attack'?6:8);
