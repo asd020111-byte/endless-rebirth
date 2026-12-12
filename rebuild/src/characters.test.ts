@@ -12,7 +12,7 @@ describe('characters',()=>{
  it('allocates sequential ids',()=>{const p=profile();expect(nextCharId(p)).toBe('char-2');});
  it('expands hairstyles, faces and eyes; masters are in the free first four',()=>{expect(hairstylesFor('male')).toHaveLength(6);expect(hairstylesFor('female')).toHaveLength(6);expect(hairstylesFor('male')[0]).toBe('蓬鬆短髮');expect(hairstylesFor('female')[2]).toBe('馬尾');expect(FACES).toHaveLength(6);expect(EYES).toHaveLength(4);expect(appearanceText({hair:0,hairColor:0,face:0,skin:0,eyes:2},'male')).toContain('鳳眼');});
  it('locks hairstyles 5-6 until earned in-game, never paid',()=>{const fresh=profile();expect(isHairstyleUnlocked(fresh,'male',3)).toBe(true);expect(isHairstyleUnlocked(fresh,'male',4)).toBe(false);expect(isHairstyleUnlocked(fresh,'male',5)).toBe(false);
-  expect(()=>createCharacter(fresh,{name:'阿光',body:'male',appearance:{hair:4,hairColor:0,face:0,skin:0}})).toThrow('Hairstyle locked');
+  expect(()=>createCharacter(fresh,{name:'阿光',body:'male',appearance:{hair:4,hairColor:0,face:0,skin:0}})).toThrow('此髮型尚未解鎖');
   const lv5={...fresh,character:{level:5,xp:0}};expect(isHairstyleUnlocked(lv5,'male',4)).toBe(true);expect(createCharacter(lv5,{name:'阿光',body:'male',appearance:{hair:4,hairColor:0,face:0,skin:0}}).appearance?.hair).toBe(4);
   const cleared={...fresh,records:{clears:{'forest:normal':3}}};expect(isHairstyleUnlocked(cleared,'female',5)).toBe(true);expect(isHairstyleUnlocked(fresh,'female',5)).toBe(false);});
  it('accepts old saves without eyes and keeps old hairstyles',()=>{const p=createCharacter(profile(),{...opts,appearance:{hair:3,hairColor:0,face:5,skin:0}});expect(p.appearance?.hair).toBe(3);expect(p.appearance?.face).toBe(5);expect(p.appearance?.eyes).toBe(0);});
