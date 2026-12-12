@@ -22,7 +22,7 @@ export class BattleUI{
   this.timer=q('.battle-timer');this.dpsBtn=q('.dps-toggle');this.dpsDetail=q('.dps-detail');
   // 設定/暫停選單：置中大面板，開啟時自動暫停（大面板不影響遊戲），關閉恢復。
   const menuTitle=document.createElement('div');menuTitle.className='battle-menu-title';menuTitle.textContent='⚙ 設定・暫停選單';
-  const menuHint=document.createElement('div');menuHint.className='battle-menu-hint';menuHint.textContent='遊戲已暫停，關閉選單繼續';
+  const menuHint=document.createElement('div');menuHint.className='battle-menu-hint';menuHint.textContent='遊戲已暫停，關閉選單繼續；點「退出」可結算回城';
   this.menu.append(menuTitle,menuHint);
   const closeMenu=(resumeGame:boolean)=>{this.menu.hidden=true;if(resumeGame&&this.menuPaused&&this.phase==='paused')actions['暫停/續玩']?.();this.menuPaused=false;};
   const openMenu=()=>{this.menu.hidden=false;if(this.phase==='active'){actions['暫停/續玩']?.();this.menuPaused=true;}};
@@ -37,6 +37,11 @@ export class BattleUI{
    (inControls?this.controls:this.menu).append(button);}
   const closeBtn=document.createElement('button');closeBtn.className='battle-menu-close';closeBtn.textContent='✕ 關閉選單';closeBtn.onclick=()=>closeMenu(true);this.menu.append(closeBtn);
   for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
+  // 緊急逃生：選擇面板右上永遠可點的結算回城（放棄未選獎勵，地面掉落自動回收帶出）。
+  const choicesClose=document.createElement('button');choicesClose.type='button';choicesClose.className='choices-close';
+  choicesClose.textContent='✕ 結算回城';choicesClose.setAttribute('aria-label','放棄未選獎勵，安全結算回城');
+  choicesClose.onclick=()=>this.select(5);
+  this.root.querySelector('.choices-card')!.append(choicesClose);
   // 技能/道具說明面板：點技能格或道具格顯示，可關閉，不擋戰鬥（pointer-events 只在面板上）。
   this.infoPanel.className='skill-info-panel';this.infoPanel.hidden=true;
   const infoIcon=document.createElement('img');infoIcon.className='skill-info-icon';infoIcon.alt='';const infoText=document.createElement('pre');infoText.className='skill-info-text';
@@ -104,6 +109,8 @@ export class BattleUI{
    if(chip.cdText.textContent!==t)chip.cdText.textContent=t;
   }
  }
+ // DOM 提示：顯示在選擇面板上方（Phaser 文字在 DOM 覆蓋層下會被遮住）。
+ showNotice(text:string){const n=document.createElement('div');n.className='battle-notice';n.textContent=text;this.notices.append(n);setTimeout(()=>n.remove(),3500);}
  update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean,loadingText=''){
   const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;this.menuPaused=false;this.phase='';return;}
   this.phase=r.phase;

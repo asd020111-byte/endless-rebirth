@@ -21,7 +21,7 @@ import {canJobChange} from './job-change';
 import {QUALITY_NAMES,QUALITY_MUL} from './quality';
 import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance,DUNGEON_EQUIP_TIER} from './equipment';
 import type {Stats} from './domain';
-import {pick,reroll,banish,lootNames} from './loot';
+import {pick,reroll,banish,lootNames,normalizeChest} from './loot';
 import {skillIcons,lootIcons,skillEffectLine,lootEffectLine} from './skill-info';
 import {audio,mountAudioControls} from './audio';
 import {rarityOf,SLOT_ICONS} from './rarity';
@@ -73,7 +73,7 @@ class Arena extends Phaser.Scene {
  // 打擊音效：WebAudio 合成（無音效素材，不假造檔案），節流＋可關閉。
  private playHit(crit:boolean){audio.play(crit?'crit':'hit');}
  create(){mountAudioControls();
- this.blocked=true;this.hud=this.add.text(12,12,'星界冒險錄',{color:'#fff'});
+ this.blocked=true;this.hud=this.add.text(12,12,'轉職倖存者',{color:'#fff'});
  const remembered=rememberedAccount(localStorage);
  if(remembered)this.enterAccount(remembered);
  else this.showAccountGate();
@@ -89,8 +89,8 @@ class Arena extends Phaser.Scene {
  private showAccountGate(){
  const overlay=document.createElement('div');overlay.id='account-gate';
  const box=document.createElement('div');box.className='account-box';overlay.append(box);document.body.append(overlay);
- const title=document.createElement('h1');title.textContent='星界冒險錄';box.append(title);
- const sub=document.createElement('p');sub.className='account-sub';sub.textContent='Endless Rebirth';box.append(sub);
+ const title=document.createElement('h1');title.textContent='轉職倖存者';box.append(title);
+ const sub=document.createElement('p');sub.className='account-sub';sub.textContent='Job Survivor';box.append(sub);
  const tabs=document.createElement('div');tabs.className='account-tabs';box.append(tabs);
  const loginTab=document.createElement('button');loginTab.type='button';loginTab.textContent='登入';
  const registerTab=document.createElement('button');registerTab.type='button';registerTab.textContent='註冊';
@@ -110,7 +110,7 @@ class Arena extends Phaser.Scene {
  box.append(nameInput,passInput,confirmInput,rememberRow,error,submit,note);
  let mode:'login'|'register'=listAccounts(localStorage).length?'login':'register';
  const render=()=>{loginTab.classList.toggle('active',mode==='login');registerTab.classList.toggle('active',mode==='register');
-  confirmInput.hidden=mode==='login';submit.textContent=mode==='login'?'登入並進入星界':'註冊並開始冒險';error.textContent='';};
+  confirmInput.hidden=mode==='login';submit.textContent=mode==='login'?'登入並進入遊戲':'註冊並開始冒險';error.textContent='';};
  loginTab.onclick=()=>{mode='login';render();};
  registerTab.onclick=()=>{mode='register';render();};
  submit.onclick=async()=>{submit.disabled=true;error.textContent='';
@@ -123,7 +123,7 @@ class Arena extends Phaser.Scene {
  for(const el of [nameInput,passInput,confirmInput])el.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click();});
  render();
  }
- private installSaveControls(){const root=document.createElement('div');root.id='save-controls';root.style.cssText='position:fixed;top:54px;left:8px;z-index:9;display:flex;gap:6px;flex-wrap:wrap;max-width:46vw';const add=(name:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{try{fn();}catch(e){alert(String(e));}};root.append(b);};add('匯出存檔',()=>{const url=URL.createObjectURL(new Blob([exportSave(localStorage)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='endless-rebirth-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});add('匯入存檔',()=>{if(this.state?.profile.run)throw Error('請先結束副本');const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>5_000_000)throw Error('存檔過大');const raw=await file.text(),v=previewImport(raw);if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('匯入角色 Lv.'+v.profile.character.level+'，金幣 '+v.profile.gold+'？目前存檔將另存。')){importSave(localStorage,raw);this.blocked=true;location.reload();}}catch(e){alert(String(e));}};input.click();});add('復原匯入',()=>{if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('復原匯入前存檔？')){restoreBeforeImport(localStorage);this.blocked=true;location.reload();}});add('還原備份',()=>{if(this.state?.profile.run&&!this.blocked)throw Error('請先結束副本');if(confirm('還原上一份有效備份？目前資料會另存。')){restoreBackup(localStorage);this.blocked=true;location.reload();}});document.body.append(root);}
+ private installSaveControls(){const root=document.createElement('div');root.id='save-controls';root.style.cssText='position:fixed;top:54px;left:8px;z-index:9;display:flex;gap:6px;flex-wrap:wrap;max-width:46vw';const add=(name:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{try{fn();}catch(e){const m=e instanceof Error?e.message:String(e);alert(/[\u4e00-\u9fff]/.test(m)?m:'操作失敗，請再試一次，或用設定選單「退出」結算回城');}};root.append(b);};add('匯出存檔',()=>{const url=URL.createObjectURL(new Blob([exportSave(localStorage)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='endless-rebirth-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});add('匯入存檔',()=>{if(this.state?.profile.run)throw Error('請先結束副本');const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>5_000_000)throw Error('存檔過大');const raw=await file.text(),v=previewImport(raw);if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('匯入角色 Lv.'+v.profile.character.level+'，金幣 '+v.profile.gold+'？目前存檔將另存。')){importSave(localStorage,raw);this.blocked=true;location.reload();}}catch(e){const m=e instanceof Error?e.message:String(e);alert(/[\u4e00-\u9fff]/.test(m)?m:'操作失敗，請再試一次，或用設定選單「退出」結算回城');}};input.click();});add('復原匯入',()=>{if(this.state?.profile.run)throw Error('請先結束副本');if(confirm('復原匯入前存檔？')){restoreBeforeImport(localStorage);this.blocked=true;location.reload();}});add('還原備份',()=>{if(this.state?.profile.run&&!this.blocked)throw Error('請先結束副本');if(confirm('還原上一份有效備份？目前資料會另存。')){restoreBackup(localStorage);this.blocked=true;location.reload();}});document.body.append(root);}
  private showCreation(){
  const overlay=document.createElement('div');overlay.id='creation';overlay.style.cssText='position:fixed;inset:0;z-index:20;background:#10141d;color:#fff;display:flex;overflow-y:auto';const box=document.createElement('div');box.style.cssText='background:#1a2436;padding:24px;max-width:420px;width:90%;margin:auto;box-sizing:border-box';overlay.append(box);document.body.append(overlay);
  creationForm(box,opts=>{const p={...createCharacter(profile(),opts),tutorial:{step:0}};persist(localStorage,{schema:1,profile:p,battle:freshBattle()});overlay.remove();this.beginSession();});
@@ -146,7 +146,7 @@ class Arena extends Phaser.Scene {
  this.tutorialUI=mountTutorial(()=>{this.state.profile=advanceTutorial(this.state.profile);this.save();},()=>{this.state.profile=skipTutorial(this.state.profile);this.save();this.showNotice('已跳過新手引導');});
  // R1 覆蓋式 HUD：左上狀態條、右上唯讀小地圖、底部中央互動鍵；相機限制在主城世界內。
  this.cameras.main.setBounds(-2300,-1725,5400,4050); // 副本面積5倍
- const banner=document.createElement('div');banner.id='town-banner';banner.textContent='✦ 星界營地 ✦';document.body.append(banner);this.townBannerEl=banner;
+ const banner=document.createElement('div');banner.id='town-banner';banner.textContent='✦ 轉職倖存者・星界營地 ✦';document.body.append(banner);this.townBannerEl=banner;
  const statusEl=document.createElement('div');statusEl.id='town-status';document.body.append(statusEl);this.townStatusEl=statusEl;
  const mini=document.createElement('div');mini.id='town-minimap';mini.className='town-map';document.body.append(mini);townMap(mini);this.townMinimapEl=mini;
  const inter=document.createElement('div');inter.id='town-interact';const hint=document.createElement('p');const ibtn=document.createElement('button');ibtn.textContent='與附近NPC互動';inter.append(hint,ibtn);document.body.append(inter);this.townInteractEl=inter;this.townInteractHint=hint;this.townInteractBtn=ibtn;
@@ -154,14 +154,14 @@ class Arena extends Phaser.Scene {
  ibtn.onclick=()=>{const n=nearestNpcPoint(this.townPos.x,this.townPos.y);if(n)this.openNpc(n.name);};
  this.townLabels=NPC_POINTS.map(n=>{const w={x:n.npcX,y:n.npcY};return this.add.text(w.x,w.y-52,n.name,{fontSize:'13px',color:'#fff',backgroundColor:'#1a2436cc',padding:{x:4,y:2}}).setOrigin(0.5,1).setDepth(w.y*0.01+0.001).setVisible(false);});
  this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<string,Phaser.Input.Keyboard.Key>;
- const actions:Record<string,()=>void>={};const button=(_x:number,label:string,fn:()=>void)=>{actions[label]=()=>{if(!this.blocked)try{fn();this.save();}catch(e){alert(String(e));}};};
+ const actions:Record<string,()=>void>={};const button=(_x:number,label:string,fn:()=>void)=>{actions[label]=()=>{if(!this.blocked)try{fn();this.save();}catch(e){const m=e instanceof Error?e.message:String(e);alert(/[\u4e00-\u9fff]/.test(m)?m:'操作失敗，請再試一次，或用設定選單「退出」結算回城');}};};
 
  button(80,'生命藥水',()=>{this.state.profile=drink(this.state.profile,this.state.battle);});
- button(90,'暫停/續玩',()=>{const p=this.state.profile;this.state.profile=p.run?.phase==='paused'?resume(p):pause(p);});
+ button(90,'暫停/續玩',()=>{const p=this.state.profile;if(!p.run||p.run.phase==='finished')return;this.state.profile=p.run.phase==='paused'?resume(p):pause(p);});
  button(230,'自動掛機',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoIdle:!a.autoIdle});this.showNotice('自動掛機 '+(a.autoIdle?'OFF（手動移動）':'ON'));});
  button(720,'自動選',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoPick:!a.autoPick});this.showNotice('自動選技能道具 '+(a.autoPick?'OFF（三選一停下手選）':'ON'));});
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
- button(455,'退出',()=>{const pr=this.state.profile;if(pr.run)this.state.profile={...pr,run:{...pr.run,durationSec:Math.floor(Math.min(900,this.state.battle.time))}};this.state.profile=finish(collectGroundDrops(this.state.profile,this.state.battle),'exit');});
+ button(455,'退出',()=>{const pr=this.state.profile;if(!pr.run)return;if(pr.run.phase!=='finished'){this.state.profile=finish(collectGroundDrops({...pr,run:{...pr.run,durationSec:Math.floor(Math.min(900,this.state.battle.time))}},this.state.battle),'exit');}if(this.state.battle.loot)this.state.battle.loot={...normalizeChest(this.state.battle.loot),offers:[]};this.cachedChoices=[];}); // 退出清掉選擇面板，結算畫面不被寶箱面板蓋住卡死
  button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;});
  button(0,'重置視角',()=>{const r=this.state.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  button(0,'音效開關',()=>{this.soundOn=!this.soundOn;audio.setMuted(!this.soundOn);this.showNotice(this.soundOn?'音效：開':'音效：關');});
@@ -174,16 +174,27 @@ class Arena extends Phaser.Scene {
    this.showUnlocks(before,this.state.profile);}}});
  // 三選一/寶箱選擇直接處理（不經 Phaser 隱藏文字 emit）：點擊即生效，
  // 失敗顯示中文提示且面板保留可重選，絕不靜默卡住（2026-12-13 寶箱卡住根治）。
+ // 固定槽位：0-2 獎勵/技能、3 重抽、4 放逐第一項、5 安全結算回城。
+ // 選項不足 3 個（放逐後剩 2 選）時空槽隱藏、槽位不位移，重抽/放逐永遠對位。
+ // 暫停局（舊存檔恢復）照常可選，選完自動恢復戰鬥；任何狀態都有結算出口。
+ const choiceNotice=(msg:string)=>{try{this.battleUI?.showNotice(msg);}catch{this.showNotice(msg);}};
  const handleChoice=(i:number)=>{const p=this.state.profile;try{
-   if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;
-    if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;audio.play('choose');}
-    else if(i===3){if(c.rerolls<1){this.showNotice('重抽次數已用完，請直接選擇獎勵');return;}this.state.battle.loot=reroll(c,p);}
-    else if(i===4){if(c.banished.length>=3){this.showNotice('放逐已達上限，請直接選擇獎勵');return;}this.state.battle.loot=banish(c,c.offers[0],p);}}
-   else if(pending(p)){const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(c){this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');}this.cachedChoices=[];}
-   else if(!p.run){this.showNotice('請到公會找接待員轉職（公會委託）');return;}
+   if(i===5){ // 安全出口：回收地面掉落後結算回城，未選寶箱獎勵放棄、已帶出物保留
+    if(!p.run){choiceNotice('目前不在副本中');return;}
+    if(p.run.phase!=='finished'&&!confirm('確定結算回城？未選擇的寶箱/技能獎勵將放棄，地面掉落會自動回收帶出。'))return;
+    if(p.run.phase!=='finished'){const pr={...collectGroundDrops(p,this.state.battle)};this.state.profile=finish({...pr,run:{...pr.run!,durationSec:Math.floor(Math.min(900,this.state.battle.time))}},'exit');}
+    if(this.state.battle.loot)this.state.battle.loot={...normalizeChest(this.state.battle.loot),offers:[]};
+    this.cachedChoices=[];this.blocked=false;this.save();choiceNotice('已安全結算，請點「結束回城」');return;}
+   if(this.state.battle.loot?.offers.length&&!pending(p)){const c=normalizeChest(this.state.battle.loot);this.state.battle.loot=c;
+    if(i<3){const id=c.offers[i];if(!id){choiceNotice('這個位置沒有獎勵，請選擇其他獎勵');return;}const n=pick(p,c,id);this.state.profile=n.profile;this.state.battle.loot=n.loot;audio.play('choose');}
+    else if(i===3){this.state.battle.loot=reroll(c,p);}
+    else if(i===4){this.state.battle.loot=banish(c,c.offers[0],p);}
+    else return;}
+   else if(pending(p)){if(i>=3)return;const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(!c){choiceNotice('這個位置沒有技能，請選擇其他技能');return;}this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');this.cachedChoices=[];}
+   else if(!p.run){choiceNotice('請到公會找接待員轉職（公會委託）');return;}
    else return;
    this.blocked=false;this.save();
-  }catch(e){this.showNotice('選擇失敗，請再點一次：'+String(e));}};
+  }catch(e){const msg=e instanceof Error?e.message:String(e);choiceNotice(/[\u4e00-\u9fff]/.test(msg)?msg:'選擇失敗，請再點一次，或點「安全結算回城」');}};
  for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>handleChoice(i));this.options.push(t);}
  this.battleUI=new BattleUI(actions,handleChoice);
  window.addEventListener('er-reset-view',()=>{const r=this.state?.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
@@ -825,7 +836,7 @@ class Arena extends Phaser.Scene {
   this.setDomText('townStatus',this.townStatusEl,(p.name??'冒險者')+'  Lv.'+p.character.level+'\n'+jobs[p.job??'novice']+'・技能 Lv.'+p.skill.level+'\n🪙 '+p.gold+(!r&&canJobChange(p)?'\n❗ 可轉職！找接待員':''));
   {const gl=this.townLabels[2];if(gl){const t=canJobChange(p)?'❗ 公會委託（可轉職）':'公會委託';if(gl.text!==t)gl.setText(t);}}
   if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;try{const checked=checkAchievements(next);this.state.profile=checked.profile;this.save();this.showUnlocks(before,this.state.profile);}catch(e){this.state.profile=before;throw e;}},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),dungeonId:d.id,region:d.region,difficulty,affix}};this.battleTarget=null;this.camPos={x:400,y:300};this.userRot=0;this.camRot=0;this.userZoom=1;this.save();},()=>{this.townOpen=false;},()=>{localStorage.removeItem(activeSaveKey());location.reload();});}
-  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal'])),'重抽','放逐第一項']:[]; // 轉職走公會接待員流程，不再在主城浮現職業選項字
+  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}).concat(['','','']).slice(0,3).concat(['','','放棄本局・安全結算回城']):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned?.[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal']))].concat(['','','']).slice(0,3).concat(['重抽','放逐第一項','放棄本局・安全結算回城']):[]; // 轉職走公會接待員流程，不再在主城浮現職業選項字
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
   if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');

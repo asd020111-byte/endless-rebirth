@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>星界冒險錄 V1.0 Alpha</title><style>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>轉職倖存者 Job Survivor V1.0 Alpha</title><style>
 :root{--gold:#f4d06f;--gold-dim:#c9a24a;--ink:#eef3ee;--muted:#a7b8ab;--panel:#16211c;--line:#33473a;--btn:#2b3d31;--btn-hover:#3a5242;--accent:#72bf86;--radius:10px}
 html,body{touch-action:none;overscroll-behavior:none}body{margin:0;background:#24382a;color:var(--ink);font:15px/1.5 system-ui;overflow:hidden}
 #game{position:fixed;inset:0;height:100dvh;width:100vw;overflow:hidden;background:transparent;z-index:1}
@@ -761,6 +761,27 @@ body.show-save #save-controls{display:flex!important}
  .choice-desc{font-size:calc(22px*var(--font-scale,1))}
 }
 .choices-overlay{z-index:30!important}
+/* 緊急逃生層級：設定永遠置頂可點，任何覆蓋層不得攔截；選單在選擇面板之上 */
+#battle-ui{z-index:18}
+#battle-ui .settings{z-index:60!important;pointer-events:auto!important}
+#battle-ui .battle-menu{z-index:55!important}
+.choices-card{position:relative}
+.choices-title{padding:0 118px}
+.choices-close{position:absolute;top:10px;right:10px;z-index:5;min-height:48px;padding:8px 12px;border-radius:10px;border:1.5px solid #b3543f;background:#f3d9cf;color:#7a2d1d;font-weight:800;font-size:16px;cursor:pointer}
+@media (orientation:portrait){.choices-title{padding:44px 0 0}.choices-close{top:8px;right:8px}}
+/* 選擇/選單開啟時設定移到左上角，不遮卡片內容，仍永遠可點 */
+#battle-ui:has(.choices-overlay:not([hidden])) .settings,#battle-ui:has(.battle-menu:not([hidden])) .settings,#battle-ui:has(.settlement-report:not([hidden])) .settings{top:8px!important;left:8px!important}
+.notices .battle-notice{animation:none}
+.choice-title,.choice-desc{display:block;overflow-wrap:anywhere;min-width:0}
+.choices button{min-width:0}
+.choices-card{overflow-x:hidden}
+#battle-ui .battle-menu .battle-menu-close{position:sticky;bottom:0;z-index:2}
+.battle-menu-title{position:sticky;top:0;background:inherit;z-index:2}
+#town-banner{z-index:11!important}
+#town-banner[hidden]{display:none!important}
+@media (orientation:portrait){#town-banner{top:158px!important;display:block!important;font-size:18px!important;white-space:nowrap;padding:6px 14px}}
+.notices{position:absolute;left:50%;transform:translateX(-50%);top:12%;bottom:auto;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(92vw,520px)}
+.notices .battle-notice{background:#1a2436ee;border:1px solid #ffe08a;border-radius:10px;color:#ffe08a;font-weight:700;font-size:17px;padding:10px 14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .choices-card{max-height:96dvh}
 @media (orientation:portrait){
  .choices-overlay{padding:8px}

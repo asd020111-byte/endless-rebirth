@@ -21,3 +21,14 @@ describe('stage B autosave regression',()=>{it('persists a full battle without r
  expect(p.run?.phase).toBe('finished');expect(p.run?.outcome).toBe('clear');
  expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();vi.restoreAllMocks();
 });});
+describe('old paused chest save migration',()=>{
+ it('loads loot with missing fields and persists after pick',()=>{
+  const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};
+  const v=load(s);
+  const old={...v,profile:{...v.profile,run:{id:'old-paused-run',phase:'paused',progress:{level:54,xp:0},gold:40,hp:150,maxHp:150,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:53,skills:{},carryCards:{}}},battle:{...v.battle,time:28,loot:{offers:['damage','heal']}}};
+  m.set('endless-rebirth-v1',JSON.stringify(old));
+  const loaded=load(s);
+  expect(loaded.battle.loot).toMatchObject({opened:0,rerolls:2,offers:['damage','heal'],banished:[],owned:{}});
+  expect(()=>persist(s,loaded)).not.toThrow();
+ });
+});

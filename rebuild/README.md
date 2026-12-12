@@ -1,4 +1,6 @@
-# 星界冒險錄 Endless Rebirth — v1-rebuild
+# 轉職倖存者 Job Survivor — v1-rebuild
+
+> 2026-12-13 使用者選定改名（原《星界冒險錄》／Endless Rebirth）；repo、網址與存檔鍵名不變，舊存檔相容。
 
 - 基線：`v1-rebuild`，TypeScript + Vite + Phaser 3.90.0，版本 `1.0.0-alpha.9.9.0`，狀態 Alpha 9.9。本地 HEAD 為怪物正式美術 commit（2026-12-11，未推送）；遠端 `origin/v1-rebuild` 為 `932db19`（使用者 2026-12-11 07:42 從 Windows 推送 bundle；階段 C＋D、美術第 1–3 片、階段 E、限時副本、初心者重做皆尚未推送）。
 - 公開站目前仍是 main V0.14（根目錄 `index.html` 單檔）；`rebuild/` 是平行重建，尚未發布到 GitHub Pages，也沒有發布流程。

@@ -9,3 +9,13 @@ describe('stage B skill pool',()=>{
  it('vitality is a timed buff, not permanent max HP on choose',()=>{const p=reward(enter(profile(),'a'),10,0,0);const before=p.run!.maxHp;const after=choose(p,'vitality');expect(after.run!.maxHp).toBe(before);const def=skills.find(s=>s.id==='vitality')!;expect(def.buffCd).toBeGreaterThan(0);expect(def.buffDur).toBeGreaterThan(0);});
  it('new actives carry range, effect and chain data',()=>{const byId=Object.fromEntries(skills.map(s=>[s.id,s]));expect(byId.fireball.effect?.burn).toBe(3);expect(byId.frost.effect?.slow).toBe(3);expect(byId.multishot.range).toBe(160);expect(byId.spark.chain).toBe(2);expect(byId.cleave.range).toBe(140);expect(byId.venom.effect?.poison).toBe(5);});
 });
+import {pause} from './domain';
+describe('paused skill choice recovery',()=>{
+ it('pending while paused, choose resumes',()=>{
+  const p=pause(reward(enter(profile(),'old-skill'),10,0,0));
+  expect(pending(p)).toBe(true);
+  const q=choose(p,choices(p)[0].id);
+  expect(q.run?.phase).toBe('active');expect(pending(q)).toBe(false);
+  expect(()=>choose(q,'power')).toThrow('這個技能目前不能選擇');
+ });
+});
