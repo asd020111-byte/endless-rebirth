@@ -165,12 +165,12 @@ class Arena extends Phaser.Scene {
      this.gesture=null;this.holdVec={x:0,y:0};this.pendingTap=null;this.hideFloatingJoystick();}}
   });
   canvas.addEventListener('pointermove',e=>{
-   if(rightDrag&&e.buttons&2)this.userRot=rightDrag.r+(e.clientX-rightDrag.x)*.008;
+   if(rightDrag&&e.buttons&2&&!this.state?.profile.run)this.userRot=rightDrag.r+(e.clientX-rightDrag.x)*.008; // 副本固定視角：不旋轉（根治怪物掉落跟著轉/浮空），主城可旋轉
    if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&touches.size===2){const [a,b]=[...touches.values()];
      const d=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x);
      this.userZoom=Math.max(.45,Math.min(2.6,pinch.z*d/Math.max(1,pinch.d)));
-     let da=ang-pinch.last;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;pinch.last=ang;pinch.r+=da;this.userRot=pinch.r;}}
+     let da=ang-pinch.last;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;pinch.last=ang;pinch.r+=da;if(!this.state?.profile.run)this.userRot=pinch.r;}} // 副本捏合只縮放不旋轉
   });
   const endTouch=(e:PointerEvent)=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(e.button===2)rightDrag=null;};
   canvas.addEventListener('pointerup',endTouch);canvas.addEventListener('pointercancel',endTouch);
@@ -664,6 +664,7 @@ class Arena extends Phaser.Scene {
   const lerp=choicePaused?0:1-Math.exp(-frameDelta/1000*9);
   this.camPos.x+=(desired.x-this.camPos.x)*lerp;this.camPos.y+=(desired.y-this.camPos.y)*lerp;
   if(Math.hypot(desired.x-this.camPos.x,desired.y-this.camPos.y)>520)this.camPos={...desired};
+  if(r)this.userRot=0; // 副本固定視角根治：3D地面旋轉與2D sprite投影兩套系統，旋轉時怪物/掉落/寶箱必然錯位浮空；副本取消旋轉保留縮放，主城保留旋轉
   cam.setZoom(Math.max(.18,Math.min(5,(r?v.zoom*1.58:Math.max(cam.width/800,cam.height/600)*1.15)*(disp.windowScale||1)*this.userZoom)));this.camRot+=(this.userRot-this.camRot)*(1-Math.exp(-frameDelta/1000*40));if(Math.abs(this.userRot-this.camRot)<.0005)this.camRot=this.userRot;cam.setRotation(this.camRot);
   const upright=-this.camRot;this.upright=upright;
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
