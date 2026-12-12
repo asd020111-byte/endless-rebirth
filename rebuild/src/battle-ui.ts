@@ -1,6 +1,6 @@
 import {renderSettlement} from './report';
 import {supplies} from './supplies';
-import type {Profile} from './domain';import type {Battle} from './combat';import {skills} from './skills';import {lootNames,type Loot} from './loot';
+import type {Profile} from './domain';import type {Battle} from './combat';import {skills,loadoutOf,attackCooldown} from './skills';import {lootNames,itemLoadoutOf,type Loot} from './loot';
 import {skillIcons,lootIcons,skillInfoText,lootInfoText} from './skill-info';import {difficulties,affixes} from './content';
 import {BALANCE} from './balance';
 import {bigBossTime,chestCostFor} from './timed';
@@ -46,21 +46,29 @@ export class BattleUI{
   this.report.append(this.reportBody,this.settleBtn);this.report.hidden=true;this.root.append(this.report);document.body.append(this.root);
  }
  private renderSkills(p:Profile,b:Battle){
-  const r=p.run!;const owned=skills.filter(s=>r.skills?.[s.id]);
-  const sig=owned.map(s=>s.id+':'+r.skills![s.id]).join(',');
+  const r=p.run!;
+  // 技能配置：HUD 只顯示普攻（固定不佔格）＋已裝備 4 技能，未裝備不出現。
+  const owned=loadoutOf(p).map(id=>skills.find(s=>s.id===id)!).filter(Boolean);
+  const sig='basic,'+owned.map(s=>s.id+':'+(r.skills?.[s.id]??0)).join(',');
   if(sig!==this.lastSkillSig){
    this.lastSkillSig=sig;this.skillChips.clear();this.skillBar.replaceChildren();
+   {const chip=document.createElement('button');chip.type='button';chip.className='skill-chip basic';chip.setAttribute('aria-label','普攻 說明');
+    chip.onclick=()=>(this as any).showInfo('普攻（固定技能，不佔技能格）\n冷卻 '+attackCooldown(p).toFixed(2)+' 秒，自動攻擊範圍內敵人。');
+    chip.innerHTML='<span class="skill-icon">⚔</span><span class="skill-name">普攻</span><span class="skill-lv">固定</span><span class="skill-cd"></span><span class="skill-cd-text"></span>';
+    this.skillBar.append(chip);
+    this.skillChips.set('basic',{root:chip,cd:chip.querySelector('.skill-cd')!,cdText:chip.querySelector('.skill-cd-text')!});}
    for(const s of owned){
     const chip=document.createElement('button');chip.type='button';chip.className='skill-chip'+(s.kind==='passive'?' passive':'');chip.setAttribute('aria-label',s.name+' 說明');chip.onclick=()=>(this as any).showInfo(skillInfoText(s,r.skills![s.id]??0),import.meta.env.BASE_URL+'assets/icons/skills/'+s.id+'.png');
     chip.innerHTML='<span class="skill-icon"></span><span class="skill-name"></span><span class="skill-lv"></span><span class="skill-cd"></span><span class="skill-cd-text"></span>';
     chip.querySelector('.skill-icon')!.innerHTML='<img alt="" src="'+import.meta.env.BASE_URL+'assets/icons/skills/'+s.id+'.png">';
     chip.querySelector('.skill-name')!.textContent=s.name;
-    chip.querySelector('.skill-lv')!.textContent='Lv.'+r.skills![s.id];
+    chip.querySelector('.skill-lv')!.textContent='Lv.'+(r.skills?.[s.id]??0);
     this.skillBar.append(chip);
     this.skillChips.set(s.id,{root:chip,cd:chip.querySelector('.skill-cd')!,cdText:chip.querySelector('.skill-cd-text')!});
    }
-   this.skillBar.style.display=owned.length?'':'none';
+   this.skillBar.style.display='';
   }
+  {const chip=this.skillChips.get('basic');if(chip){const cd=attackCooldown(p);const remain=Math.max(0,b.attack);chip.cd.style.height=(Math.min(1,remain/cd)*100).toFixed(0)+'%';const t=remain>0.05?remain.toFixed(1):'';if(chip.cdText.textContent!==t)chip.cdText.textContent=t;}}
   for(const s of owned){
    const chip=this.skillChips.get(s.id);if(!chip)continue;
    const remain=s.kind==='active'?Math.max(0,b.cooldowns?.[s.id]??0):0;
@@ -98,7 +106,7 @@ export class BattleUI{
    this.setText('dpsDetail',this.dpsDetail,Object.entries(b.report??{}).map(([k,v])=>(names[k]??k)+' '+Math.round(v??0)+' ('+(total?((v??0)/total*100).toFixed(0):0)+'%)').join('｜')||'尚無傷害');
   }
   this.renderSkills(p,b);
-  const ownedLoot=Object.entries(b.loot?.owned??{}) as [Loot,number][];
+  const ownedLoot=itemLoadoutOf(p).map(id=>[id,b.loot?.owned?.[id]??0] as [Loot,number]); // 道具配置：HUD 只出現已選 5 道具
   const lootSig=ownedLoot.map(([k,n])=>k+':'+n).join(',');
   if(lootSig!==this.lastLootSig){this.lastLootSig=lootSig;this.loot.replaceChildren();
    for(const [k,n] of ownedLoot){const chip=document.createElement('button');chip.type='button';chip.className='loot-chip';chip.setAttribute('aria-label',lootNames[k]+' 說明');
@@ -107,7 +115,7 @@ export class BattleUI{
     chip.querySelector('.loot-count')!.textContent='×'+n;
     chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
     this.loot.append(chip);}}
-  this.loot.style.display=ownedLoot.length?'flex':'none';
+  this.loot.style.display='flex';
   this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
   if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}
   const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));

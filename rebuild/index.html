@@ -198,13 +198,12 @@ button:hover{filter:none}
    半透明背景，遊戲畫面保持全螢幕不縮小、不切塊。 */
 .choices-overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,26,23,.45);backdrop-filter:blur(2px);pointer-events:auto;padding:16px;box-sizing:border-box}
 .choices-overlay[hidden]{display:none}
-.choices-card{max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:18px;width:min(94vw,600px);box-sizing:border-box;animation:choice-in .22s ease}
-@keyframes choice-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.choices-card{max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:18px;width:min(94vw,600px);box-sizing:border-box;/* 三選一直接顯示最終卡片：無隨機跳動/洗牌/滾動動畫 */}
 .choices-title{margin:0 0 14px;text-align:center;font-size:21px;color:#6b5636;text-shadow:none}
 .choices{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #battle-ui .choices button{background:#f7efdb;border:1.5px solid #b3a077;border-radius:12px;color:#4a3f2a;padding:14px 8px;min-height:118px;font-size:14px;box-shadow:0 3px 10px rgba(90,70,30,.18)}
 #battle-ui .choices button:hover{background:#fff6e0;border-color:#8a7a5c}
-.choices button:active{transform:scale(.98)}
+.choices button:active{filter:brightness(.96)}
 .choice-icon{width:52px;height:52px}
 @media (orientation:portrait){
  .choices{grid-template-columns:1fr}

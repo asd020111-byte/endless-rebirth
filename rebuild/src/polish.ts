@@ -556,24 +556,20 @@ export function drawChest(g: G, x: number, y: number, time: number, upright=0): 
   billboard(g,x,y,upright,(bx,by)=>drawChestInner(g,bx,by,time));
 }
 function drawChestInner(g: G, x: number, y: number, time: number): void {
-  const halo = 0.4 + 0.07 * Math.sin(time * 2); // 落地靜止，只留微弱光圈呼吸
-  g.fillStyle(0x000000, 0.36); g.fillEllipse(x, y + 8, 30, 8); // 接觸影
-  g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 38, 12);
-  g.fillStyle(0xf4d06f, 0.08); g.fillTriangle(x - 11, y + 7, x + 11, y + 7, x, y - 38);
-  // 箱身（木板紋）
-  g.fillStyle(0x8a5f36, 1); g.fillRoundedRect(x - 14, y - 6, 28, 14, 3);
-  g.fillStyle(0x744c28, 1); g.fillRect(x - 14, y - 1, 28, 2); g.fillRect(x - 14, y + 4, 28, 2);
-  g.lineStyle(1, 0x5d3d22, 0.8); g.lineBetween(x - 5, y - 6, x - 5, y + 8); g.lineBetween(x + 5, y - 6, x + 5, y + 8);
-  // 弧形箱蓋
-  g.fillStyle(0x9a6c3e, 1); g.fillEllipse(x, y - 6, 28, 13);
-  g.fillStyle(0x8a5f36, 1); g.fillRect(x - 14, y - 7, 28, 3);
-  g.fillStyle(0xb07f4a, 0.9); g.fillEllipse(x - 4, y - 10, 15, 5);
-  // 金屬包邊＋中央鎖扣
-  g.fillStyle(0xc9a24a, 1); g.fillRect(x - 14, y - 7, 3, 15); g.fillRect(x + 11, y - 7, 3, 15);
-  g.fillRect(x - 2.5, y - 12, 5, 20);
-  g.fillStyle(0xe8cb65, 1); g.fillRoundedRect(x - 4, y - 4, 8, 9, 2);
-  g.fillStyle(0x2b1d12, 1); g.fillCircle(x, y, 2.2); g.fillRect(x - 1, y, 2, 3);
-  g.fillStyle(0xffffff, 0.85); g.fillCircle(x - 9, y - 11, 1.4);
+  // 寶箱縮至約人物腳掌大小（2026-12-12 使用者：還是太大），略大於掉落物，貼地 X/Y 定住。
+  const halo = 0.4 + 0.07 * Math.sin(time * 2);
+  g.fillStyle(0x000000, 0.36); g.fillEllipse(x, y + 5, 18, 5); // 接觸影
+  g.lineStyle(1.5, 0xf4d06f, halo); g.strokeEllipse(x, y + 4, 22, 7);
+  g.fillStyle(0xf4d06f, 0.08); g.fillTriangle(x - 6, y + 4, x + 6, y + 4, x, y - 22);
+  g.fillStyle(0x8a5f36, 1); g.fillRoundedRect(x - 8, y - 3, 16, 8, 2); // 箱身
+  g.fillStyle(0x744c28, 1); g.fillRect(x - 8, y, 16, 1.2); g.fillRect(x - 8, y + 2.5, 16, 1.2);
+  g.fillStyle(0x9a6c3e, 1); g.fillEllipse(x, y - 3, 16, 7); // 弧形箱蓋
+  g.fillStyle(0xb07f4a, 0.9); g.fillEllipse(x - 2, y - 5, 8, 3);
+  g.fillStyle(0xc9a24a, 1); g.fillRect(x - 8, y - 4, 2, 9); g.fillRect(x + 6, y - 4, 2, 9);
+  g.fillRect(x - 1.5, y - 7, 3, 12);
+  g.fillStyle(0xe8cb65, 1); g.fillRoundedRect(x - 2.5, y - 2, 5, 5, 1); // 鎖扣
+  g.fillStyle(0x2b1d12, 1); g.fillCircle(x, y, 1.3);
+  g.fillStyle(0xffffff, 0.85); g.fillCircle(x - 5, y - 6, 0.9);
 }
 
 /** Gold coin drop with shine. */

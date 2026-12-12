@@ -4,7 +4,7 @@ import {talentFx} from './talent-web';
 import {forgeStat} from './forge';
 import {awakeningStat} from './awakening';
 import {supportStat} from './support';
-import {attackPower} from './skills';
+import {attackPower,effectiveRank} from './skills';
 import {maxHp} from './domain';
 import type {Profile} from './domain';
 // 階段 A：六維實效。AGI／DEX／LUK／INT 過去在戰鬥公式中完全無讀取，
@@ -21,7 +21,7 @@ export function derivedStats(p:Profile):DerivedStats{
  const crit=supportStat(p,'crit')+talentStat(p,'crit')+awakeningStat(p,'crit')+forgeStat(p,'crit');
  const k=keystoneEffects(p);const fx=talentFx(p);
  // 階段 B 副本被動：瞄準（暴傷 +0.2／級）、疾風步（移速 +10／級）、暴擊精通（暴擊率 +5%／級）。
- const run=p.run?.skills??{};
+ const run={swift:effectiveRank(p,'swift'),crit:effectiveRank(p,'crit'),aim:effectiveRank(p,'aim')};
  return {
   attackSpeed:1+(haste+e.agi*2)/100,
   moveSpeed:(150+(fx.move??0)*1.5)+forgeStat(p,'move')+awakeningStat(p,'move')+e.agi*1.5+(run.swift??0)*10,

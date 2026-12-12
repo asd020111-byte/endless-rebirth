@@ -13,7 +13,7 @@ import {smartMove,unstuck} from './strategy';
 import {assistOf,pickAutoSkill,pickAutoLoot} from './assist';
 import {type Profile,damage,reward,finish} from './domain';
 import {derivedStats} from './stats';
-import {pending,attackPower,attackCooldown,skills} from './skills';
+import {pending,attackPower,attackCooldown,skills,effectiveRank} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
 import {choose,choices} from './skills';
 import {difficulties,monsterTypes,spawnTypeForDungeon,MINION_HP,type AffixId,type Difficulty} from './content';
@@ -67,7 +67,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  if(old.loot?.offers.length){if(auto&&old.autoChoose!==false&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const cores=talentCores(p);const tfx=talentFx(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
- const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-(p.run?.skills?.guard??0)-(p.run?.skills?.ward??0)-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
+ const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-effectiveRank(p,'guard')-effectiveRank(p,'ward')-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
  const b=structuredClone(old);b.time+=dt;b.spawn-=dt;b.attack-=dt;b.loot??=freshLoot();b.chests??=[];
  const hits:HitFx[]=[];
  // 舊存檔／邊界外掉落回收：夾回可拾取範圍（不改掉落價值）。
@@ -150,9 +150,9 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  if(tfx.burn){e.burn=3;e.burnPower=Math.max(e.burnPower??0,tfx.burn);}
  if(cores.has('gale')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.stacks++;if(b.talent.stacks>=5){b.talent.stacks=0;for(const q of others.slice(0,3))hit(b,q,d*.8,'physical','player',dv.reactionBonus);}}
 if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+Math.floor(stat('heal')))}};}}
- b.cooldowns??={};for(const s of skills){const rank=p.run?.skills?.[s.id]??0;if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<range)){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=(cores.has('timewarp')&&Math.random()<.2)?0:s.cd*(1-dv.cooldownReduction);for(const e of b.enemies)if(distance(e,b.player)<range){const d=Math.round(attackPower(p)*s.power*rank*dv.skillDamage);const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}
+ b.cooldowns??={};for(const s of skills){const rank=effectiveRank(p,s.id);if(s.kind!=='active'||!rank)continue;b.cooldowns[s.id]=(b.cooldowns[s.id]??0)-dt;const range=s.range??100;if(b.cooldowns[s.id]<=0&&b.enemies.some(e=>distance(e,b.player)<range)){events.push(('cast:'+s.id) as BattleEvent);events.push('cast');b.cooldowns[s.id]=(cores.has('timewarp')&&Math.random()<.2)?0:s.cd*(1-dv.cooldownReduction);for(const e of b.enemies)if(distance(e,b.player)<range){const d=Math.round(attackPower(p)*s.power*rank*dv.skillDamage);const hb=e.hp;deal(b,e,d,'player');hits.push({x:e.x,y:e.y,n:Math.max(0,hb-e.hp),crit:false});if(s.effect){if(s.effect.burn){e.burn=3;e.burnPower=s.effect.burn;}if(s.effect.wet)e.wet=s.effect.wet;if(s.effect.slow)e.slow=s.effect.slow;if(s.effect.mark)e.mark=s.effect.mark;if(s.effect.poison)e.poison=s.effect.poison;}if(s.chain)for(const q of b.enemies.filter(q=>q!==e&&q.hp>0&&distance(q,e)<100).slice(0,s.chain))hit(b,q,Math.round(d*.5),'lightning','player',dv.reactionBonus);}}}
  const beforeHeal=p.run!.hp;p=petCombat(p,b,dt);p=resonance(p,b,dt);const awakeBefore=b.cooldowns?.awake??0;p=awakeTick(p,b,dt,auto);b.healing=(b.healing??0)+Math.max(0,p.run!.hp-beforeHeal);if((b.cooldowns?.awake??0)>awakeBefore)events.push('cast');
- const regenRank=p.run?.skills?.regen??0;if(p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+(2*regenRank+(tfx.regen??0))*dt)}};
+ const regenRank=effectiveRank(p,'regen');if(p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+(2*regenRank+(tfx.regen??0))*dt)}};
  b.talent??={stacks:0,rage:0,sac:0,guardCd:0};
  if(cores.has('shieldguard')){b.talent.guardCd-=dt;if(b.talent.guardCd<=0){b.talent.guardCd=4;for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<110){e.mark=Math.max(e.mark??0,2);deal(b,e,(8+p.run!.progress.level*1.5)*(1+(tfx.summon??0)/100),'player');}events.push('cast');}}
  // BOSS 多階段：血量 66%／33% 轉階段（加速＋第二階段衝擊波），定時小 BOSS 與精靈國度大 BOSS 同樣適用。
@@ -170,7 +170,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   if(e.boss&&e.bigBoss&&!b.kingdom){b.settleAt=b.time;events.push('bossDown');}
   // 精靈國度大 BOSS 擊殺：發獎勵、回原副本（時間回到進入前）。
   if(e.boss&&e.kingdomBoss)kingdomCleared=true;
-  const leech=p.run?.skills?.leech??0;if(leech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*leech)}};
+  const leech=effectiveRank(p,'leech');if(leech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+2*leech)}};
   const tleech=(tfx.leech??0)*(cores.has('bloodrage')?2:1);if(tleech&&p.run)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+tleech)}};
   if(cores.has('timewarp')&&b.cooldowns)for(const k of Object.keys(b.cooldowns))b.cooldowns[k]=Math.max(0,b.cooldowns[k]-.3);
   if(cores.has('execute')&&b.cooldowns)b.cooldowns.backstab=0;

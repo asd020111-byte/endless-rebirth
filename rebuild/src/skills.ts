@@ -37,12 +37,42 @@ export const skills:readonly SkillDef[]=[
 export const MAX_SKILL_RANK=5;
 export function changeJob(p:Profile,job:Job):Profile{if(p.run||p.character.level<10||(p.job??'novice')!=='novice'||job==='novice'||!Object.hasOwn(jobs,job))throw Error('Cannot change job');return {...p,job};}
 // 可選技能池：職業相符且未滿級（滿級技能不再出現）。
-export function eligibleSkills(p:Profile){return skills.filter(s=>(s.job==='all'||s.job===p.job)&&(p.run?.skills?.[s.id]??0)<MAX_SKILL_RANK);}
+export function eligibleSkills(p:Profile){
+ const lo=loadoutOf(p);
+ // 選滿 4 個後三選一只出現已選技能的升級；未選滿可出現新技能供補滿。
+ const pool=lo.length>=LOADOUT_MAX?skills.filter(s=>lo.includes(s.id)):skills.filter(s=>s.job==='all'||s.job===(p.job??'novice'));
+ return pool.filter(s=>(p.run?.skills?.[s.id]??0)<MAX_SKILL_RANK);
+}
 // 三選一：依已選技能加權抽取（等級越低權重越高，職業專屬加權 1.5 倍），
 // 減少同一批技能重複疊層；rng 可注入以便測試。
 export function choices(p:Profile,rng:()=>number=Math.random){const pool=[...eligibleSkills(p)],out:SkillDef[]=[];while(pool.length&&out.length<3){const weights=pool.map(s=>(1/(1+(p.run?.skills?.[s.id]??0)))*(s.job===p.job?1.5:1)),total=weights.reduce((a,b)=>a+b,0);let roll=rng()*total,i=0;while(roll>weights[i]){roll-=weights[i];i++;}out.push(pool.splice(i,1)[0]);}return out;}
 export function pending(p:Profile){return !!p.run&&p.run.phase==='active'&&(p.run.chosen??0)<p.run.progress.level-1&&eligibleSkills(p).length>0;}
-export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const run={...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};if(id==='vitality'){run.maxHp+=15;run.hp+=15;}return {...p,run};}
-export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*(p.run?.skills?.power??0))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
+export function choose(p:Profile,id:SkillId):Profile{if(!pending(p)||!p.run||!eligibleSkills(p).some(s=>s.id===id))throw Error('Invalid choice');const run={...p.run,chosen:(p.run.chosen??0)+1,skills:{...p.run.skills,[id]:(p.run.skills?.[id]??0)+1}};
+ const lo=loadoutOf(p);const skillLoadout=lo.includes(id)||lo.length>=LOADOUT_MAX?lo:[...lo,id]; // 未選滿時選新技能即加入配置
+ if(id==='vitality'&&skillLoadout.includes('vitality')){run.maxHp+=15;run.hp+=15;}return {...p,run,skillLoadout};}
+export function attackPower(p:Profile){return (12+supportStat(p,'power')+effective(p).str+talentStat(p,'power')+awakeningStat(p,'power')+forgeStat(p,'power')+3*effectiveRank(p,'power'))*(1+.05*supplies(p).enchant)*(selected(p).includes('集中')?1.1:1)*(options(p)[data(p).unlocked[p.job!]]?.[0]==='狂戰士'&&p.run&&p.run.hp<p.run.maxHp*.4?1.25:1);}
 // 階段 A：AGI 接入攻速（每點 +2%，與 haste 同池折算）。
-export function attackCooldown(p:Profile){return Math.max(.2,.6/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste')+effective(p).agi*2)/100)-.05*(p.run?.skills?.haste??0));}
+export function attackCooldown(p:Profile){return Math.max(.2,.6/(1+(supportStat(p,'haste')+talentStat(p,'haste')+awakeningStat(p,'haste')+forgeStat(p,'haste')+effective(p).agi*2)/100)-.05*effectiveRank(p,'haste'));}
+
+// 技能配置（2026-12-12 使用者定版）：初心者至一轉可自選 4 個技能裝備，
+// 普攻固定不佔格（總共 5 個戰鬥技能）。選滿 4 個後副本三選一只出現已選技能升級；未選滿時可出現新技能，選了即加入配置。
+export const LOADOUT_MAX=4;
+export function loadoutOf(p:Profile):SkillId[]{
+ const valid=(id:SkillId)=>skills.some(s=>s.id===id&&(s.job==='all'||s.job===(p.job??'novice')));
+ if(p.skillLoadout)return [...new Set(p.skillLoadout)].filter(valid).slice(0,LOADOUT_MAX);
+ // 舊存檔相容：未設定時自動帶入本局已學技能前 4 個；無已學則帶職業預設前 4。
+ const learned=skills.filter(s=>(p.run?.skills?.[s.id]??0)>0).map(s=>s.id);
+ return learned.slice(0,LOADOUT_MAX); // 未學技能時未選滿，三選一出現新技能補滿
+}
+export function toggleLoadout(p:Profile,id:SkillId):Profile{
+ if(p.run)throw Error('副本中不能更換技能配置，請回主城調整');
+ const cur=loadoutOf(p);
+ if(cur.includes(id))return {...p,skillLoadout:cur.filter(x=>x!==id)};
+ if(cur.length>=LOADOUT_MAX)throw Error('技能格已滿（4 格），請先卸下一個技能');
+ if(!skills.some(s=>s.id===id&&(s.job==='all'||s.job===(p.job??'novice'))))throw Error('此技能不屬於目前職業');
+ return {...p,skillLoadout:[...cur,id]};
+}
+/** 戰鬥生效等級：未裝備技能回 0（三選一升級保留，回主城裝備後生效）。 */
+export function effectiveRank(p:Profile,id:SkillId):number{
+ return loadoutOf(p).includes(id)?(p.run?.skills?.[id]??0):0;
+}

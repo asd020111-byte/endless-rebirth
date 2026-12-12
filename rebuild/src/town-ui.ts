@@ -20,9 +20,11 @@ import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
 import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,type Difficulty} from './content';
 import {miniBossTimes,bigBossTime} from './timed';
-import {jobs,skills} from './skills';
+import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX} from './skills';
+import {skillInfoText} from './skill-info';
 import {assistOf,withAssist} from './assist';
-import {lootNames,items as lootItems} from './loot';
+import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
+import {lootInfoText} from './skill-info';
 import {jobPriority} from './strategy';
 import {audio} from './audio';
 import {displaySettings,saveDisplaySettings,applyFontSize} from './display-settings';
@@ -430,6 +432,18 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  section('寵物',()=>{const g=growth(p),a=g.book[g.pet];show(pets[g.pet][0]+' Lv.'+(1+Math.floor(a.xp/20)));for(const [i,pet] of pets.entries())button(panel,pet[0]+(g.book[i]?'':' '+BALANCE.pet.contractGold+'G'),()=>apply(selectPet(p,i)));for(const [i,name] of ['原始',...petPaths[g.pet]].entries())button(panel,name,()=>apply(evolvePet(p,i)));for(const [i,name] of petTalents.entries())button(panel,name+' '+(a.talents[i]??0)+'/5',()=>apply(trainPet(p,i)));button(panel,'免費重置寵物天賦',()=>apply(resetPet(p)));for(const [i,name] of ['無','獵魂護符','共鳴晶石','生命鈴鐺'].entries())button(panel,name+(a.gear===i?' ✓':i&&!a.gearBook?.[i]?' '+BALANCE.pet.gearGold+'G+'+BALANCE.pet.gearMaterials+'材料':''),()=>apply(equipPet(p,i)));});
  section('隊伍',()=>{const q=config(p);show('三人AI隊伍');button(panel,q.on?'停用隊伍':'啟用隊伍',()=>apply(configure(p,{...q,on:!q.on})));button(panel,'戰術 '+['平衡','跟隨','進攻'][q.tactic],()=>apply(configure(p,{...q,tactic:(q.tactic+1)%3})));for(const [i,a] of q.slots.entries()){button(panel,'隊友 '+(i+1)+' '+partyJobs[a.job],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,job:(x.job+1)%6}:x)})));button(panel,'進階 '+(a.adv?awakenings[partyJobs[a.job] as keyof typeof awakenings][a.adv-1][0]:'無'),()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,adv:((x.adv??0)+1)%3}:x)})));button(panel,'寵物 '+pets[a.pet][0],()=>apply(configure(p,{...q,slots:q.slots.map((x,j)=>j===i?{...x,pet:(x.pet+1)%8}:x)})));}});
  section('職業覺醒',()=>{const a=data(p);show('公會經驗 '+(p.guildXP??0)+'/20｜試煉 '+(a.quest===p.job?a.kills:0)+'/50');button(panel,'接取試煉',()=>apply(startTrial(p)));for(const [i,v] of options(p).entries())button(panel,String(v[0])+'｜'+String(v[2]),()=>apply(chooseAwakening(p,i)));});
+ section('技能配置',()=>{const lo=loadoutOf(p);show('技能配置 '+lo.length+'/'+LOADOUT_MAX+'（普攻固定不佔格，總共 5 個戰鬥技能）');
+  const note=document.createElement('p');note.textContent='規則：初心者至一轉自選 4 個技能裝備，戰鬥只生效已裝備的 4 格＋普攻。選滿 4 個後副本三選一只出現已選技能的升級；未選滿時三選一可出現新技能，選了即加入配置。點技能裝備／卸下。';panel.append(note);
+  for(const sk of skills.filter(x=>x.job==='all'||x.job===(p.job??'novice'))){
+   const on=lo.includes(sk.id);const rank=p.run?.skills?.[sk.id]??0;
+   button(panel,(on?'✓ 已裝備 ':'○ 未裝備 ')+sk.name+'（'+(sk.kind==='active'?'主動・冷卻 '+sk.cd+' 秒':'被動')+(rank?'・本局 Lv.'+rank:'')+'）',()=>apply(toggleLoadout(p,sk.id)));
+   const d=document.createElement('p');d.textContent=skillInfoText(sk,Math.max(1,rank)).split('\n').slice(1).join(' ');panel.append(d);
+  }});
+ section('道具配置',()=>{const lo=itemLoadoutOf(p);show('道具配置 '+lo.length+'/'+ITEM_LOADOUT_MAX+'（固定 5 個）');
+  const note=document.createElement('p');note.textContent='規則：自選 5 個道具固定裝備，戰鬥 HUD 只出現這 5 個。選滿 5 個後副本寶箱三選一只出現已選道具的強化／補充；未選滿時可出現新道具，選了即加入配置。點道具裝備／卸下。';panel.append(note);
+  for(const id of lootItems){const on=lo.includes(id);
+   button(panel,(on?'✓ 已裝備 ':'○ 未裝備 ')+lootNames[id],()=>apply(toggleItemLoadout(p,id)));
+   const d=document.createElement('p');d.textContent=lootInfoText(id,1).split('\n').slice(1).join(' ');panel.append(d);}});
  section('輔助技能',()=>{show('輔助技能（最多兩項）');for(const k of Object.keys(supports) as Support[])button(panel,(selected(p).includes(k)?'✓ ':'')+k,()=>apply(toggleSupport(p,k)));});
  section('旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions);button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水 '+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
  section('元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
@@ -603,6 +617,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    if(tab==='職業'){
     const sub=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
     sub('職業覺醒');sections.get('職業覺醒')?.();
+    sub('技能配置');sections.get('技能配置')?.();
+    sub('道具配置');sections.get('道具配置')?.();
     sub('輔助技能');sections.get('輔助技能')?.();
     sub('角色機體');sections.get('機體')?.();
    }else{

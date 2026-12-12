@@ -102,7 +102,7 @@ describe('economy curve',()=>{
  it('10 forest runs: level and gold land in the expected bands, job change mid-way still clears',()=>{
   const spy=seededRun();
   try{
-   let p=profile();
+   let p:import('./domain').Profile={...profile(),skillLoadout:['burst','power','haste','crit'] as import('./skills').SkillId[],itemLoadout:['damage','haste','heal','guard','vitality'] as import('./loot').Loot[],assist:{autoSkill:true,autoChest:true,skillPriority:[],lootPriority:[],focusSkills:['burst','power','haste','crit'],banishSkills:[],focusLoot:[],banishLoot:[],autoMove:true,dodgeBoss:true,lowHpDodge:true,pickup:true,openChests:true,autoSell:false,sellMaxQuality:0,keepQuality:3,stats:{runs:0,deaths:0,goldEarned:0,itemsSold:0}}};
    p=accept(accept(accept(p,'hunt'),'boss'),'clear');
    let jobChanged=false;
    for(let run=1;run<=10;run++){
