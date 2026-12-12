@@ -11,7 +11,7 @@ export type Manifest={schema:1;rigs?:Partial<Record<Clip['body'],Rig>>;gear?:Gea
 export function direction(x:number,y:number,previous:Direction='s'):Direction{if(!x&&!y)return previous;return directions[(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8];}
 // 選正式美術 clip：先精確比對動作；該動作尚無正式 clip 時不退回程式 Q 版，
 // 移動中改用同方向 walk、靜止改用同方向 idle（之後該動作 clip 匯入後精確比對自動優先）。
-// Attack：男角光頭正面 attack 已註冊（GPT v2 校正整合），其他方向以最近方向替代；
+// Attack：男角光頭 attack s/se/sw/e/w/ne/nw 已註冊（GPT 校正整合，sw/w/nw 鏡像），n 以最近方向替代；
 // 舊有髮 attack 永不註冊（避免新舊版穿插）。
 // 唯 death 例外：躺倒姿態沒有 walk／idle 可替代，維持回傳 null 由呼叫端畫 Q 版倒地。
 const NEAREST_ATTACK:Partial<Record<Direction,Direction>>={se:'e',sw:'w',ne:'e',nw:'w',n:'s'};
