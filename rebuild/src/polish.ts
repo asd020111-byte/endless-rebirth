@@ -273,19 +273,27 @@ export function drawChibi(g: G, x: number, y: number, o: ChibiOpts): void {
   }
 }
 
+// Billboard：旋轉相機只轉地面，2D 圖形保持螢幕正向（繞自身中心反旋轉）。
+export function billboard(g:G,x:number,y:number,upright:number,fn:(x:number,y:number)=>void):void{
+  if(!upright){fn(x,y);return;}
+  g.save();g.translateCanvas(x,y);g.rotateCanvas(upright);fn(0,0);g.restore();
+}
 /** 怪物影子（非小精靈怪）：程式剪影與正式美術共用。 */
-export function drawMonsterShadow(g: G, e: Enemy, pos?: {x:number;y:number}): void {
+export function drawMonsterShadow(g: G, e: Enemy, pos?: {x:number;y:number}, upright=0): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   // 接觸影子貼地面（蝙蝠飛行時影子在正下方地面），夠大夠深才不顯浮空。
-  g.fillStyle(0x000000, 0.34);
-  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 24 * s, 7 * s);
-  g.fillStyle(0x000000, 0.22);
-  g.fillEllipse(pos?.x??e.x, (pos?.y??e.y) + 2, 15 * s, 4.5 * s);
+  billboard(g,pos?.x??e.x,(pos?.y??e.y)+2,upright,(x,y)=>{
+    g.fillStyle(0x000000, 0.34); g.fillEllipse(x, y, 24 * s, 7 * s);
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(x, y, 15 * s, 4.5 * s);
+  });
 }
 
 /** 怪物覆蓋層（非小精靈怪）：菁英金圈、BOSS 光環與皇冠、燃燒／中毒／潮濕／緩速／標記。正式美術畫在覆蓋層專用 Graphics 上，程式剪影沿用同一函式。 */
-export function drawMonsterOverlays(g: G, e: Enemy, time: number, pos?: {x:number;y:number}): void {
+export function drawMonsterOverlays(g: G, e: Enemy, time: number, pos?: {x:number;y:number}, upright=0): void {
+  billboard(g,pos?.x??e.x,pos?.y??e.y,upright,(bx,by)=>drawMonsterOverlaysInner(g,e,time,{x:bx,y:by}));
+}
+function drawMonsterOverlaysInner(g: G, e: Enemy, time: number, pos?: {x:number;y:number}): void {
   if (e.elf || e.elfColor !== undefined || e.kingdomBoss) return;
   const s = (e.boss ? 1.7 : 1) * (e.elite ? 1.15 : 1);
   const x = pos?.x??e.x;
@@ -494,7 +502,10 @@ export function drawElfFigure(g: G, x: number, y: number, s: number, color: numb
 }
 
 /** 精靈國度傳送門：旋轉的紫色漩渦＋金色邊框。 */
-export function drawPortal(g: G, x: number, y: number, time: number): void {
+export function drawPortal(g: G, x: number, y: number, time: number, upright=0): void {
+  billboard(g,x,y,upright,(bx,by)=>drawPortalInner(g,bx,by,time));
+}
+function drawPortalInner(g: G, x: number, y: number, time: number): void {
   const pulse = 0.5 + 0.2 * Math.sin(time * 4);
   g.lineStyle(3, 0xc9a2ff, pulse);
   g.strokeEllipse(x, y, 44, 56);
@@ -508,7 +519,10 @@ export function drawPortal(g: G, x: number, y: number, time: number): void {
 }
 
 /** 正式寶箱：木箱身＋弧形箱蓋＋金屬包邊＋鎖扣，箱底壓在地面 y+8、接觸影貼腳。 */
-export function drawChest(g: G, x: number, y: number, time: number): void {
+export function drawChest(g: G, x: number, y: number, time: number, upright=0): void {
+  billboard(g,x,y,upright,(bx,by)=>drawChestInner(g,bx,by,time));
+}
+function drawChestInner(g: G, x: number, y: number, time: number): void {
   const halo = 0.4 + 0.07 * Math.sin(time * 2); // 落地靜止，只留微弱光圈呼吸
   g.fillStyle(0x000000, 0.36); g.fillEllipse(x, y + 8, 30, 8); // 接觸影
   g.lineStyle(2, 0xf4d06f, halo); g.strokeEllipse(x, y + 7, 38, 12);
@@ -530,7 +544,10 @@ export function drawChest(g: G, x: number, y: number, time: number): void {
 }
 
 /** Gold coin drop with shine. */
-export function drawDrop(g: G, x: number, y: number, time: number): void {
+export function drawDrop(g: G, x: number, y: number, time: number, upright=0): void {
+  billboard(g,x,y,upright,(bx,by)=>drawDropInner(g,bx,by,time));
+}
+function drawDropInner(g: G, x: number, y: number, time: number): void {
   // 金幣/經驗落地：地面接觸影子＋貼地橢圓幣面，磁吸時整體移動不飄。
   const shimmer = 0.85 + 0.15 * Math.sin(time * 5 + x);
   g.fillStyle(0x000000, 0.38); g.fillEllipse(x, y + 3, 16, 5);
