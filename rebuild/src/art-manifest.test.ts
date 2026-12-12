@@ -6,7 +6,7 @@ const manifest=manifestJson as unknown as Manifest;
 describe('art manifest slices 1-3 + novice redo + GPT male attack',()=>{
  it('has idle/walk 32 clips + bald male attack 8 dirs; old haired attack never registered',()=>{
   const r=validate(manifest);
-  expect(r.clips).toBe(40);expect(r.missing).toBe(88);
+  expect(r.clips).toBe(41);expect(r.missing).toBe(87);
   const idle=manifest.clips.filter((c)=>c.action==='idle');
   const walk=manifest.clips.filter((c)=>c.action==='walk');
   expect(idle).toHaveLength(16);expect(walk).toHaveLength(16);

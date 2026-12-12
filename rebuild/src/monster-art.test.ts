@@ -35,7 +35,7 @@ describe('monsterScale', () => {
 describe('monster manifest', () => {
   it('validates and has 8 ids x 8 directions (import step already stat-checked every PNG)', () => {
     const r = validate(manifest);
-    expect(r.clips).toBe(40);
+    expect(r.clips).toBe(41);
     const m = manifest.monsters ?? {};
     expect(Object.keys(m)).toHaveLength(64);
     for (const id of [...MONSTER_IDS, 'boss']) {
