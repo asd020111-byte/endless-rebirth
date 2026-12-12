@@ -70,7 +70,8 @@ export const ACHIEVEMENTS:readonly AchievementDef[]=[
 ];
 const byId=new Map(ACHIEVEMENTS.map(a=>[a.id,a]));
 export function achievementById(id:string){return byId.get(id);}
-export const ALL_TITLES=[...new Set(ACHIEVEMENTS.filter(a=>a.title).map(a=>a.title!))];
+export const JOB_TITLES=['劍士・一轉','法師・一轉','遊俠・一轉','守護者・一轉','召喚師・一轉','暗影者・一轉'];
+export const ALL_TITLES=[...new Set([...ACHIEVEMENTS.filter(a=>a.title).map(a=>a.title!),...JOB_TITLES])];
 
 export const DAILY_POOL:readonly DailyGoalDef[]=[
  {id:'clear',name:'副本通關',desc:'通關任意副本 1 次',goal:1,rewardGold:10},

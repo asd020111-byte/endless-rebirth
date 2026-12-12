@@ -602,6 +602,75 @@ body.show-save #save-controls{display:flex!important}
 .doll-gear{transform:translateX(-50%) scale(1.55);transform-origin:center 30%}
 #account-gate{align-items:flex-start}
 .account-box{margin:auto}
+
+/* UI 尺寸定版（2026-12-12 使用者截圖）：左上狀態列放大一倍並整理三行、
+   右上小地圖放大一倍、底部功能鍵縮小一倍（前批三倍過大遮畫面）。 */
+#town-status{font-size:calc(30px*var(--font-scale,1));line-height:1.45;padding:16px 22px;border-radius:16px;max-width:calc(100vw - 430px)}
+#town-minimap{width:392px}
+#town .town-nav button{min-height:calc(54px*var(--font-scale,1));border-radius:12px}
+#town .nav-btn img{width:calc(30px*var(--font-scale,1));height:calc(30px*var(--font-scale,1))}
+#town .nav-btn{font-size:calc(15px*var(--font-scale,1));gap:2px}
+#town-interact{bottom:calc(84px*var(--font-scale,1))}
+#reset-view{bottom:calc(150px*var(--font-scale,1))!important}
+.vitals{width:min(52%,420px);padding:14px 18px}
+.vitals [data-info]{font-size:calc(28px*var(--font-scale,1));line-height:1.4}
+.vitals progress{height:16px;margin-top:7px}
+.radar{width:min(46vw,380px)}
+.radar canvas{width:100%;height:auto}
+.radar [data-counts]{font-size:calc(20px*var(--font-scale,1))}
+.battle-timer{font-size:calc(36px*var(--font-scale,1))}
+@media (orientation:portrait){
+ #town-status{font-size:calc(20px*var(--font-scale,1));padding:10px 14px;max-width:calc(100vw - 222px);white-space:pre-line}
+ #town-minimap{width:202px}
+ #town .town-nav button{min-height:calc(50px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(27px*var(--font-scale,1));height:calc(27px*var(--font-scale,1))}
+ #town .nav-btn{font-size:calc(14px*var(--font-scale,1))}
+ .vitals{width:min(54%,300px)}
+ .vitals [data-info]{font-size:calc(23px*var(--font-scale,1))}
+ .radar{width:min(42vw,240px)}
+ .radar [data-counts]{font-size:calc(16px*var(--font-scale,1))}
+ #town-banner{display:none}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #town-status{font-size:calc(24px*var(--font-scale,1));padding:10px 16px;max-width:calc(100vw - 340px)}
+ #town-minimap{width:312px}
+ #town .town-nav button{min-height:calc(42px*var(--font-scale,1))}
+ #town .nav-btn img{width:calc(23px*var(--font-scale,1));height:calc(23px*var(--font-scale,1))}
+ #town .nav-btn{font-size:calc(13px*var(--font-scale,1))}
+ .vitals{width:min(40%,340px)}
+ .vitals [data-info]{font-size:calc(22px*var(--font-scale,1))}
+ .radar{width:min(34vw,300px)}
+}
+
+/* 裝備格縮小適中＋紙娃娃單一大角色對齊（2026-12-12 使用者截圖） */
+.paper-doll{grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;max-width:560px;margin:0 auto}
+.doll-col{gap:6px}
+.doll-slot{min-width:0;min-height:calc(58px*var(--font-scale,1));padding:4px 2px}
+.doll-slot .cell-icon{font-size:calc(26px*var(--font-scale,1));line-height:1.1}
+.doll-slot .cell-name{font-size:calc(13.5px*var(--font-scale,1))}
+.doll-slot .cell-sub{font-size:calc(11.5px*var(--font-scale,1))}
+.doll-center{position:relative;width:150px;height:225px;margin:0 auto}
+.doll-center img{position:absolute;left:0;top:0;width:150px;height:225px;object-fit:contain;transform:none}
+.doll-worn{position:absolute;left:0;right:0;bottom:-26px;font-size:18px;text-align:center}
+@media (orientation:portrait){.doll-center{width:128px;height:192px}.doll-center img{width:128px;height:192px}}
+.job-card{border:1px solid #b3a077;border-radius:12px;padding:10px 12px;margin:8px 0;background:#f7efdb}
+.job-card-title{font-weight:800;font-size:calc(18px*var(--font-scale,1))}
+.job-card p{margin:6px 0;line-height:1.55}
+.job-change-fx{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle,rgba(255,224,138,.55),rgba(255,224,138,0) 62%);animation:jobfx 2.6s ease-out forwards}
+.job-change-title{font-size:44px;font-weight:900;color:#fff7e6;text-shadow:0 0 24px #e8a33d,0 2px 6px #000}
+.job-change-sub{font-size:19px;font-weight:700;color:#fff7e6;text-shadow:0 1px 5px #000;margin-top:10px;text-align:center;padding:0 18px}
+@keyframes jobfx{0%{opacity:0;transform:scale(.92)}18%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0}}
+
+/* 截圖檢視修正：紙娃娃放大置中、裝備格再縮、直向狀態列不折行 */
+.doll-center{overflow:hidden;border-radius:14px;background:linear-gradient(180deg,#f3e8c8,#e7d7ae)}
+.doll-center img{transform:translateY(-62px) scale(1.85);transform-origin:50% 50%}
+.doll-slot{min-height:52px}
+.doll-slot .cell-icon{font-size:22px}
+.doll-slot .cell-name{font-size:12.5px;white-space:nowrap}
+.doll-slot .cell-sub{font-size:11px;white-space:nowrap}
+@media (orientation:portrait){
+ #town-status{font-size:17px;line-height:1.4;max-width:calc(100vw - 222px);white-space:pre-line}
+}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

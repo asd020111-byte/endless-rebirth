@@ -26,12 +26,28 @@ describe('R2 movement input',()=>{
   expect(arrived({x:400,y:300},{x:500,y:300})).toBe(false);
  });
 });
-import {floatingVector} from './movement';
+import {floatingVector,clickVelocity} from './movement';
 describe('floating joystick',()=>{
  it('moves relative to drag direction, not toward touch point',()=>{
   // 按在右下角往左拖 → 人物往左（與按住位置無關）
   const v=floatingVector({x:700,y:500},{x:640,y:500});expect(v.x).toBeLessThan(-.9);expect(Math.abs(v.y)).toBeLessThan(.01);
   const up=floatingVector({x:100,y:500},{x:100,y:440});expect(up.y).toBeLessThan(-.9);
   expect(floatingVector({x:100,y:100},{x:103,y:102})).toEqual({x:0,y:0}); // 死區
+ });
+});
+
+describe('click braking (no overshoot drift)',()=>{
+ it('full speed far, decays near, stops at target',()=>{
+  expect(clickVelocity({x:0,y:0},{x:200,y:0})).toEqual({x:1,y:0});
+  const near=clickVelocity({x:0,y:0},{x:24,y:0});expect(near.x).toBeCloseTo(.5);
+  expect(clickVelocity({x:0,y:0},{x:5,y:0})).toEqual({x:0,y:0});
+  // 模擬速度平滑趨近：位置單調接近、不過衝、不繞圈
+  let pos={x:0,y:0},vel={x:0,y:0};const target={x:120,y:40};let prev=1e9;
+  for(let i=0;i<600;i++){const want=clickVelocity(pos,target);
+   vel={x:vel.x+(want.x-vel.x)*.25,y:vel.y+(want.y-vel.y)*.25};
+   pos={x:pos.x+vel.x*210/60,y:pos.y+vel.y*210/60};
+   const d=Math.hypot(target.x-pos.x,target.y-pos.y);
+   expect(d).toBeLessThanOrEqual(prev+.01);prev=d;if(d<=6)break;}
+  expect(prev).toBeLessThanOrEqual(6);
  });
 });

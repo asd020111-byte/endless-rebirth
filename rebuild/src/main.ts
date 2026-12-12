@@ -15,7 +15,8 @@ import {accountSaveKey,clearSession,hasLegacySave,listAccounts,loginAccount,regi
 import {REBUILD_KEY,previewMigration} from './save';
 import {createCharacter,HAIR_COLORS,HAIR_TINTS} from './characters';
 import {creationForm} from './town-ui';
-import {changeJob,choices,choose,pending,jobs,loadoutOf,BRANCH_NAMES,branchEffectText,type Job} from './skills';
+import {choices,choose,pending,jobs,loadoutOf,BRANCH_NAMES,branchEffectText,type Job} from './skills';
+import {canJobChange} from './job-change';
 import {QUALITY_NAMES,QUALITY_MUL} from './quality';
 import {grant,makeItem,equip,unequip,remove,improve,allocate,slots,appearance,DUNGEON_EQUIP_TIER} from './equipment';
 import type {Stats} from './domain';
@@ -170,7 +171,7 @@ class Arena extends Phaser.Scene {
    if(sold.sold>0)this.showNotice('自動販售 '+sold.sold+' 件裝備，+'+sold.gold+'G');
    this.state={...this.state,profile:prof};this.save();
    this.showUnlocks(before,this.state.profile);}}});
- for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>{if(this.blocked)return;const p=this.state.profile;try{if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;}else if(i===3)this.state.battle.loot=reroll(c,p);else if(i===4)this.state.battle.loot=banish(c,c.offers[0],p);}else if(pending(p)){const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(c){this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');}this.cachedChoices=[];}else if(!p.run){const j=(Object.keys(jobs).filter(j=>j!=='novice') as Job[])[i];this.state.profile=changeJob(p,j);}this.save();}catch(e){this.hud.setText(String(e));}});this.options.push(t);}
+ for(let i=0;i<6;i++){const t=this.add.text(12+(i%3)*260,460+Math.floor(i/3)*40,'',{fontSize:'16px',backgroundColor:'#344052',padding:{x:8,y:8}}).setDepth(4).setInteractive().setVisible(false);t.on('pointerdown',()=>{if(this.blocked)return;const p=this.state.profile;try{if(this.state.battle.loot?.offers.length&&!pending(p)){const c=this.state.battle.loot;if(i<3){const n=pick(p,c,c.offers[i]);this.state.profile=n.profile;this.state.battle.loot=n.loot;}else if(i===3)this.state.battle.loot=reroll(c,p);else if(i===4)this.state.battle.loot=banish(c,c.offers[0],p);}else if(pending(p)){const c=(this.cachedChoices.length?this.cachedChoices:choices(p))[i];if(c){this.state.profile=choose(p,c.id,c.branch,c.quality);audio.play('choose');}this.cachedChoices=[];}else if(!p.run){this.showNotice('請到公會找接待員轉職（公會委託）');}this.save();}catch(e){this.hud.setText(String(e));}});this.options.push(t);}
  this.battleUI=new BattleUI(actions,i=>this.options[i]?.emit('pointerdown'));
  window.addEventListener('er-reset-view',()=>{const r=this.state?.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  // R2 三種移動：點擊走過去（短按）、按住移動（按住/拖曳往該方向）、虛擬搖桿。
@@ -180,31 +181,33 @@ class Arena extends Phaser.Scene {
   const panelOpen=!r&&this.townOpen&&!this.town.classList.contains('collapsed');
   if(panelOpen||r?.phase==='finished'||pending(this.state.profile)||this.state.battle.loot?.offers.length)return;
   this.gesture={downAt:performance.now(),downX:p.x,downY:p.y,holding:false};
-  // 點擊目標等放開確認是短按才設定：按住移動開始前玩家不會先往點擊點跳走再反向。
-  const q=this.cameras.main.getWorldPoint(p.x,p.y);
-  this.pendingTap={x:q.x,y:q.y};
+  // 點擊目標存螢幕座標、放開時才換算世界座標：按下到放開之間相機跟隨
+  // 角色移動，若按下時就換算，目標會相對畫面點擊點漂移（亂飄來源之一）。
+  this.pendingTap={x:p.x,y:p.y};
  });
  this.input.on('pointermove',(p:Phaser.Input.Pointer)=>{
   if(!this.gesture||!p.isDown)return;
   const dist=Math.hypot(p.x-this.gesture.downX,p.y-this.gesture.downY);
-  if(classifyGesture(performance.now()-this.gesture.downAt,dist)==='hold'){
+  if(dist>=14&&classifyGesture(performance.now()-this.gesture.downAt,dist)==='hold'){
    if(!this.gesture.holding){this.gesture.holding=true;this.townTarget=null;this.battleTarget=null;this.pendingTap=null;}
    // 浮動搖桿：以按下點為中心，拖曳相對方向移動（不往按住位置走）。
    this.holdVec=floatingVector({x:this.gesture.downX,y:this.gesture.downY},{x:p.x,y:p.y});
    this.showFloatingJoystick(this.gesture.downX,this.gesture.downY,p.x,p.y);
   }
  });
- const release=()=>{
+ const release=(p?:Phaser.Input.Pointer)=>{
    // 短按放開才成立點擊移動；按住移動放開不觸發點擊，兩種輸入不衝突跳動。
-   if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<400){
-    const r=this.state.profile.run;const q=this.pendingTap;
+   // 世界座標以放開當下相機換算，與玩家看到的點擊點一致。
+   if(this.gesture&&!this.gesture.holding&&this.pendingTap&&performance.now()-this.gesture.downAt<600){
+    const r=this.state.profile.run;const sp=p?{x:p.x,y:p.y}:this.pendingTap;
+    const q=this.cameras.main.getWorldPoint(sp.x,sp.y);
     if(r){this.battleTarget=clampToArena({x:q.x,y:q.y});this.fx.push({kind:'ring',x:this.battleTarget.x,y:this.battleTarget.y,t:0,ttl:.35,color:0xffffff});}
     else{const npc=NPC_POINTS.find(n=>Math.hypot(n.npcX-q.x,n.npcY-q.y)<70||Math.hypot(n.x-q.x,n.y-q.y)<55);
      const t=npc?{x:npc.x,y:npc.y}:nearestWalkableTown(q.x,q.y);this.pendingNpc=npc?.name??'';
      this.townTarget=t;this.townPathPts=townPath(this.townPos,t);this.fx.push({kind:'ring',x:t.x,y:t.y,t:0,ttl:.35,color:0xffffff});}
    }
    this.pendingTap=null;this.gesture=null;this.holdVec={x:0,y:0};this.origin=null;this.joy={x:0,y:0};this.hideFloatingJoystick();};
- this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',release);
+ this.input.on('pointerup',release);this.input.on('pointerupoutside',release);this.game.canvas.addEventListener('pointercancel',()=>release());
   // 相機：手機雙指捏合縮放＋雙指旋轉；電腦滾輪縮放＋右鍵拖曳旋轉。UI 為 DOM 不跟著轉。
   const canvas=this.game.canvas;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.userZoom=Math.max(.45,Math.min(2.6,this.userZoom*(e.deltaY<0?1.12:.89)));},{passive:false});
@@ -259,13 +262,14 @@ class Arena extends Phaser.Scene {
    const img=this.add.image(b.x,b.y,buildingTexture(this,b.id,b.roof)).setOrigin(.5,1).setDisplaySize(b.w,b.h).setDepth(b.y*0.01);
    this.townBuildings.push(sh,img);
   }
-  const f=this.add.image(PLAZA.cx,PLAZA.cy+34,fountainTexture(this)).setOrigin(.5,1).setDisplaySize(120,131).setDepth((PLAZA.cy+34)*0.01);
+  const f=this.add.image(PLAZA.cx,PLAZA.cy+40,fountainTexture(this)).setOrigin(.5,1).setDisplaySize(132,128).setDepth((PLAZA.cy+34)*0.01);
   this.townBuildings.push(f);
   // GPT 手繪建築＋廣場地面到貨：載入後替換程式繪製版（NPC 站門前地面不變）
   for(const b of BUILDINGS)this.load.image('gpt-bld-'+b.id,import.meta.env.BASE_URL+'assets/town/buildings/'+b.id+'.png');
-  this.load.image('gpt-plaza',import.meta.env.BASE_URL+'assets/town/plaza.jpg');
+  this.load.image('gpt-plaza',import.meta.env.BASE_URL+'assets/town/plaza.jpg');this.load.image('town-fountain-art',import.meta.env.BASE_URL+'assets/town/fountain.png');
   this.load.once('complete',()=>{
    this.townBuildings.forEach((o,i)=>{const b=BUILDINGS[(i-1)/2];if(i%2===1&&b&&this.textures.exists('gpt-bld-'+b.id))o.setTexture('gpt-bld-'+b.id).setDisplaySize(b.w*1.25,b.h*1.18);});
+   if(this.textures.exists('town-fountain-art'))f.setTexture('town-fountain-art').setDisplaySize(132,128);
    if(this.textures.exists('gpt-plaza')){this.townGround?.setTexture('gpt-plaza').setDisplaySize(1100,825);this.backdropKey='';this.ensureGroundBackdrop('gpt-plaza');}
   });this.load.start();
   // ?crowd=50 效能測試假人（非真多人）：廣場隨機站位/走動
@@ -707,7 +711,7 @@ class Arena extends Phaser.Scene {
   if(manual){this.townTarget=null;this.townPathPts=[];this.battleTarget=null;this.pendingNpc='';}
   if(r0&&arrived(this.state.battle.player,this.battleTarget,6))this.battleTarget=null;
   if(!r0&&this.townPathPts.length&&arrived(this.townPos,this.townPathPts[0],6))this.townPathPts.shift();
-  if(!r0&&arrived(this.townPos,this.townTarget,6)){this.townTarget=null;this.townPathPts=[];if(this.pendingNpc){const n=this.pendingNpc;this.pendingNpc='';this.openNpc(n);}}
+  if(!r0&&arrived(this.townPos,this.townTarget,6)){this.townTarget=null;this.townPathPts=[];this.townVel={x:0,y:0};if(this.pendingNpc){const n=this.pendingNpc;this.pendingNpc='';this.openNpc(n);}}
   // 命中停頓（hit-stop）：暴擊瞬間短暫凍結戰鬥推進，強化打擊感（不影響主城）。
   const events=new Set<string>();const hits:HitFx[]=[];const oldPos={...this.state.battle.player};const beforeStep=this.state.profile;
   if(this.hitStopMs>0&&r0){this.hitStopMs-=delta;}
@@ -791,9 +795,10 @@ class Arena extends Phaser.Scene {
   setHidden(this.townStatusEl,!!r);setHidden(this.townBannerEl,!!r);setHidden(this.townMinimapEl,!!r);
   setHidden(this.townInteractEl,!!r||panelOpen);
   // 主城狀態條：只在內容變了才寫 DOM（原每幀 textContent 是卡頓來源）。
-  this.setDomText('townStatus',this.townStatusEl,(p.name??'冒險者')+'  Lv.'+p.character.level+'\n'+jobs[p.job??'novice']+'・技能 Lv.'+p.skill.level+'   🪙 '+p.gold);
-  if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;const checked=checkAchievements(next);this.state.profile=checked.profile;this.showUnlocks(before,this.state.profile);this.save();},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),dungeonId:d.id,region:d.region,difficulty,affix}};this.battleTarget=null;this.camPos={x:400,y:300};this.userRot=0;this.camRot=0;this.userZoom=1;this.save();},()=>{this.townOpen=false;});}
-  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal'])),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];
+  this.setDomText('townStatus',this.townStatusEl,(p.name??'冒險者')+'  Lv.'+p.character.level+'\n'+jobs[p.job??'novice']+'・技能 Lv.'+p.skill.level+'\n🪙 '+p.gold+(!r&&canJobChange(p)?'\n❗ 可轉職！找接待員':''));
+  {const gl=this.townLabels[2];if(gl){const t=canJobChange(p)?'❗ 公會委託（可轉職）':'公會委託';if(gl.text!==t)gl.setText(t);}}
+  if(!r&&this.lastTown!==p){this.lastTown=p;townUI(this.town,p,next=>{const before=this.state.profile;const checked=checkAchievements(next);this.state.profile=checked.profile;this.showUnlocks(before,this.state.profile);this.save();},(id,difficulty)=>{const d=dungeon(p,id,difficulty);const affix=rollAffix(Math.random,difficulty);this.state={...this.state,profile:enterRun(p,crypto.randomUUID(),d.id,difficulty,affix),battle:{...freshBattle(),dungeonId:d.id,region:d.region,difficulty,affix}};this.battleTarget=null;this.camPos={x:400,y:300};this.userRot=0;this.camRot=0;this.userZoom=1;this.save();},()=>{this.townOpen=false;},()=>{localStorage.removeItem(activeSaveKey());location.reload();});}
+  const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal'])),'重抽','放逐第一項']:[]; // 轉職走公會接待員流程，不再在主城浮現職業選項字
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
   if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');

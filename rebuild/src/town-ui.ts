@@ -1,14 +1,14 @@
 import {guildRank,quests,accept,claim} from './guild';
 import {supplies,purchase,element,elements,mats,craft} from './supplies';import {sets} from './forge';
 import {weaponStyle} from './weapon';
-import {clearSession} from './account';
+import {clearSession,verifyAccountPassword} from './account';
 import {supports} from './legacy-data';import {selected,toggleSupport,type Support} from './support';
 import {preview as drawPreview} from './preview';
 import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,allocate,deallocate,slots,isLocked,lockItem,unlockItem,qualities,sellPriceFor} from './equipment';
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
 import {treasureRate,qualityProbabilities,QUALITY_IDS,QUALITY_NAMES,expDecayFactor} from './quality';
-import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,hairLayerAvailable} from './characters';
+import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,deleteCurrentCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix,itemEffectText,AFFIX_NAMES} from './forge';
 import {BALANCE} from './balance';
@@ -24,7 +24,8 @@ import {buy,claimQuest,dungeons} from './town';
 import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,type Difficulty} from './content';
 import {dungeonDropLines,monsterDropText,bossDropText} from './drop-info';
 import {miniBossTimes,bigBossTime} from './timed';
-import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,changeJob,type Job} from './skills';
+import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,type Job} from './skills';
+import {JOB_LIST,jobInfo,performJobChange,SECOND_JOB_NOTE} from './job-change';
 import {skillInfoText} from './skill-info';
 import {assistOf,withAssist} from './assist';
 import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
@@ -48,20 +49,23 @@ let bulkQualities=new Set<string>(['normal','fine']);
 let bulkProtectUpgraded=true;
 let shopTab='購買';
 let settingsTab='音效';
+let armedJob:Job|null=null; // 轉職二次確認狀態跨重繪保留
 export type CreationOpts={name:string;body:'male'|'female';appearance:Appearance};
 // 角色創建表單（新玩家首次進入與主城新增角色共用）。onSubmit 失敗時顯示錯誤，不關閉表單。
 // progress 為解鎖判斷用的既有進度（新增角色時傳入目前角色；首次創角不傳，視為 Lv.1／0 通關）。
+let creationDraft:CreationOpts|null=null;
 export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void,progress?:Profile){
  root.replaceChildren();const h=document.createElement('h3');h.textContent='創建角色';root.append(h);
  const err=document.createElement('p');root.append(err);
  const nameLabel=document.createElement('label');nameLabel.textContent='名字（1–12 字）：';const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=12;nameInput.placeholder='請輸入角色名字（中文/英文/數字）';nameInput.autocomplete='off';nameInput.setAttribute('aria-label','角色名字');nameInput.style.cssText='min-height:52px;padding:10px 14px;font-size:18px;width:min(92%,340px);box-sizing:border-box;border-radius:12px';for(const ev of ['keydown','keyup','keypress'])nameInput.addEventListener(ev,e=>e.stopPropagation());nameLabel.append(nameInput);root.append(nameLabel);
- const state:CreationOpts={name:'',body:'male',appearance:defaultAppearance()};
+ const state:CreationOpts=creationDraft?{name:creationDraft.name,body:creationDraft.body,appearance:{...creationDraft.appearance}}:{name:'',body:'male',appearance:defaultAppearance()};
+ nameInput.value=state.name;nameInput.addEventListener('input',()=>{state.name=nameInput.value;creationDraft={...state,appearance:{...state.appearance}};});
  const summary=document.createElement('p');root.append(summary);
  const pv=document.createElement('canvas');pv.width=240;pv.height=300;pv.setAttribute('aria-label','創角外觀預覽');
  pv.style.cssText='width:200px;height:250px;display:block;margin:6px auto;background:linear-gradient(180deg,#efe3c2,#e6d6ae);border:1px solid #b3a077;border-radius:12px';
  root.append(pv);
  let pvRev=0;
- const refresh=()=>{summary.textContent='預覽：'+appearanceText(state.appearance,state.body)+(hairLayerAvailable(state.body,state.appearance.hair)?'（正式髮型圖層）':'（髮型圖層製作中，預覽先顯示素體）');
+ const refresh=()=>{creationDraft={...state,name:nameInput.value,appearance:{...state.appearance}};summary.textContent='預覽：'+appearanceText(state.appearance,state.body)+(hairLayerAvailable(state.body,state.appearance.hair)?'（正式髮型圖層）':'（髮型圖層製作中，預覽先顯示素體）');
   const rev=++pvRev;const c=pv.getContext('2d');if(!c)return;
   const body=state.body;
   const loadImg=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
@@ -89,9 +93,9 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;});
  const soon=(title:string,labels:string[])=>{const g=document.createElement('div');const t=document.createElement('span');t.textContent=title+'（製作中）：';g.append(t);labels.forEach(label=>{const b=document.createElement('button');b.textContent=label;b.disabled=true;b.title=title+'圖層製作中，尚未開放選擇';g.append(b);});root.append(g);};
  soon('臉型',[...FACES]);soon('眼睛',[...EYES]);soon('膚色',[...SKINS]);
- const submit=document.createElement('button');submit.textContent='建立角色';submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入名字');onSubmit({...state,name,appearance:{...state.appearance}});}catch(e){err.textContent=e instanceof Error?e.message:String(e);err.style.color='#a03a2a';err.style.fontWeight='700';}};root.append(submit);
+ const submit=document.createElement('button');submit.type='button';submit.textContent='建立角色';submit.onclick=()=>{try{const name=nameInput.value.trim();if(!name)throw Error('請輸入角色名字');submit.disabled=true;submit.textContent='建立中…';onSubmit({...state,name,appearance:{...state.appearance}});creationDraft=null;}catch(e){submit.disabled=false;submit.textContent='建立角色';err.textContent='⚠️ '+(e instanceof Error?e.message:String(e));err.style.cssText='color:#a03a2a;font-weight:700;font-size:17px';err.scrollIntoView({block:'nearest'});}};root.append(submit);
 }
-export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void){
+export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void,onDeleteLast?:()=>void){
  root.replaceChildren();if(p.run)return;
  const NAV_ICONS:Record<string,string>={'角色':'character','素質':'stats','背包':'backpack','衣櫃':'wardrobe','天賦':'talent','職業覺醒':'awakening','輔助技能':'skills','寵物':'pet','隊伍':'party','成就':'achievement','商店':'shop','公會委託':'codex','副本':'codex','城鎮':'shop','設定':'stats'};
  const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement('button');
@@ -115,6 +119,45 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  const sections=new Map<string,()=>void>();
  const section=(name:string,fn:()=>void)=>{sections.set(name,fn);};
  const openSection=(name:string)=>{activeNav=name;const fn=sections.get(name);if(fn)fn();};
+ // 一轉轉職流程：公會接待員介紹六職業→二次確認→演出光效+稱號→引導選技能。
+ const renderJobChange=(container:HTMLElement)=>{
+  const st=jobChangeStatus(p);const h=document.createElement('h4');
+  h.textContent='一轉轉職（公會接待員）';container.append(h);
+  const info=document.createElement('p');
+  info.textContent=(p.job??'novice')!=='novice'
+   ?'已轉職：'+jobs[p.job??'novice']+'｜稱號「'+jobs[p.job??'novice']+'・一轉」｜天賦樹'+jobs[p.job??'novice']+'起點已解鎖（本職免費）。'+SECOND_JOB_NOTE
+   :'接待員：「初心者是過渡職業。永久 Lv10 且擊殺森王，就能選擇一轉職業。」進度：Lv.'+st.level+'/10'+(st.levelOk?' ✓':'')+'｜森王擊殺 '+(st.kingOk?'已完成 ✓':'未完成（通關第一關即擊殺森王）');
+  container.append(info);
+  if((p.job??'novice')!=='novice')return;
+  let armed=armedJob;
+  for(const j of JOB_LIST){
+   const ji=jobInfo(j);const card=document.createElement('div');card.className='job-card';
+   const t=document.createElement('div');t.className='job-card-title';
+   t.textContent=ji.name+'｜'+ji.weapon;card.append(t);
+   const d=document.createElement('p');d.textContent=ji.preview;card.append(d);
+   const b=document.createElement('button');b.type='button';
+   b.textContent=armed===j?'確認轉職為'+ji.name+'？（初心者技能保留可用）':'選擇'+ji.name;
+   b.disabled=!st.can;if(!st.can)b.style.opacity='.45';
+   b.setAttribute('aria-label','轉職'+ji.name);
+   b.onclick=()=>{
+    if(armed!==j){armed=j;armedJob=j;b.textContent='確認轉職為'+ji.name+'？（初心者技能保留可用，職業武器 T1 贈送）';return;}
+    try{
+     const next=performJobChange(p,j);armedJob=null;
+     // 轉職演出：全屏光效＋稱號，結束後引導選 4 職業技能。
+     const fx=document.createElement('div');fx.className='job-change-fx';
+     fx.innerHTML='<div class="job-change-title"></div><div class="job-change-sub"></div>';
+     fx.querySelector('.job-change-title')!.textContent='✦ 轉職成功 ✦';
+     fx.querySelector('.job-change-sub')!.textContent=ji.name+'・一轉｜獲得稱號與公會'+ji.weapon+'（T1）｜請到角色→職業選 4 個技能裝備';
+     document.body.append(fx);audio.play('levelup');
+     setTimeout(()=>fx.remove(),2600);
+     apply(next);
+    }catch(e){info.textContent=String(e);}
+   };
+   card.append(b);container.append(card);
+  }
+  const note=document.createElement('p');note.textContent=SECOND_JOB_NOTE;container.append(note);
+ };
+
  // 批量清理：品質勾選＋部位篩選（沿用背包分類）＋鎖定/穿戴/強化保護，
  // 先顯示件數與金額，二次確認才執行。背包與商店販賣頁共用。
  const renderBulkSell=(container:HTMLElement)=>{
@@ -253,8 +296,12 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const right=document.createElement('div');right.className='doll-col';
   const center=document.createElement('div');center.className='doll-center';
   const bodyImg=document.createElement('img');bodyImg.alt='角色';bodyImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/gpt/'+(p.body??'male')+'/s/idle/body/00.png';
-  center.append(bodyImg);
-  if((p.body??'male')==='male'&&p.inventory?.equipped.weapon){const gearImg=document.createElement('img');gearImg.alt='劍士裝備圖層';gearImg.className='doll-gear';gearImg.src=(import.meta.env.BASE_URL??'/')+'assets/gear/swordsman/s/idle/00.png';center.append(gearImg);}
+  bodyImg.className='doll-body';center.append(bodyImg);
+  // 髮型正式圖層與素體同框對齊（同尺寸絕對定位），不再光頭怪異；裝備疊圖已移除避免錯位重疊。
+  if(hairLayerAvailable(p.body??'male',p.appearance?.hair??0)){
+   const hairImg=document.createElement('img');hairImg.alt='髮型';hairImg.className='doll-hair';
+   const dir=(p.body??'male')==='male'?((p.appearance?.hair??0)===1?'male-02':'male-01'):'female-01';
+   hairImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/hair/'+dir+'/s.png';center.append(hairImg);}
   const worn=document.createElement('div');worn.className='doll-worn';
   worn.textContent=slots.filter(sl=>p.inventory?.equipped[sl]).map(sl=>SLOT_ICONS[sl]).join(' ')||'尚未穿戴裝備';
   center.append(worn);
@@ -270,17 +317,37 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    cell.querySelector('.cell-sub')!.textContent=item?('T'+(item.equipTier??1)+' 階'+(item.upgrade?'｜強化 +'+item.upgrade:'')+(item.refine?'｜精煉 +'+item.refine:'')):'點此查看部位';
    cell.onclick=()=>{
     detail.replaceChildren();
+    const renderSwap=()=>{
+     const swap=document.createElement('div');swap.className='equip-swap';
+     const sh=document.createElement('h4');sh.textContent='切換'+SLOT_NAMES[sl]+'（背包同部位）';swap.append(sh);
+     const same=(p.inventory?.items??[]).filter(x=>x.slot===sl||(sl.startsWith('ring')&&x.slot==='ring'));
+     if(!same.length){const none=document.createElement('p');none.textContent='背包沒有同部位裝備，副本掉落後可在此切換。';swap.append(none);}
+     for(const cand of same){
+      const worn=p.inventory?.equipped[sl]===cand.id;
+      const row=document.createElement('div');row.className='equip-swap-row';
+      const txt=document.createElement('span');
+      txt.textContent=(worn?'✓ 穿戴中 ':'')+rarityOf(cand.quality).name+'品質｜T'+(cand.equipTier??1)+' 階'+(cand.upgrade?'｜強化 +'+cand.upgrade:'')+'｜'+itemEffectText(cand);
+      txt.style.color=rarityOf(cand.quality).color;row.append(txt);
+      if(!worn){const b=document.createElement('button');b.type='button';b.textContent=item?'更換':'裝備';
+       b.setAttribute('aria-label','裝備'+SLOT_NAMES[sl]+' '+rarityOf(cand.quality).name);
+       b.onclick=()=>apply(equip(p,cand.id));row.append(b);}
+      swap.append(row);
+     }
+     if(item){const ub=document.createElement('button');ub.type='button';ub.textContent='卸下'+SLOT_NAMES[sl];
+      ub.onclick=()=>apply(unequip(p,sl));swap.append(ub);}
+     detail.append(swap);
+    };
     const h=document.createElement('div');h.className='equip-detail-head';
     if(item){
      h.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'｜'+rarityOf(item.quality).name+'品質｜T'+(item.equipTier??1)+' 階裝備'+(item.upgrade?'｜強化 +'+item.upgrade:'')+(item.refine?'｜精煉 +'+item.refine:'');
      h.style.color=rarityOf(item.quality).color;
      const body=document.createElement('div');body.textContent='實際效果：'+itemEffectText(item);
      const hint=document.createElement('div');hint.textContent='強化／精煉／附魔／分解請到城鎮→鐵匠鋪。';
-     detail.append(h,body,hint);
+     detail.append(h,body,hint);renderSwap();
     }else{
      h.textContent=(SLOT_ICONS[sl]??'')+' '+SLOT_NAMES[sl]+'｜未裝備';
      const body=document.createElement('div');body.textContent='此部位尚無裝備。副本掉落或商店購買後，到背包點裝備穿戴。';
-     detail.append(h,body);
+     detail.append(h,body);renderSwap();
     }
    };
    (i%2?right:left).append(cell);});
@@ -457,7 +524,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  section('職業覺醒',()=>{const a=data(p);show('公會經驗 '+(p.guildXP??0)+'/20｜試煉 '+(a.quest===p.job?a.kills:0)+'/50');button(panel,'接取試煉',()=>apply(startTrial(p)));for(const [i,v] of options(p).entries())button(panel,String(v[0])+'｜'+String(v[2]),()=>apply(chooseAwakening(p,i)));});
  section('技能配置',()=>{const lo=loadoutOf(p);show('技能配置 '+lo.length+'/'+LOADOUT_MAX+'（普攻固定不佔格，總共 5 個戰鬥技能）');
   const note=document.createElement('p');note.textContent='規則：初心者至一轉自選 4 個技能裝備，戰鬥只生效已裝備的 4 格＋普攻。選滿 4 個後副本三選一只出現已選技能的升級；未選滿時三選一可出現新技能，選了即加入配置。點技能裝備／卸下。';panel.append(note);
-  for(const sk of skills.filter(x=>x.job==='all'||x.job===(p.job??'novice'))){
+  for(const sk of skills.filter(x=>x.job==='all'||x.job==='novice'||x.job===(p.job??'novice'))){
    const on=lo.includes(sk.id);const rank=p.run?.skills?.[sk.id]??0;
    button(panel,(on?'✓ 已裝備 ':'○ 未裝備 ')+sk.name+'（'+(sk.kind==='active'?'主動・冷卻 '+sk.cd+' 秒':'被動')+(rank?'・本局 Lv.'+rank:'')+'）',()=>apply(toggleLoadout(p,sk.id)));
    const d=document.createElement('p');d.textContent=skillInfoText(sk,Math.max(1,rank)).split('\n').slice(1).join(' ');panel.append(d);
@@ -471,7 +538,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  section('旅館／補給',()=>{const s=supplies(p);show('旅館｜生命藥水 '+s.potions+'｜永久金幣 '+p.gold);button(panel,'休息並存檔（免費，回復冒險狀態）',()=>{status.textContent='已在旅館休息並存檔';apply({...p});});button(panel,s.ration?'已備妥冒險餐':'冒險餐 '+BALANCE.supplies.rationPrice+'G（下次副本HP+20）',()=>apply(purchase(p,'ration')));button(panel,'生命藥水（回復35HP，冷卻8秒）'+BALANCE.supplies.potionPrice+'G',()=>apply(purchase(p,'potions')));});
  section('元素附魔',()=>{const s=supplies(p);show('附魔 Lv.'+s.enchant+'｜攻擊力 +'+(s.enchant*5)+'%');const en=document.createElement('p');en.textContent='每級攻擊力 +5%，普攻命中附加所選元素：火焰燃燒3秒／冰霜緩速3秒／雷電對潮濕目標額外傷害／劇毒中毒4秒／聖光回復1HP／暗影對標記目標額外傷害（額外傷害=附魔等級×3，上限30）。目前：'+elements[s.element];panel.append(en);button(panel,'升級 '+BALANCE.supplies.enchantBasePrice*(s.enchant+1)+'G',()=>apply(purchase(p,'enchant')));for(const [i,k] of elements.entries())button(panel,(s.element===i?'✓ ':'')+k,()=>apply(element(p,i)));});
  section('狩獵製作',()=>{const s=supplies(p);show('素材製作｜星界印記 '+(s.materials['星界印記']??0));for(const [i,row] of mats.entries())for(const [j,k] of row.entries())button(panel,sets[i][j]+'｜'+k+' '+(s.materials[k]??0)+'/'+BALANCE.craft.materials+' +'+BALANCE.craft.gold+'G',()=>apply(craft(p,i,j,crypto.randomUUID())));});
- section('公會委託',()=>{show('公會階級 '+(guildRank(p)+1));const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
+ section('公會委託',()=>{show('公會委託｜接待員');renderJobChange(panel);const gh=document.createElement('h4');gh.textContent='公會委託（階級 '+(guildRank(p)+1)+'）';panel.append(gh);const ach0=achievements(p);const goals=dailyGoalsFor(ach0.daily.date);const dh=document.createElement('h4');dh.textContent='每日目標（'+ach0.daily.date+'，獎勵達標自動發放）';panel.append(dh);for(const g of goals){const row=document.createElement('div');const prog=ach0.daily.progress[g.id]??0;const done=ach0.daily.claimed[g.id]===true;row.textContent=g.name+'｜'+g.desc+'｜'+Math.min(prog,g.goal)+'/'+g.goal+(done?' ✓ 已完成 +'+g.rewardGold+'G':' 進行中');panel.append(row);}for(const q of quests){const a=p.questBook?.[q.id];button(panel,q.name+' '+(a?.count??0)+'/'+q.goal+(a?.claimed?' 已領取':' 獎勵 '+q.gold+'G'),()=>apply(a?claim(p,q.id):accept(p,q.id)));}});
  section('成就',()=>{const a=achievements(p);const s=progressStats(p);const unlockedCount=Object.keys(a.unlocked).length;show('成就 '+unlockedCount+'/'+ACHIEVEMENTS.length+(a.activeTitle?'｜稱號「'+a.activeTitle+'」':''));
   const th=document.createElement('h4');th.textContent='稱號（'+a.titles.length+' 個已解鎖，純展示不加戰力）';panel.append(th);
   if(!a.titles.length){const none=document.createElement('p');none.textContent='尚未解鎖任何稱號';panel.append(none);}
@@ -641,20 +708,55 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const rosterLabel=document.createElement('span');rosterLabel.textContent='角色名冊 '+(1+(p.roster?.length??0))+'/3：';rosterRow.append(rosterLabel);
   const curBtn=document.createElement('button');curBtn.type='button';curBtn.className='roster-cur';
   curBtn.textContent='✓ '+(p.name??'冒險者')+' Lv.'+p.character.level;curBtn.disabled=true;rosterRow.append(curBtn);
+  const openDeletePanel=(charName:string,note:string,doDelete:(typed:string)=>void)=>{
+   panel.replaceChildren();
+   const h=document.createElement('h3');h.textContent='刪除角色「'+charName+'」';panel.append(h);
+   const warn=document.createElement('p');warn.style.cssText='color:#a03a2a;font-weight:700';
+   warn.textContent='⚠️ 刪除後角色等級、裝備、金幣與進度將永久消失，無法復原。'+note;
+   panel.append(warn);
+   const mkInput=(labelText:string,aria:string,type:string)=>{
+    const label=document.createElement('label');label.textContent=labelText;
+    const input=document.createElement('input');input.type=type;input.setAttribute('aria-label',aria);
+    input.style.cssText='min-height:48px;padding:8px 12px;font-size:18px;width:min(92%,320px);box-sizing:border-box;border-radius:10px;display:block;margin:8px 0';
+    for(const ev of ['keydown','keyup','keypress'])input.addEventListener(ev,e=>e.stopPropagation());
+    label.append(input);panel.append(label);return input;};
+   const nameInput=mkInput('請輸入角色名字「'+charName+'」確認刪除：','輸入角色名字確認刪除','text');
+   const pwInput=mkInput('請輸入帳號密碼確認（防他人誤刪）：','輸入帳號密碼確認刪除','password');
+   const err=document.createElement('p');panel.append(err);
+   const confirm=document.createElement('button');confirm.type='button';confirm.textContent='確認刪除，重新開始';
+   confirm.onclick=async()=>{confirm.disabled=true;
+    try{
+     const accountName=document.body.dataset.account??sessionStorage.getItem('er-current-account')??'';
+     if(!accountName||!(await verifyAccountPassword(localStorage,accountName,pwInput.value)))
+      throw Error('帳號密碼錯誤，未刪除角色。請輸入正確密碼再試');
+     doDelete(nameInput.value);
+    }catch(e){confirm.disabled=false;err.textContent='⚠️ '+(e instanceof Error?e.message:String(e));err.style.cssText='color:#a03a2a;font-weight:700';}};
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消，不刪了';
+   cancel.onclick=()=>{apply({...p});};
+   panel.append(confirm,cancel);};
+  const delCur=document.createElement('button');delCur.type='button';delCur.textContent='刪除目前角色（重來）';
+  delCur.onclick=()=>openDeletePanel(p.name??'冒險者',
+   (p.roster?.length??0)?'名冊其他角色會保留並接替。':'這是最後一個角色，刪除後將回到創建角色畫面重新開始（帳號保留）。',
+   typed=>{const next=deleteCurrentCharacter(p,typed);
+    if(next===null){if(onDeleteLast)onDeleteLast();else throw Error('目前無法刪除最後一個角色');}
+    else apply(next);});
+  rosterRow.append(delCur);
   let armedDel:string|null=null;
   for(const r of p.roster??[]){
    const sw=document.createElement('button');sw.type='button';
    sw.textContent=(r.profile.name??'冒險者')+' Lv.'+r.profile.character.level+' 切換';
    sw.onclick=()=>apply(switchCharacter(p,r.id));rosterRow.append(sw);
-   const del=document.createElement('button');del.type='button';del.textContent=armedDel===r.id?'確認刪除？':'刪除';
-   del.onclick=()=>{if(armedDel===r.id){try{apply(deleteCharacter(p,r.id,true));}catch(e){status.textContent=String(e);}}else{armedDel=r.id;del.textContent='確認刪除？';}};
+   const del=document.createElement('button');del.type='button';del.textContent='刪除';
+   del.onclick=()=>openDeletePanel(r.profile.name??'冒險者','目前角色不受影響。',typed=>{
+    if(typed.trim()!==(r.profile.name??'冒險者'))throw Error('輸入的名字不符，未刪除。請輸入角色名字「'+(r.profile.name??'冒險者')+'」確認');
+    apply(deleteCharacter(p,r.id,true));});
    rosterRow.append(del);
   }
   if((p.roster?.length??0)<2){
    const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='roster-add';addBtn.textContent='＋ 新增角色';
    addBtn.onclick=()=>{panel.replaceChildren();const h=document.createElement('h3');h.textContent='新增角色（上限 3 個）';panel.append(h);
     const form=document.createElement('div');panel.append(form);
-    creationForm(form,opts=>{try{apply(addCharacter(p,opts));}catch(e){status.textContent=String(e);}},p);};
+    creationForm(form,opts=>{apply(addCharacter(p,opts));},p);}; // 錯誤由創角表單中文提示顯示
    rosterRow.append(addBtn);
   }
   const tabs=document.createElement('div');tabs.className='char-tabs';panel.append(tabs);
@@ -669,14 +771,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   try{
    if(tab==='職業'){
     const sub=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
-    sub('一轉轉職');{const st=jobChangeStatus(p);const info=document.createElement('p');
-     info.textContent=(p.job??'novice')!=='novice'?'已轉職：'+jobs[p.job??'novice']:
-      '轉職三條件：①永久 Lv10（目前 Lv.'+st.level+(st.levelOk?' ✓':'，還差 '+(10-st.level)+' 級')+'）②通關第一關翠語森林（'+(st.forestOk?'已通關 ✓':'尚未通關')+'）③擊殺森王（'+(st.kingOk?'已擊殺 ✓':'尚未擊殺，通關第一關即擊殺森王')+'）';
-     panel.append(info);
-     if((p.job??'novice')==='novice')for(const j of Object.keys(jobs).filter(j=>j!=='novice') as Job[]){
-      const b=document.createElement('button');b.type='button';b.textContent='轉職：'+jobs[j];
-      b.onclick=()=>{try{apply(changeJob(p,j));}catch(e){info.textContent=String(e);}};
-      if(!st.can){b.disabled=true;b.style.opacity='.45';}panel.append(b);}}
+    renderJobChange(panel);
     sub('職業覺醒');sections.get('職業覺醒')?.();
     sub('技能配置');sections.get('技能配置')?.();
     sub('道具配置');sections.get('道具配置')?.();

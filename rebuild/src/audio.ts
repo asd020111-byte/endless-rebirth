@@ -32,35 +32,48 @@ export class AudioEngine{
  settings=loadSettings();
  private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;private masterGain?:GainNode;private ambientGain?:GainNode;private uiGain?:GainNode;
  private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:string|null=null;private bossIntensity:BossIntensity=0;
- private lastPlay=new Map<string,number>();
+ private lastPlay=new Map<string,number>();private delaySend?:GainNode;private nextNoteTime=0;private unlocked=false;
  unlock(){ // 手機自動播放限制：第一次使用者互動後才建立/恢復 AudioContext
   try{
    this.ctx??=new AudioContext();
    if(!this.masterGain){this.masterGain=this.ctx.createGain();
      // 限幅器：合成音疊加不爆音，手機喇叭不破音
      const comp=this.ctx.createDynamicsCompressor();
-     comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=12;
-     comp.attack.value=.004;comp.release.value=.18;
+     comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=20;
+     comp.attack.value=.003;comp.release.value=.25;
      this.masterGain.connect(comp);comp.connect(this.ctx.destination);}
    if(!this.sfxGain){this.sfxGain=this.ctx.createGain();this.sfxGain.connect(this.masterGain);}
    if(!this.musicGain){this.musicGain=this.ctx.createGain();this.musicGain.connect(this.masterGain);}
    if(!this.ambientGain){this.ambientGain=this.ctx.createGain();this.ambientGain.connect(this.masterGain);}
    if(!this.uiGain){this.uiGain=this.ctx.createGain();this.uiGain.connect(this.masterGain);}
-   document.addEventListener('visibilitychange',()=>{
-    if(!this.ctx)return;
-    if(document.hidden&&this.settings.bgMute)void this.ctx.suspend();
-    else if(!document.hidden&&this.ctx.state==='suspended')void this.ctx.resume();
-   });
+   if(!this.unlocked){this.unlocked=true; // 只註冊一次：舊版每次 pointerdown 都加 listener，長時間累積造成卡頓破音
+    document.addEventListener('visibilitychange',()=>{
+     if(!this.ctx)return;
+     if(document.hidden&&this.settings.bgMute)void this.ctx.suspend();
+     else if(!document.hidden&&this.ctx.state==='suspended')void this.ctx.resume();
+    });
+    // 共用回授延遲 send（只建一組）：舊版每組和弦新建 feedback loop 且不釋放，
+    // 節點無限累積 → 長時間播放 CPU 飆升、破音。
+    const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
+    const fb=this.ctx.createGain();fb.gain.value=.16;
+    const wet=this.ctx.createGain();wet.gain.value=.18;
+    this.delaySend=this.ctx.createGain();this.delaySend.gain.value=1;
+    this.delaySend.connect(delay);delay.connect(fb);fb.connect(delay);
+    delay.connect(wet);wet.connect(this.musicGain??this.masterGain);
+   }
    this.applyVolumes();
    if(this.ctx.state==='suspended')void this.ctx.resume();
   }catch{}
  }
  private applyVolumes(){const m=this.settings.muted?0:this.settings.master;
-  if(this.masterGain)this.masterGain.gain.value=m*.8;
-  if(this.sfxGain)this.sfxGain.gain.value=this.settings.sfx*.34;
-  if(this.musicGain)this.musicGain.gain.value=this.settings.music*.34;
-  if(this.ambientGain)this.ambientGain.gain.value=this.settings.ambient*.3;
-  if(this.uiGain)this.uiGain.gain.value=this.settings.ui*.34;}
+  const set=(g:GainNode|undefined,v:number)=>{if(!g||!this.ctx)return;
+   g.gain.cancelScheduledValues(this.ctx.currentTime);
+   g.gain.setTargetAtTime(v,this.ctx.currentTime,.03);}; // 平滑趨近，避免直接改值 zipper 破音
+  set(this.masterGain,m*.65);
+  set(this.sfxGain,this.settings.sfx*.3);
+  set(this.musicGain,this.settings.music*.3);
+  set(this.ambientGain,this.settings.ambient*.26);
+  set(this.uiGain,this.settings.ui*.3);}
  save(){try{localStorage.setItem('er-audio',JSON.stringify(this.settings));}catch{}this.applyVolumes();}
  setMuted(m:boolean){this.settings.muted=m;this.save();}
  private tone(freq:number,dur:number,type:OscillatorType,vol:number,when=0,slideTo?:number,bus?:GainNode){
@@ -119,12 +132,12 @@ export class AudioEngine{
   if(this.bossIntensity===n)return;this.bossIntensity=n;
   if(!this.mode||this.mode==='town'||!this.musicTimer)return;
   if(this.ctx&&this.musicGain&&!this.settings.muted){
-   const g=this.musicGain.gain,t=this.ctx.currentTime,target=this.settings.music*.34;
+   const g=this.musicGain.gain,t=this.ctx.currentTime,target=this.settings.music*.3;
    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);
    g.linearRampToValueAtTime(target*.35,t+.22);
    g.linearRampToValueAtTime(target,t+.75);
   }
-  this.runMusic();
+  this.runMusic(false);
  }
  startMusic(mode:string){
   const key=BGM_PROFILES[mode]?mode:'forest';
@@ -133,7 +146,7 @@ export class AudioEngine{
   this.mode=key;this.step=0;
   this.runMusic();
  }
- private runMusic(){
+ private runMusic(immediate=true){
   const prof=BGM_PROFILES[this.mode??'forest']??BGM_PROFILES.forest;
   if(this.musicTimer)clearInterval(this.musicTimer);
   const chords=prof.chords;const melody=prof.melody;
@@ -144,11 +157,7 @@ export class AudioEngine{
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);
    g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
    f.connect(g);g.connect(this.ambientGain??this.musicGain);
-   // 簡易空間感：回授延遲
-   const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
-   const fb=this.ctx.createGain();fb.gain.value=.16;
-   const wet=this.ctx.createGain();wet.gain.value=.18;
-   g.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(this.musicGain);
+   if(this.delaySend)g.connect(this.delaySend); // 共用延遲 send，不新建 feedback loop
    for(const det of[-4,4]){const o=this.ctx.createOscillator();o.type='triangle';
     o.frequency.value=freq;o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.05);}
   };
@@ -165,7 +174,12 @@ export class AudioEngine{
   };
   const tick=()=>{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
-   const t=this.ctx.currentTime+.05;const intensity=this.bossIntensity;const stepMs=bossStepMs(prof,intensity);
+   // 前瞻排程：音符排在固定時間軸上，setInterval 抖動不造成間隔忽長忽短/破音；
+   // 落後太多（分頁切換）直接跳到現在，不補播一串重疊音。
+   const stepMs=bossStepMs(prof,this.bossIntensity);
+   if(this.nextNoteTime<this.ctx.currentTime+.03)this.nextNoteTime=this.ctx.currentTime+.12;
+   const t=this.nextNoteTime;this.nextNoteTime+=stepMs/1000;
+   const intensity=this.bossIntensity;
    if(this.step%8===0){const chord=chords[(this.step/8)%chords.length];
     for(const f of chord)pad(f,t,stepMs*8/1000+.6,prof.padVol);
     pad(chord[0]/2,t,stepMs*8/1000+.6,prof.padVol+.01);}
@@ -185,7 +199,7 @@ export class AudioEngine{
    if(boss.ostinato){const chord=chords[(this.step>>3)%chords.length];pluck(chord[this.step%chord.length],t,.07);}
    this.step++;
   };
-  this.musicTimer=setInterval(tick,bossStepMs(prof,this.bossIntensity));tick();
+  this.nextNoteTime=0;this.musicTimer=setInterval(tick,bossStepMs(prof,this.bossIntensity));if(immediate)tick();
  }
 }
 export const audio=new AudioEngine();

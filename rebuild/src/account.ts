@@ -64,3 +64,10 @@ export function rememberedAccount(s:Store):AccountRecord|null{
 }
 export function clearSession(s:Store){s.removeItem(SESSION_KEY);}
 export const hasLegacySave=(s:Store)=>s.getItem(REBUILD_KEY)!==null;
+
+// 刪除角色等敏感操作：輸入目前帳號密碼確認（防他人誤刪）。
+export async function verifyAccountPassword(s:Store,name:string,password:string):Promise<boolean>{
+ const rec=listAccounts(s).find(a=>a.name.toLowerCase()===name.trim().toLowerCase());
+ if(!rec||!password)return false;
+ return await hashPassword(rec.salt,password)===rec.hash;
+}

@@ -213,28 +213,9 @@ export class World3D{
    if(y>300)grp.rotation.y=Math.PI; // 南側建築正門朝廣場（北）
    g.add(grp);
   }
-  // 噴泉（立體）
-  const stone=new T.MeshStandardMaterial({color:0xa79d86,roughness:.95,emissive:0x3a3428,emissiveIntensity:.22});
-  const stoneDark=new T.MeshStandardMaterial({color:0x8a7f68,roughness:.95,emissive:0x2e2a20,emissiveIntensity:.22});
-  const pool=new T.Mesh(new T.CylinderGeometry(2.6,2.85,1,28),stoneDark);
-  pool.position.set(0,.5,wz(310,K));pool.castShadow=pool.receiveShadow=true;pool.scale.z=Z_COMP;g.add(pool);
-  const rim=new T.Mesh(new T.TorusGeometry(2.62,.18,10,32),stone);
-  rim.rotation.x=Math.PI/2;rim.position.set(0,1.02,wz(310,K));rim.castShadow=true;rim.scale.z=Z_COMP;g.add(rim);
-  const water=new T.Mesh(new T.CylinderGeometry(2.35,2.35,.22,28),
-   new T.MeshStandardMaterial({color:0x63c2e8,transparent:true,opacity:.88,roughness:.12,metalness:.1,emissive:0x1a4a66,emissiveIntensity:.35}));
-  water.position.set(0,.96,wz(310,K));water.scale.z=Z_COMP;g.add(water);
-  const pillar=new T.Mesh(new T.CylinderGeometry(.42,.68,2.2,12),stone);
-  pillar.position.set(0,2,wz(310,K));pillar.castShadow=true;g.add(pillar);
-  const tier=new T.Mesh(new T.CylinderGeometry(1.25,.55,.5,20),stoneDark);
-  tier.position.set(0,3.15,wz(310,K));tier.castShadow=true;g.add(tier);
-  const tierWater=new T.Mesh(new T.CylinderGeometry(1.08,1.08,.16,20),
-   new T.MeshStandardMaterial({color:0x7fd0f0,transparent:true,opacity:.9,roughness:.12,emissive:0x1a4a66,emissiveIntensity:.4}));
-  tierWater.position.set(0,3.42,wz(310,K));g.add(tierWater);
-  const spout=new T.Mesh(new T.CylinderGeometry(.16,.3,.9,10),stone);
-  spout.position.set(0,3.85,wz(310,K));spout.castShadow=true;g.add(spout);
-  const orb=new T.Mesh(new T.SphereGeometry(.34,14,12),
-   new T.MeshStandardMaterial({color:0xbfe8ff,roughness:.15,emissive:0x2a6a8a,emissiveIntensity:.5}));
-  orb.position.set(0,4.5,wz(310,K));g.add(orb);
+  // 中央噴泉：手繪正式美術 billboard（2026-12-12 使用者回饋程式噴泉很假），
+  // 取代幾何圓柱/球體；碰撞橢圓與水池不可走由 town-map 保留不變。
+  g.add(this.sprite('assets/town/fountain.png',0,wz(310,K),6.4,6.5,.97));
   // NPC 落地（腳底錨點校準＋接觸陰影）
   for(const [id,nx,ny] of [['innkeeper',150,258],['blacksmith',650,258],['guild',150,432],['gatekeeper',650,432],['merchant',400,186]] as const)
    g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),4.6,6.9,.79));

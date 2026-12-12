@@ -33,10 +33,7 @@ export function resolveInput(o:{joystick:Vec;hold:Vec;keys:Vec;clickTarget:Vec|n
  if(Math.hypot(o.joystick.x,o.joystick.y)>.01)return clampVec(o.joystick);
  if(Math.hypot(o.hold.x,o.hold.y)>.01)return clampVec(o.hold);
  if(Math.hypot(o.keys.x,o.keys.y)>.01)return clampVec(o.keys);
- if(o.clickTarget){
-  const dx=o.clickTarget.x-o.pos.x,dy=o.clickTarget.y-o.pos.y,d=Math.hypot(dx,dy);
-  if(d>4)return {x:dx/d,y:dy/d};
- }
+ if(o.clickTarget)return clickVelocity(o.pos,o.clickTarget);
  return {...ZERO};
 }
 export function arrived(pos:Vec,target:Vec|null,r=4):boolean{
@@ -44,3 +41,15 @@ export function arrived(pos:Vec,target:Vec|null,r=4):boolean{
 }
 
 // 左下固定搖桿已移除（2026-12-12 使用者要求）：只保留浮動搖桿＋點擊＋鍵盤。
+
+/**
+ * 點擊移動煞車（2026-12-12 亂飄根治）：接近目標時速度依距離線性衰減，
+ * 速度平滑（主城 vel lerp／副本 battle.vel）不再過衝目標後反向繞圈。
+ * 距離 >=48 全速、<=6 停止；中間等比例減速，停點精準不漂移。
+ */
+export function clickVelocity(pos:Vec,target:Vec):Vec{
+ const dx=target.x-pos.x,dy=target.y-pos.y,d=Math.hypot(dx,dy);
+ if(d<=6)return {...ZERO};
+ const m=Math.min(1,d/48);
+ return {x:dx/d*m,y:dy/d*m};
+}

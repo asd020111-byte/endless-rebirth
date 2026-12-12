@@ -37,14 +37,25 @@ export function hairstyleLockReason(p:Profile,body:'male'|'female',index:number)
 }
 export const MAX_CHARACTERS=3;
 export function validateName(name:unknown):string{if(typeof name!=='string')throw Error('請輸入角色名字');const n=name.trim();if(!n)throw Error('請輸入角色名字');if(n.length>12)throw Error('名字最多 12 個字');return n;}
-export function validateAppearance(a:unknown):Appearance{if(!a||typeof a!=='object')throw Error('Invalid appearance');const o=a as Appearance;for(const [k,max] of [['hair',6],['hairColor',4],['face',6],['skin',4],['eyes',4]] as const){if(k==='eyes'&&o[k]===undefined)continue;const v=o[k] as number;if(!Number.isInteger(v)||v<0||v>=max)throw Error('Invalid appearance');}return {hair:o.hair,hairColor:o.hairColor,face:o.face,skin:o.skin,eyes:o.eyes??0};}
+export function validateAppearance(a:unknown):Appearance{if(!a||typeof a!=='object')throw Error('外觀選擇無效，請重新選擇');const o=a as Appearance;for(const [k,max] of [['hair',6],['hairColor',4],['face',6],['skin',4],['eyes',4]] as const){if(k==='eyes'&&o[k]===undefined)continue;const v=o[k] as number;if(!Number.isInteger(v)||v<0||v>=max)throw Error('外觀選擇無效，請重新選擇');}return {hair:o.hair,hairColor:o.hairColor,face:o.face,skin:o.skin,eyes:o.eyes??0};}
 export function appearanceText(a:Appearance,body:'male'|'female'){return (body==='female'?'女性':'男性')+'｜'+hairstylesFor(body)[a.hair]+'／'+HAIR_COLOR_NAMES[a.hairColor]+'／'+FACES[a.face]+'／'+EYES[a.eyes??0]+'／'+SKINS[a.skin];}
-export function createCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance},unlockFrom?:Profile):Profile{const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(opts.body!=='male'&&opts.body!=='female')throw Error('Invalid body');const reason=hairstyleLockReason(unlockFrom??p,opts.body,appearance.hair);if(reason)throw Error('Hairstyle locked: '+reason);return {...p,id:p.id??'char-1',name,body:opts.body,appearance};}
+export function createCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance},unlockFrom?:Profile):Profile{const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(opts.body!=='male'&&opts.body!=='female')throw Error('性別選擇無效');const reason=hairstyleLockReason(unlockFrom??p,opts.body,appearance.hair);if(reason)throw Error('此髮型尚未解鎖：'+reason);return {...p,id:p.id??'char-1',name,body:opts.body,appearance};}
 export function nextCharId(p:Profile):string{const ids=[p.id??'char-1',...(p.roster??[]).map(r=>r.id)];let max=0;for(const id of ids){const m=/^char-(\d+)$/.exec(id);if(m)max=Math.max(max,Number(m[1]));}return 'char-'+(max+1);}
-function town(p:Profile){if(p.run)throw Error('Town only');}
-export function addCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{town(p);const roster=[...(p.roster??[])];if(roster.length>=MAX_CHARACTERS-1)throw Error('Character slots full');const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(roster.some(r=>r.profile.name===name)||p.name===name)throw Error('Name already used');const stored:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:stored};const fresh=createCharacter(profile(),{name,body:opts.body,appearance},p);return {...fresh,id:nextCharId(p),roster:[...roster,entry]};}
-export function switchCharacter(p:Profile,id:string):Profile{town(p);const roster=[...(p.roster??[])];const i=roster.findIndex(r=>r.id===id);if(i<0)throw Error('Unknown character');const target=roster[i];if(target.profile.run)throw Error('Cannot switch to a character in a run');const current:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:current};const next=[...roster.slice(0,i),...roster.slice(i+1),entry];return backfillAchievements({...target.profile,roster:next});}
-export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('Confirm required');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('Unknown character');return {...p,roster:roster.filter(r=>r.id!==id)};}
+function town(p:Profile){if(p.run)throw Error('副本進行中無法操作，請先回主城');}
+export function addCharacter(p:Profile,opts:{name:string;body:'male'|'female';appearance:Appearance}):Profile{town(p);const roster=[...(p.roster??[])];if(roster.length>=MAX_CHARACTERS-1)throw Error('角色欄位已滿（最多 3 名角色）');const name=validateName(opts.name),appearance=validateAppearance(opts.appearance);if(roster.some(r=>r.profile.name===name)||p.name===name)throw Error('這個名字已被其他角色使用，請換一個名字');const stored:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:stored};const fresh=createCharacter(profile(),{name,body:opts.body,appearance},p);return {...fresh,id:nextCharId(p),roster:[...roster,entry]};}
+export function switchCharacter(p:Profile,id:string):Profile{town(p);const roster=[...(p.roster??[])];const i=roster.findIndex(r=>r.id===id);if(i<0)throw Error('找不到這個角色');const target=roster[i];if(target.profile.run)throw Error('該角色正在副本中，無法切換');const current:Profile={...p,roster:undefined};const entry:RosterEntry={id:p.id??'char-1',profile:current};const next=[...roster.slice(0,i),...roster.slice(i+1),entry];return backfillAchievements({...target.profile,roster:next});}
+export function deleteCharacter(p:Profile,id:string,confirmed:boolean):Profile{town(p);if(!confirmed)throw Error('請先確認刪除');const roster=[...(p.roster??[])];if(!roster.some(r=>r.id===id))throw Error('找不到這個角色');return {...p,roster:roster.filter(r=>r.id!==id)};}
 
 // 正式髮型圖層到貨款式（GPT 圖層，非向量）：男第1款蓬鬆短髮已整合（無耳朵版），第2款刺蝟頭已整合，其餘製作中。
 export function hairLayerAvailable(body:'male'|'female',index:number){return (body==='male'&&(index===0||index===1))||(body==='female'&&index===0);}
+
+// 刪除目前角色（重來）：輸入名字確認防誤刪。名冊還有其他角色時由第一名接替為目前角色；
+// 只剩最後一個時回傳 null，呼叫端清除該帳號存檔並回創角畫面（帳號本身保留）。
+export function deleteCurrentCharacter(p:Profile,typedName:string):Profile|null{
+ town(p);
+ if(typedName.trim()!==(p.name??'冒險者'))throw Error('輸入的名字不符，未刪除。請輸入角色名字「'+(p.name??'冒險者')+'」確認');
+ const roster=[...(p.roster??[])];
+ if(!roster.length)return null;
+ const [next,...rest]=roster;
+ return backfillAchievements({...next.profile,roster:rest});
+}
