@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import {direction, type Direction} from './art';
 import type {ArtRenderer} from './render-art';
 import type {Enemy} from './combat';
+import {ELF_COLORS} from './timed';
 
 // 怪物正式美術（2026-12-11）：7 種小怪＋森王 BOSS，8 方向靜態圖，
 // manifest.monsters 的 key 為 `<id>/<direction>`，圖為 160x160、腳底錨點 (80,156)。
-// 小精靈／精靈國度怪（elf / elfColor / kingdomBoss）不走此管線，維持程式繪製。
+// 小精靈／精靈國度怪（elf / elfColor / kingdomBoss）2026-12-12 起改用正式圖
+// elf-thief.png（manifest key `elf/s`，單張正面、逃跑方向水平翻轉）；
+// 貼圖未載入時回傳 null，由 polish.drawMonster 的程式繪製 fallback。
 export const MONSTER_IDS = ['slime', 'bat', 'skeleton', 'archer', 'charger', 'summoner', 'splitter'] as const;
 export type MonsterId = (typeof MONSTER_IDS)[number];
 export const MONSTER_DIRS = ['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'] as const;
@@ -29,6 +32,24 @@ export function monsterScale(e: Enemy): number {
   if (e.elite) return 0.33; // ≈39px=1.1倍主角
   return 0.30;
 }
+export function isElf(e: Enemy): boolean {
+  return !!(e.elf || e.elfColor !== undefined || e.kingdomBoss);
+}
+// 精靈圖內容高 122px（160 畫布、腳底錨點 156）：偷寶精靈 0.30≈37px≈主角高、
+// 王國小怪 1.25 倍、王國大 BOSS 放大至約 61px（皇冠/光環由 polish 疊加）。
+export function elfScale(e: Enemy): number {
+  if (e.kingdomBoss || e.boss) return 0.50;
+  if (e.kingdomMini) return 0.375;
+  return 0.30;
+}
+// 王國彩色精靈以 elfColor tint 區分（與白色混 45% 避免乘色過暗）；
+// 偷寶精靈本體與王國大 BOSS 不染色。
+export function elfTint(e: Enemy): number {
+  if (e.elf || e.kingdomBoss || e.elfColor === undefined) return 0xffffff;
+  const c = ELF_COLORS[e.elfColor % ELF_COLORS.length];
+  const mix = (shift: number) => Math.round(((c >> shift) & 0xff) * 0.55 + 0xff * 0.45);
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
 export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
   if (e.bigBoss || e.kingdomBoss) return 'big';
   if (e.boss) return 'mini';
@@ -39,6 +60,8 @@ export function monsterTier(e: Enemy): 'normal'|'elite'|'mini'|'big' {
 type Track={x:number;y:number;rp:{x:number;y:number};dir:Direction;pend?:Direction;pendN?:number;key:string;tier:string;dist:number;seen:number};
 export class MonsterRenderer {
   private sprites: Phaser.GameObjects.Image[] = [];
+  private elfSprites: Phaser.GameObjects.Image[] = [];
+  private elfFlip: {x: number; flip: boolean}[] = [];
   private tracks: Track[] = [];
   private assigned = new Map<number,Track>();
   private frameNo = 0;
@@ -107,10 +130,37 @@ export class MonsterRenderer {
       .setDepth(t.rp.y*0.01+(fly?0.001:0))
       .setVisible(true);
     if(flash)s.setTintFill(0xffffff);else s.clearTint();
+    this.elfSprites[index]?.setVisible(false);
     return {x:t.rp.x,y:t.rp.y};
+  }
+
+  /** 畫小精靈／精靈國度怪正式圖；回傳腳底渲染位置（影子同點），無貼圖回傳 null 走程式繪製。 */
+  drawElf(e: Enemy, index: number, time: number, flash: boolean): {x:number;y:number}|null {
+    if (!isElf(e)) return null;
+    const path = this.art.monsterPath('elf/s');
+    if (!path || !this.scene.textures.exists(path)) return null;
+    const s = this.elfSprites[index] ?? (this.elfSprites[index] = this.scene.add.image(0, 0, path));
+    // 逃跑/移動方向水平翻轉（累積位移 >6px 才切換，避免抖動）。
+    const f = this.elfFlip[index] ?? (this.elfFlip[index] = {x: e.x, flip: false});
+    if (Math.abs(e.x - f.x) > 6) { f.flip = e.x < f.x; f.x = e.x; }
+    // 翅膀小幅懸浮（±1.2px），影子留在地面點，不顯浮空。
+    const bob = Math.sin(time * 5 + index * 1.7) * 1.2;
+    const sc = elfScale(e);
+    s.setTexture(path).setOrigin(0.5, 156/160)
+      .setScale(sc, sc)
+      .setFlipX(f.flip)
+      .setRotation(this.upright)
+      .setPosition(e.x, e.y + bob)
+      .setDepth(e.y * 0.01 + 0.001)
+      .setVisible(true);
+    if (flash) s.setTintFill(0xffffff);
+    else { const t = elfTint(e); if (t === 0xffffff) s.clearTint(); else s.setTint(t); }
+    this.sprites[index]?.setVisible(false);
+    return {x: e.x, y: e.y};
   }
 
   endFrame(count:number):void{
     for(let i=count;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
+    for(let i=count;i<this.elfSprites.length;i++)this.elfSprites[i].setVisible(false);
   }
 }

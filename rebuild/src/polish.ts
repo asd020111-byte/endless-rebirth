@@ -505,6 +505,35 @@ export function drawElfFigure(g: G, x: number, y: number, s: number, color: numb
   g.fillEllipse(x + 4 * s, y + 7 * s, 5 * s, 3 * s);
 }
 
+/** 正式圖精靈的接觸影子：貼在腳底地面點（懸浮 bob 只動 sprite，影子不跟著浮）。 */
+export function drawElfShadow(g: G, e: Enemy, pos: {x:number;y:number}, upright=0): void {
+  const w = (e.kingdomBoss || e.boss) ? 44 : e.kingdomMini ? 32 : 26;
+  billboard(g, pos.x, pos.y + 2, upright, (x, y) => {
+    g.fillStyle(0x000000, 0.34); g.fillEllipse(x, y, w, w * 0.3);
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(x, y, w * 0.62, w * 0.19);
+  });
+}
+
+/** 正式圖精靈覆蓋層：王國大 BOSS 的 2 階段光環＋皇冠（依放大後身高定位，皇冠在頭頂）。 */
+export function drawElfOverlays(g: G, e: Enemy, time: number, pos: {x:number;y:number}, upright=0): void {
+  if (!e.boss) return;
+  billboard(g, pos.x, pos.y, upright, (x, y) => {
+    if ((e.phase ?? 0) === 2) {
+      const pulse2 = 0.3 + 0.15 * Math.sin(time * 6);
+      g.lineStyle(2, 0xff8a3d, pulse2);
+      g.strokeEllipse(x, y + 2, 88, 26);
+    }
+    const pulse = 0.3 + 0.15 * Math.sin(time * 4);
+    g.lineStyle(2, 0xff5a4a, pulse);
+    g.strokeEllipse(x, y + 2, 76, 22);
+    // 皇冠：sprite 內容高約 61px，冠底壓在頭頂 y-56。
+    g.fillStyle(0xf4d06f, 1);
+    g.fillTriangle(x - 13, y - 56, x - 7, y - 68, x - 1, y - 56);
+    g.fillTriangle(x - 1, y - 56, x + 5, y - 69, x + 11, y - 56);
+    g.fillTriangle(x + 9, y - 56, x + 15, y - 67, x + 19, y - 56);
+  });
+}
+
 /** 精靈國度傳送門：旋轉的紫色漩渦＋金色邊框。 */
 export function drawPortal(g: G, x: number, y: number, time: number, upright=0): void {
   billboard(g,x,y,upright,(bx,by)=>drawPortalInner(g,bx,by,time));

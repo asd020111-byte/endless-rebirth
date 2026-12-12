@@ -34,7 +34,7 @@ import {dungeon,enterRun} from './town';
 import {skills} from './skills';
 import {ArtRenderer} from './render-art';
 import {MonsterRenderer} from './monster-art';
-import {drawChibi,drawMonster,drawMonsterShadow,drawMonsterOverlays,drawChest,drawDrop,drawFx,updateFx,faceOf,drawGroundView,drawPortal,billboard,matchEntities,type Fx,type Tracked} from './polish';
+import {drawChibi,drawMonster,drawMonsterShadow,drawMonsterOverlays,drawElfShadow,drawElfOverlays,drawChest,drawDrop,drawFx,updateFx,faceOf,drawGroundView,drawPortal,billboard,matchEntities,type Fx,type Tracked} from './polish';
 import {BALANCE} from './balance';
 import {bigBossTime} from './timed';
 import {direction,type Direction,type Action} from './art';
@@ -519,7 +519,7 @@ class Arena extends Phaser.Scene {
   for(const d of m.died)pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.4});
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
-  this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000);if(rp){drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}else drawMonster(g,e,now,flash,this.upright);}
+  this.monsterArt.beginFrame(b.enemies);const sortedEnemies=b.enemies.map((e,i)=>({e,i})).sort((a,b2)=>a.e.y-b2.e.y);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const elf=e.elf||e.elfColor!==undefined||e.kingdomBoss;const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000)??(elf?this.monsterArt.drawElf(e,i,now,flash):null);if(rp){if(elf){drawElfShadow(this.groundG(rp.y),e,rp,this.upright);drawElfOverlays(this.monsterOverlay,e,now,rp,this.upright);}else{drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}}else drawMonster(g,e,now,flash,this.upright);}
   this.monsterArt.endFrame(b.enemies.length);
   // 四階名牌＋血條：精英/小王/大王顯示，普通怪不顯示（沉浸乾淨）。
   {let li=0;
