@@ -11,7 +11,7 @@ import {petCombat} from './pet-combat';
 import {petXP} from './growth';
 import {smartMove,unstuck} from './strategy';
 import {assistOf,pickAutoSkill,pickAutoLoot} from './assist';
-import {type Profile,damage,reward,finish} from './domain';
+import {type Profile,damage,reward,finish,gainRun} from './domain';
 import {derivedStats} from './stats';
 import {pending,attackPower,attackCooldown,skills,effectiveRank} from './skills';
 import {freshLoot,open,pick,type ChestState} from './loot';
@@ -33,6 +33,24 @@ export type BossDrop={name:string;quality:string;x?:number;y?:number;slot?:strin
 export type ElfState={planned:boolean;spawnAt:number;state:'waiting'|'active'|'escaped'|'killed'|'done';countdown:number};
 export type KingdomState={minisSpawned:number;minisKilled:number;bigSpawned:boolean};
 export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};vel?:{x:number;y:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[];cardDrops?:{id:string;x:number;y:number}[];arrows?:Projectile[];combo?:number;comboT?:number;bestCombo?:number;talent?:{stacks:number;rage:number;sac:number;undying?:boolean;guardCd:number}};
+
+// 結算自動回收（2026-12-12 使用者要求）：結算時地上未撿的經驗/金幣/卡片直接吸到身上帶出，
+// 裝備掉落當下已 grant 進背包（背包滿時依既有規則未發放、不假造），一併計入回收標示。
+// 通關/死亡/退出皆適用；清空地面清單防重複回收，run.autoCollected 供結算畫面標示。
+export function collectGroundDrops(p:Profile,b:Battle):Profile{
+ const r=p.run;if(!r)return p;
+ const drops=b.drops??[],cards=b.cardDrops??[],equip=b.bossDrops??[];
+ if(!drops.length&&!cards.length&&!equip.length)return p;
+ const xp=drops.reduce((a,d)=>a+d.xp,0);
+ const gold=drops.reduce((a,d)=>a+d.gold+(b.loot?.owned.fortune??0),0);
+ const carryCards={...(r.carryCards??{})};
+ for(const c of cards)carryCards[c.id]=(carryCards[c.id]??0)+1;
+ const prev=r.autoCollected??{xp:0,gold:0,cards:0,equipment:0};
+ b.drops=[];b.cardDrops=[];b.bossDrops=[];
+ return {...p,run:{...r,progress:gainRun(r.progress,xp),gold:r.gold+gold,
+  characterXp:r.characterXp+xp,skillXp:r.skillXp+drops.length*BALANCE.kill.skillXp,carryCards,
+  autoCollected:{xp:prev.xp+xp,gold:prev.gold+gold,cards:prev.cards+cards.length,equipment:prev.equipment+equip.length}}};
+}
 export const freshBattle=():Battle=>({player:{x:400,y:300},enemies:[],drops:[],chests:[],time:0,spawn:0,attack:0,kills:0});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // 難度 v4：怪物血量/傷害隨區域與局內時間成長（balance.monster）。
@@ -69,8 +87,8 @@ export type BattleEvent=`cast:${string}`|`matk:${string}`|`combo:${number}`|'att
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
  if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
- if(pending(p)){if(auto&&old.autoChoose!==false&&assistOf(p).autoSkill)return {profile:choose(p,pickAutoSkill(p,choices(p).map(s=>s.id))),battle:old};return {profile:p,battle:old};}
- if(old.loot?.offers.length){if(auto&&old.autoChoose!==false&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
+ if(pending(p)){if(assistOf(p).autoPick&&assistOf(p).autoSkill)return {profile:choose(p,pickAutoSkill(p,choices(p).map(s=>s.id))),battle:old};return {profile:p,battle:old};}
+ if(old.loot?.offers.length){if(assistOf(p).autoPick&&assistOf(p).autoChest){const n=pick(p,old.loot,pickAutoLoot(p,old.loot.offers));return {profile:n.profile,battle:{...old,loot:n.loot}};}return {profile:p,battle:old};}
  dt=Math.max(0,Math.min(.05,dt));const events:BattleEvent[]=[];const initialHp=p.run.hp;const dv=derivedStats(p);const cores=talentCores(p);const tfx=talentFx(p);const diff=difficulties[p.run.difficulty??'normal'];const affix=p.run.affix??null;const region=old.region??(old.goal===60?2:old.goal===45?1:0);
  // 玩家承傷（階段 B：霸體＋聖盾減免，低血量時不滅誓約再減傷）。
  const hitDamage=(base:number)=>{const low=!!p.run&&p.run.hp<p.run.maxHp*.3;return Math.max(1,Math.round((base-effectiveRank(p,'guard')-effectiveRank(p,'ward')-(b.loot?.owned.guard??0))*(1-Math.min(.9,(forgeStat(p,'guard')+awakeningStat(p,'guard'))/100))*(1-(low?dv.guardBonus:0))));};
@@ -84,7 +102,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
  // 小精靈彩蛋：進副本第一步擲一次 5%，決定本局是否會出現。
  if(b.elf===undefined)b.elf={planned:rollElf(Math.random),spawnAt:elfSpawnAt(Math.random),state:'waiting',countdown:BALANCE.elf.countdownSec};
  // 大 BOSS 擊殺後的 5 秒結算窗口：畫面凍結（不生成、不承傷），時間到即通關。
- if(b.settleAt!==undefined){if(b.time>=b.settleAt+BALANCE.timed.settleDelaySec&&p.run?.phase==='active')p=finish(p,'clear');return {profile:p,battle:b,events};}
+ if(b.settleAt!==undefined){if(b.time>=b.settleAt+BALANCE.timed.settleDelaySec&&p.run?.phase==='active')p=finish(collectGroundDrops(p,b),'clear');return {profile:p,battle:b,events};}
  // 限時副本制（2026-12-11 新設計）：定時小 BOSS／大 BOSS，取代舊的 90 秒波次。
  if(!b.kingdom){
   const times=miniBossTimes(affix);const mb=b.miniBosses??0;
@@ -272,5 +290,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
  if(p.run?.phase==='active'&&Math.floor(b.time*5)>Math.floor(old.time*5)){const touching=b.enemies.filter(e=>!e.elf&&target(b,e)===b.player&&distance(e,b.player)<20+enemyRadius(e)-16);if(touching.length){for(const e of touching)deal(b,e,(forgeStat(p,'thorn')+awakeningStat(p,'thorn'))*.2,'player');const weight=touching.reduce((a,e)=>a+(e.boss?BALANCE.monster.bossDamageMul:e.elite?BALANCE.monster.eliteDamageMul:1),0);const crowd=1+Math.min(2,(weight-1)*.35);const beforeDamage=p.run!.hp;p=damage(p,hitDamage(BALANCE.monster.contactDamage*diff.dmgMul*monsterDmgMul(b.time,region)*crowd));b.received=(b.received??0)+Math.max(0,beforeDamage-p.run!.hp);}}
  if(p.run&&p.run.hp<initialHp&&(tfx.thorn||cores.has('thornburst'))){for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<70)deal(b,e,tfx.thorn??0,'player');if(cores.has('thornburst')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.rage+=(initialHp-p.run.hp);if(b.talent.rage>=30){b.talent.rage=0;for(const e of b.enemies)if(e.hp>0&&distance(e,b.player)<140)deal(b,e,(14+p.run.progress.level*2)*(1+(tfx.thorn??0)/20),'player');events.push('cast');}}}
  if(p.run&&p.run.hp===0&&cores.has('undying')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};if(!b.talent.undying){b.talent.undying=true;p={...p,run:{...p.run,hp:1,phase:'active',outcome:undefined}};events.push('cast');}}
- if(p.run&&p.run.hp<initialHp)events.push(p.run.hp===0?'death':'hit');return {profile:p,battle:b,events,hits};
+ if(p.run&&p.run.hp<initialHp)events.push(p.run.hp===0?'death':'hit');
+ if(p.run?.phase==='finished')p=collectGroundDrops(p,b); // 死亡結算同理自動回收
+ return {profile:p,battle:b,events,hits};
 }

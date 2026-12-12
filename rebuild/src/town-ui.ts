@@ -500,13 +500,16 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }});
 
  section('輔助設定',()=>{show('輔助設定');const a=assistOf(p);
-  const note=document.createElement('p');note.textContent='免費輔助功能，設定即時生效並存檔。掛機開啟時依此自動選技能／寶箱／移動。';panel.append(note);
+  const note=document.createElement('p');note.textContent='免費輔助功能，設定即時生效並存檔。自動掛機與自動選技能道具是兩個獨立開關，可單開任一。';panel.append(note);
   const set=(patch:Parameters<typeof withAssist>[1])=>apply(withAssist(p,patch));
-  const toggle=(label:string,key:'autoSkill'|'autoChest'|'autoMove'|'dodgeBoss'|'lowHpDodge'|'pickup'|'openChests'|'autoSell')=>{
+  const toggle=(label:string,key:'autoIdle'|'autoPick'|'autoSkill'|'autoChest'|'autoMove'|'dodgeBoss'|'lowHpDodge'|'pickup'|'openChests'|'autoSell')=>{
    button(panel,(a[key]?'✓ ':'○ ')+label,()=>set({[key]:!a[key]}));
   };
   const head=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
-  head('自動選擇');
+  head('掛機雙開關（獨立，可單開任一）');
+  toggle('① 自動掛機（移動／戰鬥／閃避／拾取）','autoIdle');
+  toggle('② 自動選技能道具（三選一自動選擇）','autoPick');
+  head('自動選擇細項');
   toggle('自動選技能','autoSkill');toggle('自動選寶箱獎勵','autoChest');
   head('技能優先順序（上移調整，專注最優先、放逐最後選）');
   const skillOrder=a.skillPriority.length?[...a.skillPriority,...jobPriority(p).filter(id=>!a.skillPriority.includes(id))]:jobPriority(p);

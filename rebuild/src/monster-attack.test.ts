@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {profile,enter} from './domain';
 import {freshBattle,step,type Battle} from './combat';
-import {BGM_PROFILES} from './audio';
+import {BGM_PROFILES,BOSS_BGM,bossStepMs} from './audio';
 
 // 怪物 distinct 攻擊＋投射物＋主題 BGM（2026-12-12）：前搖預警可閃避、命中才扣血。
 function run(b:Battle,seconds:number,move={x:0,y:0}){
@@ -67,5 +67,40 @@ describe('themed bgm profiles',()=>{
   const tempos=new Set(ids.map(id=>BGM_PROFILES[id].stepMs));
   expect(tempos.size).toBeGreaterThanOrEqual(5);
   for(const id of ids)for(const f of BGM_PROFILES[id].melody)expect(f).toBeLessThanOrEqual(990);
+ });
+});
+
+describe('boss bgm intensity',()=>{
+ it('mini boss faster, big boss fastest with heartbeat drums and ostinato',()=>{
+  for(const id of ['forest','mist','ruins','ember','abyss']){
+   const prof=BGM_PROFILES[id];
+   expect(bossStepMs(prof,1)).toBeLessThan(bossStepMs(prof,0));
+   expect(bossStepMs(prof,2)).toBeLessThan(bossStepMs(prof,1));
+  }
+  expect(BOSS_BGM[0].drumEvery).toBe(0);
+  expect(BOSS_BGM[1].drumEvery).toBe(2);
+  expect(BOSS_BGM[2].drumEvery).toBe(1);
+  expect(BOSS_BGM[2].ostinato).toBe(true);
+ });
+});
+
+describe('settlement auto-collect ground drops',()=>{
+ it('collects xp/gold/cards/equipment marker, clears ground, idempotent',async()=>{
+  const {collectGroundDrops,freshBattle}=await import('./combat');
+  const {settlement}=await import('./settlement');
+  let p=enter(profile(),'run-auto');
+  const b=freshBattle();
+  b.drops=[{x:10,y:10,xp:5,gold:3},{x:900,y:700,xp:7,gold:4}];
+  b.cardDrops=[{id:'slime-normal',x:10,y:10}];
+  b.bossDrops=[{name:'翠木長劍',quality:'rare',x:10,y:10}];
+  p=collectGroundDrops(p,b);
+  expect(b.drops).toHaveLength(0);expect(b.cardDrops).toHaveLength(0);expect(b.bossDrops).toHaveLength(0);
+  expect(p.run!.characterXp).toBe(12);expect(p.run!.gold).toBe(7);
+  expect(p.run!.carryCards!['slime-normal']).toBe(1);
+  expect(p.run!.autoCollected).toEqual({xp:12,gold:7,cards:1,equipment:1});
+  const p2=collectGroundDrops(p,b); // idempotent, no double count
+  expect(p2.run!.characterXp).toBe(12);
+  const fin={...p,run:{...p.run!,phase:'finished' as const,outcome:'dead' as const}};
+  expect(settlement(fin,b)!.autoCollected).toEqual({xp:12,gold:7,cards:1,equipment:1});
  });
 });

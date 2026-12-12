@@ -7,7 +7,7 @@ import {regionalReward} from './forge';import {awakeTick} from './awakening';
 import Phaser from 'phaser';
 import {pause,resume,finish,profile,type Profile} from './domain';
 import {difficulties,affixes,rollAffix,type Difficulty} from './content';
-import {freshBattle,step,clampToArena,clampBattleDrops,type Enemy,type Drop,type Battle,type HitFx} from './combat';
+import {freshBattle,step,collectGroundDrops,clampToArena,clampBattleDrops,type Enemy,type Drop,type Battle,type HitFx} from './combat';
 import {resolveInput,classifyGesture,floatingVector,arrived,type Vec} from './movement';
 import {DUNGEON_PROPS} from './dungeon-props';
 import {load,persist,settleSaved,exclusiveSession,recoveryPreview,exportSave,restoreBackup,previewImport,importSave,restoreBeforeImport,type Snapshot} from './persistence';
@@ -24,7 +24,7 @@ import {rarityOf,SLOT_ICONS} from './rarity';
 import {monsterTypes} from './content';
 import {monsterTier} from './monster-art';
 import {townUI} from './town-ui';
-import {autoSellRunItems,recordSettleStats,assistOf} from './assist';
+import {autoSellRunItems,recordSettleStats,assistOf,withAssist} from './assist';
 import {cardName,cardTierOf,cardTierQuality} from './cards';
 import {displaySettings,applyFontSize} from './display-settings';
 import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,moveTownCollision,nearestWalkableTown,townPath,nearestNpc,npcs,TOWN_WORLD,NPC_POINTS,nearestNpcPoint} from './town-map';
@@ -104,10 +104,10 @@ class Arena extends Phaser.Scene {
 
  button(80,'生命藥水',()=>{this.state.profile=drink(this.state.profile,this.state.battle);});
  button(90,'暫停/續玩',()=>{const p=this.state.profile;this.state.profile=p.run?.phase==='paused'?resume(p):pause(p);});
- button(230,'自動切換',()=>{this.auto=!this.auto;});
- button(720,'策略',()=>{this.state.battle.autoChoose=this.state.battle.autoChoose===false;});
+ button(230,'自動掛機',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoIdle:!a.autoIdle});this.showNotice('自動掛機 '+(a.autoIdle?'OFF（手動移動）':'ON'));});
+ button(720,'自動選',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoPick:!a.autoPick});this.showNotice('自動選技能道具 '+(a.autoPick?'OFF（三選一停下手選）':'ON'));});
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
- button(455,'退出',()=>{this.state.profile=finish(this.state.profile,'exit');});
+ button(455,'退出',()=>{this.state.profile=finish(collectGroundDrops(this.state.profile,this.state.battle),'exit');});
  button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;});
  button(0,'重置視角',()=>{const r=this.state.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  button(0,'音效開關',()=>{this.soundOn=!this.soundOn;audio.setMuted(!this.soundOn);this.showNotice(this.soundOn?'音效：開':'音效：關');});
@@ -636,8 +636,8 @@ class Arena extends Phaser.Scene {
   const p0=this.state.profile,r0=p0.run;
   const panelOpen=!r0&&this.townOpen&&!this.town.classList.contains('collapsed');
   const choicesOpen=pending(p0)||!!this.state.battle.loot?.offers.length;
-  // 三選一完整暫停：自動選（掛機+輔助設定開啟）才自動挑，否則邏輯與畫面全凍結等待玩家。
-  const willAutoPick=choicesOpen&&this.auto&&this.state.battle.autoChoose!==false&&((pending(p0)&&assistOf(p0).autoSkill)||(!!this.state.battle.loot?.offers.length&&assistOf(p0).autoChest));
+  // 三選一完整暫停：只看「自動選技能道具」開關（與自動掛機獨立），關閉時凍結等待手選。
+  const willAutoPick=choicesOpen&&assistOf(p0).autoPick&&((pending(p0)&&assistOf(p0).autoSkill)||(!!this.state.battle.loot?.offers.length&&assistOf(p0).autoChest));
   const choicePaused=choicesOpen&&!willAutoPick;
   if(choicePaused!==this.choiceFrozen){this.choiceFrozen=choicePaused;if(choicePaused)this.tweens.pauseAll();else this.tweens.resumeAll();}
   const moveBlocked=panelOpen||choicesOpen||r0?.phase==='finished';
@@ -659,7 +659,7 @@ class Arena extends Phaser.Scene {
    const speedMul=this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed;
    this.stepAcc=Math.min(this.stepAcc+frameDelta/1000*speedMul,5/60);
    while(this.stepAcc>=1/60){this.stepAcc-=1/60;
-    const n=step(this.state.profile,this.state.battle,1/60,input,this.auto);
+    const n=step(this.state.profile,this.state.battle,1/60,input,!!assistOf(this.state.profile).autoIdle);
     for(const e of n.events??[])events.add(e);for(const h of n.hits??[])hits.push(h);
     this.state={...this.state,profile:n.profile,battle:n.battle};}
   }
@@ -719,8 +719,8 @@ class Arena extends Phaser.Scene {
   const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1);}):b.loot?.offers.length?[...b.loot.offers.map(x=>lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned[x]??0)+1)),'重抽','放逐第一項']:!r&&p.character.level>=10&&(p.job??'novice')==='novice'?Object.entries(jobs).filter(([j])=>j!=='novice').map(([,name])=>name):[];
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
-  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,this.auto,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');
-  else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,this.auto);
+  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');
+  else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,!!assistOf(p).autoIdle);
   if(this.hud.visible)this.hud.setVisible(false);
   this.art.clear();this.monsterOverlay.clear();
   if(!r){
@@ -753,6 +753,8 @@ class Arena extends Phaser.Scene {
    for(const f of this.townForeground)if(f.visible)f.setVisible(false);
    for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const b of this.townBuildings)b.setVisible(false);for(const c of this.crowd)c.setVisible(false);
    audio.startMusic(b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest')); // 每關主題 BGM
+   // 王戰 BGM 變快緊湊：大王/精靈國度大王高壓、小王加速、王死亡或結算切回主題曲。
+   audio.setBossIntensity(r.phase==='finished'?0:b.enemies.some(e=>e.hp>0&&(e.bigBoss||e.kingdomBoss))?2:b.enemies.some(e=>e.hp>0&&e.boss)?1:0);
    this.drawBattle(b,p,r,events,choicePaused?0:frameDelta,oldPos,hits);
    if(this.battleTarget&&r.phase==='active'){this.art.lineStyle(2,0xffffff,.7);this.art.strokeCircle(this.battleTarget.x,this.battleTarget.y,8);this.art.fillStyle(0xffffff,.7);this.art.fillCircle(this.battleTarget.x,this.battleTarget.y,2);}
   }

@@ -29,6 +29,21 @@ describe('assist settings',()=>{
   }
   expect(chosen).toBe(true);
  });
+ it('idle and pick are independent switches with old-save migration',()=>{
+  const mk=(patch:object)=>{let p=profile();p.character.level=10;
+   p={...p,run:{id:'r2',phase:'active' as const,progress:{level:3,xp:0},gold:0,hp:100,maxHp:100,skillXp:0,characterXp:0,chosen:0,skills:{}}};
+   return withAssist(p,patch);};
+  // 只開自動掛機、關自動選：三選一停下等手選（chosen 不增加）
+  const idleOnly=mk({autoIdle:true,autoPick:false});
+  expect(step(idleOnly,freshBattle(),1/60,{x:0,y:0},true).profile.run?.chosen).toBe(0);
+  // 只開自動選、關自動掛機：手動移動（auto=false）但三選一自動選
+  const pickOnly=mk({autoIdle:false,autoPick:true});
+  expect(step(pickOnly,freshBattle(),1/60,{x:0,y:0},false).profile.run?.chosen).toBeGreaterThan(0);
+  // 舊存檔無雙開關欄位：autoIdle 沿用 autoMove、autoPick 沿用 autoSkill/autoChest
+  const old=profile();old.assist={...assistOf(old),autoMove:false,autoSkill:false,autoChest:false};
+  delete old.assist.autoIdle;delete old.assist.autoPick;
+  expect(assistOf(old).autoIdle).toBe(false);expect(assistOf(old).autoPick).toBe(false);
+ });
  it('bulk sell protects locked and equipped',()=>{
   let p=profile();
   const a=makeItem('a','weapon',0),b=makeItem('b','helmet',0),c=makeItem('c','boots',0);

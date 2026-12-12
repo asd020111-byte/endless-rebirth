@@ -3043,7 +3043,15 @@
   "splitter/walk/4": "assets/monsters/splitter/walk/04.png",
   "splitter/walk/5": "assets/monsters/splitter/walk/05.png",
   "splitter/walk/6": "assets/monsters/splitter/walk/06.png",
-  "splitter/walk/7": "assets/monsters/splitter/walk/07.png"
+  "splitter/walk/7": "assets/monsters/splitter/walk/07.png",
+  "boss/walk/0": "assets/monsters/boss/walk/00.png",
+  "boss/walk/1": "assets/monsters/boss/walk/01.png",
+  "boss/walk/2": "assets/monsters/boss/walk/02.png",
+  "boss/walk/3": "assets/monsters/boss/walk/03.png",
+  "boss/walk/4": "assets/monsters/boss/walk/04.png",
+  "boss/walk/5": "assets/monsters/boss/walk/05.png",
+  "boss/walk/6": "assets/monsters/boss/walk/06.png",
+  "boss/walk/7": "assets/monsters/boss/walk/07.png"
  },
  "effects": {
   "town-ground": "assets/town/ground.jpg",

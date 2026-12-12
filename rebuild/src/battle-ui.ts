@@ -21,7 +21,7 @@ export class BattleUI{
   this.timer=q('.battle-timer');this.dpsBtn=q('.dps-toggle');this.dpsDetail=q('.dps-detail');
   q('.settings').onclick=()=>{this.menu.hidden=!this.menu.hidden;};
   this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
-  for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動切換','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
+  for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;button.onclick=fn;(['速度','自動掛機','自動選','覺醒','生命藥水'].includes(name)?this.controls:this.menu).append(button);}
   for(let i=0;i<6;i++){const button=document.createElement('button');button.hidden=true;button.onclick=()=>this.select(i);this.options.append(button);}
   // 技能/道具說明面板：點技能格或道具格顯示，可關閉，不擋戰鬥（pointer-events 只在面板上）。
   this.infoPanel.className='skill-info-panel';this.infoPanel.hidden=true;

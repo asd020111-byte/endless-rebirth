@@ -33,6 +33,8 @@ export function renderSettlement(root:HTMLElement,b:Battle,p:Profile){
  if(s.outfit)el('div','收藏外觀｜'+s.outfit+'（進衣櫃）','settlement-row');
  for(const c of s.cards)el('div','怪物卡片｜'+c.name+'（'+c.tier+'）×'+c.count+'｜'+c.effect+'（結束回城存入收藏）','settlement-row settlement-card');
  if(!s.cards.length)el('div','本局無怪物卡片掉落','settlement-row');
+ if(s.autoCollected&&(s.autoCollected.xp||s.autoCollected.gold||s.autoCollected.cards||s.autoCollected.equipment))
+  el('div','自動回收（地上未撿，結算直接吸到身上帶出）｜經驗 +'+s.autoCollected.xp+'｜副本金幣 +'+s.autoCollected.gold+'｜卡片 ×'+s.autoCollected.cards+'｜裝備 ×'+s.autoCollected.equipment,'settlement-row settlement-auto-collect');
  el('h4','結算換算（非背包物品）','settlement-head');
  if(s.carryGold)el('div','永久金幣 +'+s.carryGold+'（精靈國度獎勵，已入帳）','settlement-row');
  el('div','永久金幣 +'+s.clearGold+(s.outcome==='clear'?'（通關獎勵）':'（未通關，無通關金幣）'),'settlement-row');

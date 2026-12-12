@@ -114,14 +114,14 @@ export class MonsterRenderer {
     // 怪物走動動畫（2026-12-12）：骷髏/蝙蝠/野豬有正式動畫幀，依累積移動距離推進，
     // 停下不亂動、速度快慢節奏同步。骷髏幀為右側走路（西向翻轉），野豬正面奔跑
     // （南向三方向用動畫幀、其餘用八方向靜態），蝙蝠正面振翅（西向翻轉）。
-    const WALK:Record<string,number>={skeleton:9,bat:7,charger:8,archer:8,summoner:8,splitter:8};
+    const WALK:Record<string,number>={skeleton:9,bat:7,charger:8,archer:8,summoner:8,splitter:8,boss:8};
     const moving=Math.hypot(dx,dy)>0.4;
     let path:string|null=null;let flip=false;
     if(WALK[id]&&moving&&(id!=='charger'||['s','se','sw'].includes(t.dir))){
-      const stride=id==='bat'?7:9;
+      const stride=id==='bat'?7:id==='boss'?14:9; // 森王步幅大，幀推進較慢不滑步
       const frame=Math.floor(t.dist/stride)%WALK[id];
       path=this.art.monsterPath(`${id}/walk/${frame}`);
-      flip=(['skeleton','bat','archer','summoner','splitter'].includes(id)&&['w','nw','sw'].includes(t.dir))||(id==='charger'&&t.dir==='sw');
+      flip=(['skeleton','bat','archer','summoner','splitter','boss'].includes(id)&&['w','nw','sw'].includes(t.dir))||(id==='charger'&&t.dir==='sw');
     }
     path??=this.art.monsterPath(`${id}/${t.dir}`)??this.art.monsterPath(`${id}/s`);
     if(!path||!this.scene.textures.exists(path))return null;

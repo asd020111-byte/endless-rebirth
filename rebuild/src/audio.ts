@@ -15,13 +15,23 @@ export const BGM_PROFILES:Record<string,BgmProfile>={
  ember:{chords:[[196,246.94,293.66],[185,233.08,277.18],[174.61,220,261.63],[164.81,196,246.94]],melody:[392,392,0,466.16,392,0,349.23,392,311.13,311.13,0,392,349.23,0,0,0],stepMs:440,padVol:.08,pluckVol:.15,filter:600,ambient:'drum',bassEvery:1},
  abyss:{chords:[[164.81,196,233.08],[155.56,185,220],[146.83,174.61,220],[138.59,164.81,207.65]],melody:[329.63,0,311.13,0,0,349.23,0,0,329.63,0,0,277.18,0,0,0,0],stepMs:780,padVol:.1,pluckVol:.12,filter:420,ambient:'drone',bassEvery:4},
 };
+// 王戰 BGM（2026-12-12 使用者要求）：王出現音樂變快緊湊。
+// 0=關卡主題、1=小王（節奏加快、鼓點加密）、2=大王（更緊湊高壓：低鼓心跳＋弦樂急促）。
+// 各關主題音色（chords/melody/ambient）保留，只變速度與鼓點/伴奏密度。
+export type BossIntensity=0|1|2;
+export const BOSS_BGM:Record<BossIntensity,{stepScale:number;drumEvery:number;ostinato:boolean}> ={
+ 0:{stepScale:1,drumEvery:0,ostinato:false},
+ 1:{stepScale:.72,drumEvery:2,ostinato:false},
+ 2:{stepScale:.55,drumEvery:1,ostinato:true},
+};
+export function bossStepMs(prof:BgmProfile,intensity:BossIntensity){return Math.round(prof.stepMs*BOSS_BGM[intensity].stepScale);}
 export function clampVolume(v:number){return Math.max(0,Math.min(1,Number.isFinite(v)?v:0));}
 interface AudioSettings{sfx:number;music:number;muted:boolean;master:number;ambient:number;ui:number;bgMute:boolean}
 function loadSettings():AudioSettings{try{const v=JSON.parse(localStorage.getItem('er-audio')??'null');if(v)return{sfx:clampVolume(v.sfx??.55),music:clampVolume(v.music??.22),muted:!!v.muted,master:clampVolume(v.master??1),ambient:clampVolume(v.ambient??.7),ui:clampVolume(v.ui??.6),bgMute:!!v.bgMute};}catch{}return{sfx:.55,music:.22,muted:false,master:1,ambient:.7,ui:.6,bgMute:false};}
 export class AudioEngine{
  settings=loadSettings();
  private ctx?:AudioContext;private sfxGain?:GainNode;private musicGain?:GainNode;private masterGain?:GainNode;private ambientGain?:GainNode;private uiGain?:GainNode;
- private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:string|null=null;
+ private musicTimer?:ReturnType<typeof setInterval>;private step=0;private mode:string|null=null;private bossIntensity:BossIntensity=0;
  private lastPlay=new Map<string,number>();
  unlock(){ // 手機自動播放限制：第一次使用者互動後才建立/恢復 AudioContext
   try{
@@ -104,9 +114,27 @@ export class AudioEngine{
    case 'charge':this.noise(.4,.28,300,0,120);this.tone(65,.4,'triangle',.4,0,44);break;
   }
  }
+ // 王戰強度切換：平滑 crossfade（音樂增益短暫壓低再回復）不爆音，節奏即時變快/回復。
+ setBossIntensity(n:BossIntensity){
+  if(this.bossIntensity===n)return;this.bossIntensity=n;
+  if(!this.mode||this.mode==='town'||!this.musicTimer)return;
+  if(this.ctx&&this.musicGain&&!this.settings.muted){
+   const g=this.musicGain.gain,t=this.ctx.currentTime,target=this.settings.music*.34;
+   g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);
+   g.linearRampToValueAtTime(target*.35,t+.22);
+   g.linearRampToValueAtTime(target,t+.75);
+  }
+  this.runMusic();
+ }
  startMusic(mode:string){
-  const prof=BGM_PROFILES[mode]??BGM_PROFILES.forest;const key=BGM_PROFILES[mode]?mode:'forest';
-  if(this.mode===key&&this.musicTimer)return;this.mode=key;this.step=0;
+  const key=BGM_PROFILES[mode]?mode:'forest';
+  if(this.mode===key&&this.musicTimer)return;
+  if(key==='town')this.bossIntensity=0;
+  this.mode=key;this.step=0;
+  this.runMusic();
+ }
+ private runMusic(){
+  const prof=BGM_PROFILES[this.mode??'forest']??BGM_PROFILES.forest;
   if(this.musicTimer)clearInterval(this.musicTimer);
   const chords=prof.chords;const melody=prof.melody;
   const pad=(freq:number,t:number,dur:number,vol:number)=>{
@@ -137,12 +165,12 @@ export class AudioEngine{
   };
   const tick=()=>{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
-   const t=this.ctx.currentTime+.05;const stepMs=prof.stepMs;
+   const t=this.ctx.currentTime+.05;const intensity=this.bossIntensity;const stepMs=bossStepMs(prof,intensity);
    if(this.step%8===0){const chord=chords[(this.step/8)%chords.length];
     for(const f of chord)pad(f,t,stepMs*8/1000+.6,prof.padVol);
     pad(chord[0]/2,t,stepMs*8/1000+.6,prof.padVol+.01);}
    const freq=melody[this.step%melody.length];
-   if(freq&&this.step%2===0)pluck(freq/2,t,prof.pluckVol);
+   if(freq&&(intensity>0||this.step%2===0))pluck(freq/2,t,prof.pluckVol); // 王戰旋律密度加倍
    if(prof.bassEvery&&this.step%prof.bassEvery===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.14);
    // 環境音：森林鳥鳴/沼澤水滴/遺跡鐘聲/火山低鼓/深淵 drone，低音量氛圍不搶戲。
    const amb=(f:number,dur:number,vol:number,slide?:number)=>{if(!this.ctx||!this.ambientGain)return;const o=this.ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.ambientGain);o.start(t);o.stop(t+dur+.05);};
@@ -151,9 +179,13 @@ export class AudioEngine{
    if(prof.ambient==='bell'&&this.step%16===0){amb(392,1.6,.06);amb(587,1.2,.03);}
    if(prof.ambient==='drum'&&this.step%2===0)amb(58,.28,.16,40);
    if(prof.ambient==='drone'&&this.step%16===0){amb(55,3.2,.09);amb(58.27,3.2,.06);}
+   // 王戰鼓點：小王每 2 步低鼓、大王每步心跳低鼓（強弱交替）＋弦樂急促 ostinato。
+   const boss=BOSS_BGM[intensity];
+   if(boss.drumEvery&&this.step%boss.drumEvery===0)amb(intensity===2&&this.step%2?49:58,.3,intensity===2?.22:.16,36);
+   if(boss.ostinato){const chord=chords[(this.step>>3)%chords.length];pluck(chord[this.step%chord.length],t,.07);}
    this.step++;
   };
-  this.musicTimer=setInterval(tick,prof.stepMs);tick();
+  this.musicTimer=setInterval(tick,bossStepMs(prof,this.bossIntensity));tick();
  }
 }
 export const audio=new AudioEngine();

@@ -54,7 +54,7 @@ describe('monster manifest', () => {
     const r = validate(manifest);
     expect(r.clips).toBe(48);
     const m = manifest.monsters ?? {};
-    expect(Object.keys(m)).toHaveLength(113) // 65 靜態 + 48 動畫幀（骷髏9/蝙蝠7/野豬8/射手8/召喚者8/分裂體8）;
+    expect(Object.keys(m)).toHaveLength(121) // 65 靜態 + 56 動畫幀（骷髏9/蝙蝠7/野豬8/射手8/召喚者8/分裂體8/森王8）;
     expect(m['elf/s']).toBe('assets/monsters/elf-thief.png');
     for (const id of [...MONSTER_IDS, 'boss']) {
       for (const d of MONSTER_DIRS) {

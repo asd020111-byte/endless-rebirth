@@ -7,6 +7,9 @@ import {lootPriority,jobPriority} from './strategy';
 // 輔助設定（免費功能）：自動選技能/寶箱優先、放逐/專注、自動移動、
 // 結算自動販售。設定存 Profile.assist（可選欄位，舊存檔用預設值）。
 export const defaultAssist=():AssistSettings=>({
+ // 掛機拆雙開關（2026-12-12）：①autoIdle 自動掛機（移動/戰鬥/閃避/拾取）
+ // ②autoPick 自動選技能道具（三選一自動選擇），可單開任一、互不綁定。
+ autoIdle:true,autoPick:true,
  autoSkill:true,autoChest:true,skillPriority:[],lootPriority:[...lootPriority],
  focusSkills:[],banishSkills:[],focusLoot:[],banishLoot:[],
  autoMove:true,dodgeBoss:true,lowHpDodge:true,pickup:true,openChests:true,
@@ -16,7 +19,11 @@ export const defaultAssist=():AssistSettings=>({
 export function assistOf(p:Profile):AssistSettings{
  const d=defaultAssist(),a=p.assist;
  if(!a)return d;
- return {...d,...a,stats:{...d.stats,...(a.stats??{})}};
+ // 舊存檔遷移：無雙開關欄位時，autoIdle 沿用 autoMove、autoPick 沿用 autoSkill/autoChest 任一開啟。
+ return {...d,...a,
+  autoIdle:a.autoIdle??a.autoMove??true,
+  autoPick:a.autoPick??((a.autoSkill??true)||(a.autoChest??true)),
+  stats:{...d.stats,...(a.stats??{})}};
 }
 export function withAssist(p:Profile,patch:Partial<AssistSettings>):Profile{
  return {...p,assist:{...assistOf(p),...patch}};

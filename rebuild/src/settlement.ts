@@ -36,6 +36,7 @@ export type Settlement={
  dungeonGold:number; // 副本內貨幣，不帶出
  runLoot:[string,number][]; // 寶箱道具，副本內使用、不帶出
  runLevel:number;
+ autoCollected:{xp:number;gold:number;cards:number;equipment:number}|null; // 地上未撿自動回收
 };
 
 function equipmentSource(id:string,runId:string){
@@ -74,6 +75,7 @@ export function settlement(p:Profile,b:Battle):Settlement|null{
   dungeonGold:r.gold,
   runLoot:Object.entries(b.loot?.owned??{}).filter(([,n])=>n>0).map(([k,n])=>[lootNames[k as Loot]??k,n] as [string,number]),
   runLevel:r.progress.level,
+  autoCollected:r.autoCollected??null,
  };
 }
 
