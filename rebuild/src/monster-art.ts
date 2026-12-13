@@ -129,11 +129,14 @@ export class MonsterRenderer {
     const moving=Math.hypot(dx,dy)>0.4;
     let path:string|null=null;let flip=false;
     if(WALK[id]&&moving&&(id!=='charger'||['s','se','sw'].includes(t.dir))){
-      const stride=id==='slime'?6:id==='bat'?7:id==='boss'?14:9; // 森王步幅大，幀推進較慢不滑步
+      const vHash=((this.dungeonId?.length??0)*7+(e.variant??0)*3+(e.type??0));const stride=(id==='slime'?6:id==='bat'?7:id==='boss'?14:9)*(0.8+(vHash%5)*0.12); // 每種步頻不同 // 森王步幅大，幀推進較慢不滑步
       const frame=Math.floor(t.dist/stride)%WALK[id];
       path=this.art.monsterPath(`${id}/walk/${frame}`);
       flip=(['skeleton','bat','archer','summoner','splitter','boss'].includes(id)&&['w','nw','sw'].includes(t.dir))||(id==='charger'&&t.dir==='sw');
     }
+    // 專屬小怪圖（25種）：stage/<關>-<變體>/s 優先，缺圖 fallback 基礎怪並標製作中（不假冒）。
+    const stagePath=!e.boss&&e.variant!==undefined&&this.dungeonId?this.art.monsterPath(`stage/${this.dungeonId}-${e.variant}/s`):null;
+    if(stagePath){path=stagePath;flip=['w','nw','sw'].includes(t.dir);}
     path??=this.art.monsterPath(`${id}/${t.dir}`)??this.art.monsterPath(`${id}/s`);
     // 單張正面大王圖（boss-mist/ruins/ember/abyss）：朝西移動水平翻轉。
     if(id.startsWith('boss-')&&['w','nw','sw'].includes(t.dir))flip=true;
@@ -145,14 +148,15 @@ export class MonsterRenderer {
     // 地面怪腳底貼地不加起伏/擠壓/呼吸（靜態圖脈動=浮空感）；蝙蝠固定高度小幅上下。
     const bob=fly?-16+Math.sin(t.dist/9)*1.2:0; // 振翅依移動距離推進，速度快慢節奏同步、停下不亂拍
     // 其餘怪物步伐節奏：依距離小幅上下擠壓＋傾斜，腳底錨點不浮空；攻擊前撲在接近玩家時觸發。
-    const gait=!WALK[id]&&moving?Math.sin(t.dist/7):0;
+    const vHash2=((this.dungeonId?.length??0)*11+(e.variant??0)*5+(e.type??0)*2);const gait=moving?Math.sin(t.dist/(5+(vHash2%5)))*(0.6+(vHash2%4)*0.25):0; // 每種走路節奏/幅度不同
     // 攻擊前撲：攻擊冷卻將至（cd<0.18）時朝移動方向前撲 4px（純視覺，影子/座標不動）。
-    const lunge=(e.cd??9)<0.18&&moving?4:0;const ld=Math.hypot(dx,dy)||1;const lx=dx/ld*lunge,ly=dy/ld*lunge;
+    const lunge=(e.cd??9)<0.18&&moving?2+(vHash2%4):0; // 攻擊前撲幅度每種不同
+    const ld=Math.hypot(dx,dy)||1;const lx=dx/ld*lunge,ly=dy/ld*lunge;
     const squash=(1+gait*0.045)*(flash?0.88:1); // 受擊擠壓：閃白同時壓扁，腳底錨點不動
     s.setTexture(path).setOrigin(0.5,156/160)
       .setFlipX(flip)
       .setScale(bossArtScale(id,e)/Math.sqrt(squash),bossArtScale(id,e)*squash)
-      .setRotation(this.upright+gait*0.05)
+      .setRotation(this.upright+gait*(0.02+(vHash2%4)*0.02))
       .setPosition(t.rp.x+lx,t.rp.y+bob+ly)
       .setDepth(t.rp.y*0.01+(fly?0.001:0))
       .setVisible(true);

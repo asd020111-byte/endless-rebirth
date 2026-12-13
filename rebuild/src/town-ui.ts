@@ -585,7 +585,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }
  });
  section('公會／任務',()=>{show('公會任務：完成一次副本結算');button(panel,'領取 '+BALANCE.quest.oneTimeReward+'G',()=>apply(claimQuest(p)));});
- section('機體',()=>{show('角色機體');button(panel,'男性',()=>apply({...p,body:'male'}));button(panel,'女性',()=>apply({...p,body:'female'}));});
+ // 男女機體創角後固定（2026-12-13 使用者規則）：主城不提供性別切換，存檔 body 保留。
  section('天賦',()=>{
   show('天賦大網｜可用天賦點 '+availableTalentPoints(p)+'（已投入 '+spentPoints(p)+'／總量 '+totalTalentPoints(p)+'）');
   const tGuide=chipGrid(panel);
@@ -914,7 +914,6 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
     sub('技能配置');sections.get('技能配置')?.();
     sub('道具配置');sections.get('道具配置')?.();
     sub('輔助技能');sections.get('輔助技能')?.();
-    sub('角色機體');sections.get('機體')?.();
    }else{
     const target=charTabs.find(([l])=>l===tab)?.[1]??'角色';
     sections.get(target)?.();

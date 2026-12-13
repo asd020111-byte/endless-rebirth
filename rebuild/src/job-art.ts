@@ -7,17 +7,17 @@
 // - 女角職業世界圖（media-generation-female-jobs-world-*）比例約 2.5 頭身、
 //   與 BODY-F01 素體（3.5-4 頭身）不一致，判定不合格、不整合進世界，
 //   僅轉職面板預覽使用既有女角職業服裝圖。
-// - 男角六職業預覽圖製作中（不拿女角圖冒充）。
+// - 男角六職業預覽圖已完成（assets/jobs/male/<job>.png），依性別顯示。
 import type {Job} from './skills';
 export const JOB_ART_STATUS={
  femalePreview:'ready',
- malePreview:'製作中',
+ malePreview:'ready',
  worldPaperDoll:'製作中',
  femaleAttack8Dir:'ready（初心者服裝）',
 } as const;
 export function jobPreviewArt(job:Job,body:'male'|'female'|undefined):string|null{
- if(body!=='female'||job==='novice')return null;
- return 'assets/jobs/female/'+job+'.png';
+ if(job==='novice')return null;
+ return 'assets/jobs/'+(body==='female'?'female':'male')+'/'+job+'.png'; // 男女職業圖不同，依角色性別顯示
 }
 // 世界內職業服裝色調（紙娃娃完成前的誠實過渡區別，淡色不遮素體/髮型）：
 // 劍士暖紅、法師紫、遊俠綠、守護者金、召喚師青、暗影者灰紫；初心者原色。
@@ -29,5 +29,5 @@ export const jobWorldTint=(job:Job|undefined):number=>JOB_WORLD_TINT[job??'novic
 export function jobArtStatusText(body:'male'|'female'|undefined):string{
  return body==='female'
   ?'女角職業服裝預覽如圖；世界八方向紙娃娃職業服裝製作中，目前以初心者服裝＋職業色調＋職業武器/技能特效區別。'
-  :'男角職業服裝預覽製作中；世界八方向紙娃娃職業服裝製作中，目前以初心者服裝＋職業色調＋職業武器/技能特效區別。';
+   :'男角職業服裝預覽如圖；世界八方向紙娃娃職業服裝製作中，目前以初心者服裝＋職業色調＋職業武器/技能特效區別。';
 }

@@ -584,7 +584,7 @@ class Arena extends Phaser.Scene {
   if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
   if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;const mode=[...events].find(ev=>ev.startsWith('attack:'))?.slice(7)??'arc';const fxColor:Record<string,number>={arc:0xffe08a,slam:0xffa63d,combo:0xb07fe8,projectile:0xff7a4a,arrow:0x9ad8e8,bolt:0xb07fe8};pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:mode==='combo'?.3:.42,angle:ang,color:fxColor[mode]??0xffe08a,power:mode==='slam'?1.35:mode==='projectile'||mode==='arrow'||mode==='bolt'?.8:1});if(mode==='slam')pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.4,color:0xffa63d,power:1.4});if(mode==='combo')pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.42,angle:ang+2.6,color:0xb07fe8,power:.85});} // 武器特效區別：弧光/盾擊震圈/匕首雙弧/投射箭矢召喚彈色光
   else this.attackT=Math.min(1,this.attackT+delta/750);
-  for(const h of hits){if(h.n<=0)continue;this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}
+  const shownHits=hits.filter(h=>h.n>0).sort((a,b)=>Number(b.crit)-Number(a.crit)||b.n-a.n).slice(0,b.enemies.length>150?10:24);for(const h of shownHits){this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}if(this.flashSpots.length>40)this.flashSpots.splice(0,this.flashSpots.length-40); // 怪群時傷害數字/特效上限，防卡死
   // 打擊感分級：普攻小頓幀+微震、暴擊中頓幀+震屏、多目標命中加重（特效設定 off 時只留音效）
   const fxOn=disp.fxLevel!=='off';
   if(hits.some(h=>h.crit)){if(disp.shake&&fxOn&&now-this.lastShakeAt>.35){this.lastShakeAt=now;this.cameras.main.shake(60,.0012);} // 震屏節流：割草暴擊頻繁時不連續晃全畫面
@@ -751,7 +751,7 @@ class Arena extends Phaser.Scene {
   if(carryCards>this.prevCarryCards){this.showNotice('取得怪物卡片（本局 '+carryCards+' 張，結算帶出）');/* 撿取靜音 */}
   this.prevCarryCards=carryCards;
   const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
-  for(const k of this.prevDropKeys)if(!curDropKeys.has(k)){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
+  let sparkles=0;for(const k of this.prevDropKeys)if(!curDropKeys.has(k)&&sparkles++<8){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
   this.prevDropKeys=curDropKeys;
   this.fx=updateFx(this.fx,delta/1000);g.setAlpha(disp.fxOpacity);for(const f of this.fx)drawFx(g,f,this.upright);g.setAlpha(1);
   if(r.phase==='active'&&r.hp/r.maxHp<.3){const vw=this.cameras.main.worldView;const a=.16+.1*Math.sin(now*6);g.lineStyle(6,0xff4444,a);g.strokeRect(vw.x+3,vw.y+3,vw.width-6,vw.height-6);}this.endGroundPool();
@@ -797,7 +797,7 @@ class Arena extends Phaser.Scene {
    // 固定時間步（1/60）累加器：幀率波動不造成位移忽大忽小隨機跳動；
    // 倍速只放大累加量，單步 dt 恆定。最多補 5 步避免卡頓後瞬移追趕。
    const speedMul=this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed;
-   this.stepAcc=Math.min(this.stepAcc+frameDelta/1000*speedMul,20/60); // x3/低幀率補步
+   this.stepAcc=Math.min(this.stepAcc+frameDelta/1000*speedMul,6/60); // 補步上限6步：低幀時不螺旋追趕卡死（x3正常需3步）
    while(this.stepAcc>=1/60){this.stepAcc-=1/60;
     this.prevStepPos={...this.state.battle.player}; // 插值起點：最後一步執行前的位置
     const n=step(this.state.profile,this.state.battle,1/60,input,effectiveAutoIdle(this.state.profile,this.state.profile.run?.dungeon??this.state.battle.dungeonId)); // 未通關該關強制手動，偏好開啟也不生效

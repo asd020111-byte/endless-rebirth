@@ -76,7 +76,7 @@ export function spawnTypeForDungeon(rng: () => number, dungeonId: string | undef
 // 每關專屬小怪（2026-12-13 使用者規則「每一關的小怪要求都不相同」）：
 // 五關各 5 種專屬變體（名稱/特性/出現權重/血速傷倍率不同），波次擊殺要求各關不同；
 // 掉落對應各怪物：卡片依專屬變體、材料依 matIndex、裝備傾向依 equipIndex。
-// 美術沿用基礎怪物八方向圖（變體專屬圖製作中，不假裝）；普通怪只聚攏碰撞、不放技能。
+// 專屬美術 stage/<關>-<變體> 正面圖＋每種不同動作節奏（八方向專屬圖製作中）；普通怪只聚攏碰撞、不放技能。
 export type StageMonster={type:number;name:string;trait:string;weight:number;hpMul:number;speedMul:number;dmgMul:number;equipIndex:number;matIndex:number};
 const sm=(type:number,name:string,trait:string,weight:number,hpMul:number,speedMul:number,dmgMul:number,equipIndex:number,matIndex:number):StageMonster=>({type,name,trait,weight,hpMul,speedMul,dmgMul,equipIndex,matIndex});
 export const stageMonsterProfiles:Record<string,{waveTarget:number;monsters:StageMonster[]}> = {

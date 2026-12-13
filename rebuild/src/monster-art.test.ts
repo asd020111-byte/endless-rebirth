@@ -67,7 +67,7 @@ describe('monster manifest', () => {
     const r = validate(manifest);
     expect(r.clips).toBe(48);
     const m = manifest.monsters ?? {};
-    expect(Object.keys(m)).toHaveLength(133) // 65 靜態 + 56 動畫幀 + 四關大王正面圖（boss-mist/ruins/ember/abyss）;
+    expect(Object.keys(m)).toHaveLength(158) // 133 + 25 專屬小怪 stage 圖;
     for (const d of ['mist','ruins','ember','abyss']) expect(m[`boss-${d}/s`]).toBe(`assets/monsters/boss-${d}/s.png`);
     expect(m['elf/s']).toBe('assets/monsters/elf-thief.png');
     for (const id of [...MONSTER_IDS, 'boss']) {
