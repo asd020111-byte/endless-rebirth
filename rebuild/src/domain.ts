@@ -48,7 +48,8 @@ export function permanentXpForDuration(durationSec:number,dungeon?:string):numbe
 }
 export function permanentXpForRun(r:Run):number{
  if(r.durationSec===undefined)return r.characterXp; // 舊局未記錄時長：依舊制已累積經驗結算，不倒退
- return permanentXpForDuration(r.durationSec,r.dungeon);
+ // 通關（7 波打完提前打王）以完整 15 分鐘計：快速推波不懲罰永久經驗，10 場通關到 Lv10 不變。
+ return permanentXpForDuration(r.outcome==='clear'?900:r.durationSec,r.dungeon);
 }
 export function reward(p:Profile,xp:number,gold:number,skillXp:number):Profile{const r=active(p);amount(skillXp);
  // 副本經驗進局內等級；永久角色經驗結算依時長，擊殺不再直接給。技能經驗依副本經驗比例累積（小數進位）。
