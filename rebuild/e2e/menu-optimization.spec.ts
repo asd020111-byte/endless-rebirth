@@ -162,7 +162,7 @@ test('appearance layers visible in creation, wardrobe and town; monster card col
  await page.goto('http://127.0.0.1:4173');
  await expect(page.getByLabel('創角外觀預覽')).toBeVisible();
  await page.getByRole('button',{name:'女性'}).click();
- await page.getByRole('button',{name:'雙馬尾'}).click();
+ await page.getByRole('button',{name:'短髮'}).click();
  await page.getByRole('button',{name:'金色'}).click();
  await page.getByRole('button',{name:'俏皮'}).click();
  await page.getByRole('button',{name:'笑眼'}).click();

@@ -17,7 +17,7 @@ test('town camera npc collision seam + creation roster + click move + hair',asyn
  expect(nameBox).not.toBeNull();expect(nameBox!.y).toBeLessThan(300);
  await page.getByLabel('角色名字').fill('驗收女');
  await page.getByRole('button',{name:'女性',exact:true}).click();
- await page.getByRole('button',{name:'雙馬尾',exact:true}).click();
+ await page.getByRole('button',{name:'短髮',exact:true}).click();
  const pv=page.locator('canvas[aria-label="創角外觀預覽"]');
  await expect(pv).toHaveAttribute('data-hair','female-3',{timeout:10000});
  await page.screenshot({path:SHOTS+'qa-01-creation-name-top-twin.png'});

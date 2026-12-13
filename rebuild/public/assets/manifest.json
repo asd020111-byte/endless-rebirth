@@ -3098,14 +3098,6 @@
   "female/0/n": "assets/characters/hair/female-01/n.png",
   "female/0/nw": "assets/characters/hair/female-01/nw.png",
   "female/0/w": "assets/characters/hair/female-01/w.png",
-  "female/0/sw": "assets/characters/hair/female-01/sw.png",
-  "female/3/s": "assets/characters/hair/female-04/s.png",
-  "female/3/se": "assets/characters/hair/female-04/se.png",
-  "female/3/e": "assets/characters/hair/female-04/e.png",
-  "female/3/ne": "assets/characters/hair/female-04/ne.png",
-  "female/3/n": "assets/characters/hair/female-04/n.png",
-  "female/3/nw": "assets/characters/hair/female-04/nw.png",
-  "female/3/w": "assets/characters/hair/female-04/w.png",
-  "female/3/sw": "assets/characters/hair/female-04/sw.png"
+  "female/0/sw": "assets/characters/hair/female-01/sw.png"
  }
 }

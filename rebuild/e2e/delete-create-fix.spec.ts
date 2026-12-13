@@ -52,7 +52,7 @@ test('delete last/roster character never resurrects, single-screen creation tap 
  await page.getByRole('button',{name:'女性',exact:true}).tap();
  await expect(page.getByRole('button',{name:'長髮 🔧',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'短髮',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'雙馬尾',exact:true}).tap();
+ await page.getByRole('button',{name:'短髮',exact:true}).tap();
  await page.getByRole('button',{name:'建立角色'}).tap();
  await expect(page.locator('#town-status')).toContainText('新女角',{timeout:30000});
  await expect(page.locator('#town-status')).toContainText('Lv.1');

@@ -33,9 +33,9 @@ test('account and creation windows doubled, one screen, tap flow',async({page})=
  for(const name of ['蓬鬆短髮','刺蝟頭'])await expect(page.getByRole('button',{name,exact:true})).toBeVisible();
  await expect(page.locator('.creation-form')).toContainText('製作中');
  await page.getByRole('button',{name:'女性',exact:true}).tap();
- for(const name of ['短髮','雙馬尾'])await expect(page.getByRole('button',{name,exact:true})).toBeVisible();
+ for(const name of ['短髮','雙馬尾 🔧'])await expect(page.getByRole('button',{name,exact:true})).toBeVisible();
  await expect(page.locator('.creation-form')).toContainText('馬尾 🔧');
- await page.getByRole('button',{name:'雙馬尾',exact:true}).tap();
+ await page.getByRole('button',{name:'短髮',exact:true}).tap();
  await page.getByRole('button',{name:'建立角色'}).tap();
  await expect(page.locator('#town-status')).toContainText('大視窗',{timeout:30000});
  await page.reload({waitUntil:'domcontentloaded'});

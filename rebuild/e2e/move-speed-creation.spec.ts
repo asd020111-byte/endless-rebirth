@@ -14,7 +14,7 @@ test('creation real tap + rotate click arrival at 0/45/90/180/270',async({page})
  await expect(page.getByRole('button',{name:'建立角色'})).toBeVisible({timeout:15000});
  await page.getByLabel('角色名字').fill('Jin');
  await page.getByRole('button',{name:'女性',exact:true}).click();
- await page.getByRole('button',{name:'雙馬尾',exact:true}).click();
+ await page.getByRole('button',{name:'短髮',exact:true}).click();
  const pv=page.locator('canvas[aria-label="創角外觀預覽"]');
  await expect(pv).toHaveAttribute('data-hair','female-3',{timeout:10000});
  const pvBox=await pv.boundingBox();expect(pvBox!.width).toBeGreaterThan(200); // 預覽放大髮型清楚

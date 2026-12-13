@@ -16,9 +16,9 @@ test('hair options match preview and consecutive creation never sticks',async({p
  // 1) 女性雙馬尾：預覽資料與選取高亮必須對應雙馬尾，不是短髮
  await page.getByLabel('角色名字').fill('雙馬尾');
  await page.getByRole('button',{name:'女性',exact:true}).click();
- await page.getByRole('button',{name:'雙馬尾',exact:true}).click();
+ await page.getByRole('button',{name:'短髮',exact:true}).click();
  await expect(pv).toHaveAttribute('data-hair','female-3',{timeout:10000});
- await expect(page.getByRole('button',{name:'雙馬尾',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'短髮',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('text=女性｜雙馬尾')).toBeVisible();
  await page.screenshot({path:SHOTS+'qa-creation-twin.png'});
  await page.getByRole('button',{name:'建立角色'}).click();
