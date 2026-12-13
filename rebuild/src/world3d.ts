@@ -4,7 +4,7 @@
 import {DUNGEON_PROPS} from './dungeon-props';
 import {worldTo3D,frustumHeight,CAM_PITCH,Z_COMP,TOWN_K,DUNGEON_K} from './coords';
 export type WorldMode='town'|'forest'|'mist'|'ruins'|'ember'|'abyss';
-export interface WorldFrame{mode:WorldMode;x:number;y:number;zoom:number;rot:number;crowd:{x:number;y:number}[];fpsCap?:number;phaserZoom?:number;viewW?:number;viewH?:number}
+export interface WorldFrame{mode:WorldMode;x:number;y:number;zoom:number;rot:number;crowd:{x:number;y:number}[];fpsCap?:number;fps?:number;phaserZoom?:number;viewW?:number;viewH?:number}
 type Any=any;
 // 統一比例標準（角色身高=1單位=2.1 個 3D 單位；主城世界 36px）：
 // 門1.3、屋簷2.2、屋頂峰3.2、建築面寬5-7/進深4-5、路燈1.8、樹3-4、灌木岩石<=0.6。
@@ -273,7 +273,7 @@ export class World3D{
   const moved=Math.abs(f.rot-((this as any)._lastRot??f.rot))>.0005||Math.abs(f.x-((this as any)._lastX??f.x))>.01||Math.abs(f.y-((this as any)._lastY??f.y))>.01;
   (this as any)._lastRot=f.rot;(this as any)._lastX=f.x;(this as any)._lastY=f.y;
   if(!moved&&now-this.lastRender<1000/cap-2)return;this.lastRender=now;
-  const pr=Math.min(devicePixelRatio||1,cap>=120?1:cap>=90?1.25:1.5);
+  const pr=Math.min(devicePixelRatio||1,(f.fps&&f.fps<15)?.6:(f.fps&&f.fps<25)?.85:cap>=90?1:1.25); // 雙 WebGL 畫布填充成本：低幀降 3D 地面解析度保流暢
   if(Math.abs(this.renderer.getPixelRatio()-pr)>.01)this.renderer.setPixelRatio(pr);
   const isTown=f.mode==='town';
   this.town.visible=isTown;this.dungeon.visible=!isTown;

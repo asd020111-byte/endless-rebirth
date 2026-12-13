@@ -90,19 +90,27 @@ export class MonsterRenderer {
     this.frameNo++;
     this.assigned.clear();
     const used=new Set<Track>();
-    let order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e,this.dungeonId));
-    // 暴動效能：配對只做最近 200 隻普通怪＋精英以上，避免 O(n²) 配對卡頓。
-    if(player&&order.length>220){const normals=order.filter(({e})=>monsterTier(e)==='normal').map(o=>({...o,d:(o.e.x-player.x)**2+(o.e.y-player.y)**2})).sort((a,b)=>a.d-b.d).slice(0,200);order=[...normals,...order.filter(({e})=>monsterTier(e)!=='normal')];}
+    let order=enemies.map((e,i)=>({e,i,key:monsterKey(e,this.dungeonId),tier:monsterTier(e)})).filter(o=>o.key);
+    // 暴動效能：配對只做最近 130 隻普通怪＋精英以上（渲染上限內），
+    // 空間格查鄰格（2026-12-13 卡死根治：舊版全配對 O(n²)＋逐對重算
+    // monsterKey，250 隻怪每幀數萬次運算，手機卡死）。
+    if(player&&order.length>150){const normals=order.filter(o=>o.tier==='normal').map(o=>({...o,d:(o.e.x-player.x)**2+(o.e.y-player.y)**2})).sort((a,b)=>a.d-b.d).slice(0,130);order=[...normals,...order.filter(o=>o.tier!=='normal')];}
+    const grid=new Map<string,Track[]>();
+    for(const t of this.tracks){const k=Math.floor(t.x/90)+','+Math.floor(t.y/90);const a=grid.get(k);if(a)a.push(t);else grid.set(k,[t]);}
     // 先配距離最近者，避免擁擠時交叉配錯。
     const pairs:{i:number;t:Track;d:number}[]=[];
-    for(const {e,i} of order)for(const t of this.tracks){
-      if(t.key!==monsterKey(e,this.dungeonId)||t.tier!==monsterTier(e))continue;
-      const d=(e.x-t.x)**2+(e.y-t.y)**2;if(d<8100)pairs.push({i,t,d});
+    for(const {e,i,key,tier} of order){
+      const cx=Math.floor(e.x/90),cy=Math.floor(e.y/90);
+      for(let gx=cx-1;gx<=cx+1;gx++)for(let gy=cy-1;gy<=cy+1;gy++)
+      for(const t of grid.get(gx+','+gy)??[]){
+        if(t.key!==key||t.tier!==tier)continue;
+        const d=(e.x-t.x)**2+(e.y-t.y)**2;if(d<8100)pairs.push({i,t,d});
+      }
     }
     pairs.sort((a,b)=>a.d-b.d);
     for(const {i,t} of pairs){if(used.has(t)||this.assigned.has(i))continue;used.add(t);this.assigned.set(i,t);}
-    for(const {e,i} of order)if(!this.assigned.has(i)){
-      const t:Track={x:e.x,y:e.y,rp:{x:e.x,y:e.y},dir:'s',key:monsterKey(e,this.dungeonId)!,tier:monsterTier(e),dist:0,seen:this.frameNo};
+    for(const {e,i,key,tier} of order)if(!this.assigned.has(i)){
+      const t:Track={x:e.x,y:e.y,rp:{x:e.x,y:e.y},dir:'s',key:key!,tier,dist:0,seen:this.frameNo};
       this.tracks.push(t);this.assigned.set(i,t);
     }
     for(const [i,t] of this.assigned){t.seen=this.frameNo;const e=enemies[i];t.dist+=Math.hypot(e.x-t.x,e.y-t.y);t.x=e.x;t.y=e.y;}

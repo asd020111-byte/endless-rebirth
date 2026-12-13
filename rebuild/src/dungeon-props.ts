@@ -24,11 +24,19 @@ export const DUNGEON_PROPS: DungeonProp[] = [
   }
 }
 /** 將點推離物件佔地（腳底圓形碰撞）；回傳是否推擠。生成/移動共用，不卡死：沿徑向推出。 */
+// 物件空間格（2026-12-13 卡死根治）：80 個物件 × 250 隻怪 × X3 每幀
+// 全掃描是邏輯熱點；靜態物件建格（128px），只查 3×3 鄰格。
+const PROP_GRID=new Map<number,DungeonProp[]>();
+for(const p of DUNGEON_PROPS){if(!p.r)continue;const k=(Math.floor(p.x/128)+64)*256+(Math.floor(p.y/128)+64);const a=PROP_GRID.get(k);if(a)a.push(p);else PROP_GRID.set(k,[p]);}
 export function pushOutOfProps(pt:{x:number;y:number},bodyR=10):boolean{
   let moved=false;
   // 多輪推擠：重疊物件推離其一可能落入另一佔地，迭代至穩定（座標一致性測試保證）。
   for(let pass=0;pass<4;pass++){let any=false;
-  for(const p of DUNGEON_PROPS){
+  const cx=Math.floor(pt.x/128),cy=Math.floor(pt.y/128);
+  const fx=pt.x-cx*128,fy=pt.y-cy*128; // 碰撞半徑<32，只在近格邊時查鄰格
+  const xs=fx<32?[cx-1,cx]:fx>96?[cx,cx+1]:[cx],ys=fy<32?[cy-1,cy]:fy>96?[cy,cy+1]:[cy];
+  for(const gx of xs)for(const gy of ys)
+  for(const p of PROP_GRID.get((gx+64)*256+(gy+64))??[]){
     if(!p.r)continue;
     const dx=pt.x-p.x,dy=pt.y-p.y,min=p.r+bodyR,d2=dx*dx+dy*dy;
     if(d2>=min*min)continue;

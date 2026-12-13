@@ -8,7 +8,7 @@ export type Ally=Point&{job:number;pet:number;adv?:number;hp:number;cd:number;pc
 export const config=(p:Profile):PartyConfig=>p.party??{on:false,tactic:0,slots:[{job:3,pet:2},{job:1,pet:1}]};
 export function configure(p:Profile,q:PartyConfig):Profile{if(p.run||q.slots.length!==2||!Number.isInteger(q.tactic)||q.tactic<0||q.tactic>2||q.slots.some(a=>!Number.isInteger(a.job)||a.job<0||a.job>5||!Number.isInteger(a.pet)||a.pet<0||a.pet>7||(a.adv!==undefined&&(!Number.isInteger(a.adv)||a.adv<0||a.adv>2))))throw Error('Invalid party');return {...p,party:q};}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
-export function target(b:Battle,e:Enemy):Point|Ally{return (b.allies??[]).filter(a=>a.hp>0).reduce<Point|Ally>((best,a)=>dist(a,e)*(a.job===3?.65:1)<dist(best,e)*('job' in best&&best.job===3?.65:1)?a:best,b.player);}
+export function target(b:Battle,e:Enemy):Point|Ally{if(!b.allies?.length)return b.player;return b.allies.filter(a=>a.hp>0).reduce<Point|Ally>((best,a)=>dist(a,e)*(a.job===3?.65:1)<dist(best,e)*('job' in best&&best.job===3?.65:1)?a:best,b.player);}
 // 階段 B：隊友隨玩家副本等級成長（血量上限 100＋5×副本等級，救援回血同步提升），
 // 避免後期 AI 隊友完全跟不上；不另開培養系統。
 export function partyTick(p:Profile,b:Battle,dt:number):Profile{const q=config(p);if(!q.on||!p.run)return p;const runLevel=p.run.progress.level;const allyMax=100+5*runLevel;b.allies??=q.slots.map((a,i)=>({...a,x:b.player.x+(i?30:-30),y:b.player.y+35,hp:allyMax,maxHp:allyMax,cd:0,pc:0,rescue:0}));

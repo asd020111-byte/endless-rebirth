@@ -53,7 +53,7 @@ class Arena extends Phaser.Scene {
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
  private townPos={x:400,y:448};private townTarget:{x:number;y:number}|null=null;private townPathPts:{x:number;y:number}[]=[];
  private tutorialUI?:ReturnType<typeof mountTutorial>;private tutorialMoved=false;private townLabels:Phaser.GameObjects.Text[]=[];private townForeground:Phaser.GameObjects.Image[]=[];private townBuildings:Phaser.GameObjects.Image[]=[];private crowd:Phaser.GameObjects.Image[]=[];private crowdData:{x:number;y:number;tx:number;ty:number;ph:number}[]=[];
- private world3d=new World3D();private fpsEma=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
+ private world3d=new World3D();private fpsEma=0;private frameNo=0;private lastUpdateAt=0;private loadingEl?:HTMLElement;private townBannerEl?:HTMLElement;private townStatusEl?:HTMLElement;private townMinimapEl?:HTMLElement;private townInteractEl?:HTMLElement;private townInteractHint?:HTMLElement;private townInteractBtn?:HTMLButtonElement;
  // 彈跳提示固定在畫面中央上方（setScrollFactor(0)）：先前固定世界座標 (400,70)，直向手機鏡頭縮放後會偏到右上角、文字被切掉並蓋住右上計數器；改錨定世界座標中央仍不夠——提示是世界座標物件，鏡頭跟著玩家移動時它會在畫面內漂移。改為不隨鏡頭捲動的畫面座標，過寬時等比縮小以塞進畫面。
  // 渲染位置平滑插值（幀率獨立）：固定步模擬在 90/120Hz 螢幕上逐格跳，插值後連貫不抖。
  private smoothRender(pos:{x:number;y:number},_frameDelta:number){return this.renderPos??pos;} // 渲染位置=固定步插值座標（update 內與相機同幀計算），禁止各自平滑偏移
@@ -558,7 +558,8 @@ class Arena extends Phaser.Scene {
  private groundG(y:number){let g=this.groundPool[this.groundIdx];if(!g){g=this.add.graphics();this.groundPool[this.groundIdx]=g;}this.groundIdx++;g.clear();g.setDepth(y*0.01-0.004).setVisible(true);return g;}
  private drawBattle(b:Battle,p:Profile,r:NonNullable<Profile['run']>,events:Set<string>,delta:number,oldPos:{x:number;y:number},hits:HitFx[]=[]){
   const g=this.art;const now=b.time;this.groundIdx=0;const disp=displaySettings();
-  const pushFx=(f:Fx)=>{if(disp.fxLevel==='off')return;if(disp.fxLevel==='low'&&!['slash','warn'].includes(f.kind))return;this.fx.push(f);if(this.fx.length>90)this.fx.splice(0,this.fx.length-90);}; // 特效物件池上限
+  const crowd=b.enemies.length>150||this.speed>=3||(this.fpsEma>0&&this.fpsEma<40); // X3/怪群/低幀自動降級（2026-12-13 卡死根治）
+  const pushFx=(f:Fx)=>{if(disp.fxLevel==='off')return;if(disp.fxLevel==='low'&&!['slash','warn'].includes(f.kind))return;if(crowd&&f.kind==='impact'&&Math.random()<.6)return;this.fx.push(f);const cap=crowd?36:90;if(this.fx.length>cap)this.fx.splice(0,this.fx.length-cap);}; // 特效物件池上限，怪群/X3 更低
   if(!this.dungeonProps.length)this.dungeonProps=this.buildProps('dungeon');this.setPropsVisible(this.dungeonProps,!this.world3d.ready);this.setPropsVisible(this.townProps,false);
   // R2：每副本手繪地面（lazy load），載入前用主題色程序地面 fallback。
   const dungeonId=b.dungeonId??r.dungeon??'forest';
@@ -584,12 +585,12 @@ class Arena extends Phaser.Scene {
   if(moving){this.facing=direction(dx,dy,this.facing);this.walkPhase+=delta/1000*(this.speed===2?14:9);}
   if(events.has('attack')){audio.play('swing');this.attackT=0;let nearE:Enemy|undefined,nd=1e9;for(const e of b.enemies)if(e.hp>0){const d=Math.hypot(e.x-b.player.x,e.y-b.player.y);if(d<nd){nd=d;nearE=e;}}if(nearE)this.facing=direction(nearE.x-b.player.x,nearE.y-b.player.y,this.facing);const face=faceOf(this.facing);const ang=nearE?Math.atan2(nearE.y-b.player.y,nearE.x-b.player.x):face==='left'?Math.PI:face==='right'?0:face==='back'?-Math.PI/2:Math.PI/2;const mode=[...events].find(ev=>ev.startsWith('attack:'))?.slice(7)??'arc';const fxColor:Record<string,number>={arc:0xffe08a,slam:0xffa63d,combo:0xb07fe8,projectile:0xff7a4a,arrow:0x9ad8e8,bolt:0xb07fe8};pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:mode==='combo'?.3:.42,angle:ang,color:fxColor[mode]??0xffe08a,power:mode==='slam'?1.35:mode==='projectile'||mode==='arrow'||mode==='bolt'?.8:1});if(mode==='slam')pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.4,color:0xffa63d,power:1.4});if(mode==='combo')pushFx({kind:'slash',x:this.renderPos?.x??b.player.x,y:this.renderPos?.y??b.player.y,t:0,ttl:.42,angle:ang+2.6,color:0xb07fe8,power:.85});} // 武器特效區別：弧光/盾擊震圈/匕首雙弧/投射箭矢召喚彈色光
   else this.attackT=Math.min(1,this.attackT+delta/750);
-  const shownHits=hits.filter(h=>h.n>0).sort((a,b)=>Number(b.crit)-Number(a.crit)||b.n-a.n).slice(0,b.enemies.length>150?10:24);for(const h of shownHits){this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}if(this.flashSpots.length>40)this.flashSpots.splice(0,this.flashSpots.length-40); // 怪群時傷害數字/特效上限，防卡死
+  const shownHits=hits.filter(h=>h.n>0).sort((a,b)=>Number(b.crit)-Number(a.crit)||b.n-a.n).slice(0,crowd?6:24);for(const h of shownHits){this.spawnDamage(h.x,h.y-18,h.n,h.crit);pushFx({kind:'impact',x:h.x,y:h.y,t:0,ttl:h.crit?.34:.25,color:h.crit?0xffa63d:0xffe08a,power:h.crit?1.6:1});this.flashSpots.push({x:h.x,y:h.y,until:now+(h.crit?.24:.16)});}if(this.flashSpots.length>20)this.flashSpots.splice(0,this.flashSpots.length-20); // 怪群時傷害數字/特效上限，防卡死
   // 打擊感分級：普攻小頓幀+微震、暴擊中頓幀+震屏、多目標命中加重（特效設定 off 時只留音效）
   const fxOn=disp.fxLevel!=='off';
   if(hits.some(h=>h.crit)){if(disp.shake&&fxOn&&now-this.lastShakeAt>.35){this.lastShakeAt=now;this.cameras.main.shake(60,.0012);} // 震屏節流：割草暴擊頻繁時不連續晃全畫面
-   if(fxOn)this.hitStopMs=Math.max(this.hitStopMs,30);this.playHit(true);}
-  else if(hits.length){if(fxOn)this.hitStopMs=Math.max(this.hitStopMs,hits.length>=4?14:8);this.playHit(false);} // 多目標命中只頓幀不震屏，避免移動中全物體晃動
+   if(fxOn&&this.speed<3)this.hitStopMs=Math.max(this.hitStopMs,30);this.playHit(true);} // X3 不頓幀，防卡住感
+  else if(hits.length){if(fxOn&&this.speed<3)this.hitStopMs=Math.max(this.hitStopMs,hits.length>=4?14:8);this.playHit(false);} // 多目標命中只頓幀不震屏，避免移動中全物體晃動
   for(const ev of events)if(ev.startsWith('cast:')){const sid=ev.slice(5);pushFx({kind:'skill',skill:sid,x:b.player.x,y:b.player.y-14,t:0,ttl:.9,power:1.7});}
   if(events.has('riot')){audio.play('boss');this.showBossToast('⚠ 怪物暴動！','300 隻怪物陸續湧入（場上 '+b.enemies.length+' 隻）','#ff7a5c');if(disp.shake)this.cameras.main.shake(160,.005);}
   if(events.has('miniBoss')){audio.play('boss');const mini=[...b.enemies].reverse().find(e=>e.boss&&!e.bigBoss&&!e.kingdomBoss);this.showBossToast('⚠ 小王出現！','小王・'+(monsterTypes[mini?.type??0]?.name??'守護者'),'#ff9a7a');}
@@ -599,7 +600,7 @@ class Arena extends Phaser.Scene {
    if(k==='archer')audio.play('arrow');else if(k==='summoner'||k.startsWith('proj-magic')||k.startsWith('proj-aoe'))audio.play('magic');
    else if(k==='splitter'||k==='skeleton')audio.play('bite');else if(k==='slime'||k==='bat'||k==='slime-land')audio.play('leap');
    else if(k==='charger')audio.play('charge');else if(k==='boss')audio.play('boss');}
-  for(const ev of events)if(ev.startsWith('combo:')){this.showNotice('🔥 '+ev.slice(6)+' 連擊！');audio.play('levelup');pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.6,color:0xff8c42,power:2});}
+  for(const ev of events)if(ev.startsWith('combo:')){const cn=Number(ev.slice(6));if(!crowd||cn%200===0)this.showNotice('🔥 '+cn+' 連擊！');if(!crowd)audio.play('levelup');pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.6,color:0xff8c42,power:2});} // 怪群連擊橫幅節流，不連續建 Text
   if(events.has('cast')){audio.play('cast');pushFx({kind:'ring',x:b.player.x,y:b.player.y,t:0,ttl:.45,color:0x7fe3ff});}
   if(events.has('hit')){audio.play('hurt');this.playerFlashUntil=now+.2;}
   if(events.has('bossPhase')){const boss=b.enemies.find(e=>e.boss);if(boss){this.showNotice('BOSS 進入第 '+((boss.phase??0)+1)+' 階段！');pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:.8,color:0xff5544});audio.play('boss');}}
@@ -619,17 +620,17 @@ class Arena extends Phaser.Scene {
   const act:Action=r.phase==='paused'?'idle':this.motion.update(delta/1000,moving,this.speed===2,r.hp===0?'death':events.has('hit')?'hit':this.castEvent||events.has('cast')?'cast':events.has('attack')?'attack':undefined);
   this.characterArt.alpha=1;const artOk=this.characterArt.draw(this.smoothRender(b.player,delta).x,this.renderPos!.y,p.body??'male',delta/1000,act,this.gear(p),act==='attack'?this.facing:undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0],jobWorldTint(p.job));
   if(!artOk)drawChibi(g,b.player.x,b.player.y,{face:faceOf(this.facing),action:act,phase:this.walkPhase,attackT:this.attackT,flash:now<this.playerFlashUntil,body:p.body??'male',scale:1.3,hair:HAIR_COLORS[p.appearance?.hairColor??0],weapon:this.gear(p).find(a=>a.slot==='weapon')?.asset});
-  const curTracked=b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
-  const m=matchEntities(this.prevEnemies,curTracked);
+  const curTracked=crowd?[]:b.enemies.map(e=>({x:e.x,y:e.y,hp:e.hp} as Tracked));
+  const m=crowd?{pairs:[] as [Tracked,Tracked][],died:[] as Tracked[],spawned:[] as Tracked[]}:matchEntities(this.prevEnemies,curTracked); // 怪群略過配對（密集格退化 O(n²)），傷害數字走 hits、死亡特效降級
   for(const [pr,cu] of m.pairs)if(cu.hp<pr.hp&&!hits.length){this.spawnDamage(cu.x,cu.y-16,pr.hp-cu.hp,false);this.flashSpots.push({x:cu.x,y:cu.y,until:now+.15});}
-  for(const d of m.died){pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.55});pushFx({kind:'ring',x:d.x,y:d.y,t:0,ttl:.35,color:0xbfe8ff});}
+  for(const d of m.died.slice(0,crowd?4:24)){pushFx({kind:'poof',x:d.x,y:d.y,t:0,ttl:.55});if(!crowd)pushFx({kind:'ring',x:d.x,y:d.y,t:0,ttl:.35,color:0xbfe8ff});}
   this.prevEnemies=curTracked;
   this.flashSpots=this.flashSpots.filter(s=>now<s.until);
   for(const z of b.zones??[]){const col=z.kind==='ember'?0xff6a2a:z.kind==='mist'?0x7ac74f:z.kind==='abyss'?0xb47fff:z.kind==='ruins'?0xd8b25a:0x57c46a;const warn=z.delay>0;billboard(g,z.x,z.y,this.upright,(bx,by)=>{g.fillStyle(col,warn?.12:.28);g.fillEllipse(bx,by,z.r*2,z.r*.9);g.lineStyle(2.5,warn?0xff5544:col,warn?.9:.7);g.strokeEllipse(bx,by,z.r*2,z.r*.9);});}
   this.monsterArt.beginFrame(b.enemies,b.dungeonId??p.run?.dungeon,b.player);
   // 暴動效能：普通怪只畫最近 170 隻（精英/小王/大王/精靈全畫），邏輯與數量全數保留。
-  const renderSet=new Set<number>();{const normals=b.enemies.map((e,i)=>({e,i,d:(e.x-b.player.x)**2+(e.y-b.player.y)**2})).filter(({e})=>!e.elite&&!e.boss&&!e.elf&&!e.kingdomMini).sort((a,b2)=>a.d-b2.d);normals.slice(0,this.fpsEma&&this.fpsEma<25?70:this.fpsEma&&this.fpsEma<40?110:170) /* FPS自動降級渲染怪數，邏輯全數保留 */.forEach(({i})=>renderSet.add(i));b.enemies.forEach((e,i)=>{if(e.elite||e.boss||e.elf||e.kingdomMini)renderSet.add(i);});}
-  const sortedEnemies=b.enemies.map((e,i)=>({e,i})).filter(({i})=>renderSet.has(i)).sort((a,b2)=>a.e.y-b2.e.y);for(let i=0;i<b.enemies.length;i++)if(!renderSet.has(i))this.monsterArt.hideIndex(i);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const elf=e.elf||e.elfColor!==undefined||e.kingdomBoss;const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000)??(elf?this.monsterArt.drawElf(e,i,now,flash):null);if(rp){if(elf){drawElfShadow(this.groundG(rp.y),e,rp,this.upright);drawElfOverlays(this.monsterOverlay,e,now,rp,this.upright);}else{drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}}else drawMonster(g,e,now,flash,this.upright);}
+  const renderSet=new Set<number>();{const normals=b.enemies.map((e,i)=>({e,i,d:(e.x-b.player.x)**2+(e.y-b.player.y)**2})).filter(({e})=>!e.elite&&!e.boss&&!e.elf&&!e.kingdomMini).sort((a,b2)=>a.d-b2.d);normals.filter(o=>o.d<760*760).slice(0,this.fpsEma&&this.fpsEma<15?30:this.fpsEma&&this.fpsEma<25?45:this.fpsEma&&this.fpsEma<40?70:this.speed>=3?90:130) /* FPS/X3自動降級渲染怪數＋畫面外剔除，邏輯全數保留 */.forEach(({i})=>renderSet.add(i));b.enemies.forEach((e,i)=>{if(e.elite||e.boss||e.elf||e.kingdomMini)renderSet.add(i);});}
+  const sortedEnemies=b.enemies.map((e,i)=>({e,i})).filter(({i})=>renderSet.has(i)).sort((a,b2)=>a.e.y-b2.e.y);for(let i=0;i<b.enemies.length;i++)if(!renderSet.has(i))this.monsterArt.hideIndex(i);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const elf=e.elf||e.elfColor!==undefined||e.kingdomBoss;const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000)??(elf?this.monsterArt.drawElf(e,i,now,flash):null);if(rp){if(elf){drawElfShadow(this.groundG(rp.y),e,rp,this.upright);drawElfOverlays(this.monsterOverlay,e,now,rp,this.upright);}else{if(!crowd||e.elite||e.boss)drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);if(!crowd||e.elite||e.boss)drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}}else drawMonster(g,e,now,flash,this.upright);}
   this.monsterArt.endFrame(b.enemies.length);
   // 怪物攻擊預警（前搖）：落點圈/衝鋒直線/揮劍弧/瞄準線/法陣，紅色半透明可閃避。
   for(const e of b.enemies){if((e.windup??0)<=0||e.hp<=0)continue;const ty=e.type??0;const pulse=.35+.3*Math.sin(now*14);
@@ -671,7 +672,7 @@ class Arena extends Phaser.Scene {
    }
    for(let i=li;i<this.tierLabels.length;i++)this.tierLabels[i].setVisible(false);}
   for(const a of b.allies??[]){billboard(g,a.x,a.y+2,this.upright,(bx,by)=>{g.fillStyle(0x000000,.3);g.fillEllipse(bx,by,18,5);});if(a.hp>0)billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'walk',phase:this.walkPhase,attackT:1,flash:false,body:'male',scale:1.1,tunic:0xc9a24a,hair:0x3a2a1a}));else billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'death',phase:0,attackT:1,flash:false,body:'male',scale:1.1,tunic:0x8a8a8a,hair:0x3a2a1a}));billboard(g,a.x,a.y,this.upright,(bx,by)=>{g.fillStyle(0x222222).fillRect(bx-15,by-20,30,4);g.fillStyle(0x79c990).fillRect(bx-15,by-20,30*a.hp/100,4);});}
-  for(const d of b.drops)drawDrop(this.groundG(d.y),d.x,d.y,now,this.upright);
+  {const dropCap=this.fpsEma&&this.fpsEma<15?25:70;const dropsDraw=b.drops.length>dropCap?[...b.drops].sort((a,c)=>((a.x-b.player.x)**2+(a.y-b.player.y)**2)-((c.x-b.player.x)**2+(c.y-b.player.y)**2)).slice(0,dropCap):b.drops;for(const d of dropsDraw)drawDrop(this.groundG(d.y),d.x,d.y,now,this.upright);} // 掉落只畫最近70，邏輯/拾取全數保留
   // 地上補血道具：綠色藥瓶＋十字＋光圈，X/Y 定住貼地（小怪 20% 掉落，回復 20% 最大血量）。
   (b.healDrops??[]).forEach((d,i)=>{const g=this.groundG(d.y);const pulse=.75+.25*Math.sin(now*4+i);
    billboard(g,d.x,d.y,this.upright,(bx,by)=>{
@@ -751,7 +752,7 @@ class Arena extends Phaser.Scene {
   if(carryCards>this.prevCarryCards){this.showNotice('取得怪物卡片（本局 '+carryCards+' 張，結算帶出）');/* 撿取靜音 */}
   this.prevCarryCards=carryCards;
   const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
-  let sparkles=0;for(const k of this.prevDropKeys)if(!curDropKeys.has(k)&&sparkles++<8){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
+  let sparkles=0;for(const k of this.prevDropKeys)if(!curDropKeys.has(k)&&sparkles++<(crowd?2:8)){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}
   this.prevDropKeys=curDropKeys;
   this.fx=updateFx(this.fx,delta/1000);g.setAlpha(disp.fxOpacity);for(const f of this.fx)drawFx(g,f,this.upright);g.setAlpha(1);
   if(r.phase==='active'&&r.hp/r.maxHp<.3){const vw=this.cameras.main.worldView;const a=.16+.1*Math.sin(now*6);g.lineStyle(6,0xff4444,a);g.strokeRect(vw.x+3,vw.y+3,vw.width-6,vw.height-6);}this.endGroundPool();
@@ -759,7 +760,7 @@ class Arena extends Phaser.Scene {
  private endGroundPool(){for(let i=this.groundIdx;i<this.groundPool.length;i++)this.groundPool[i].setVisible(false);}
  private spawnDamage(x:number,y:number,n:number,crit:boolean){
   if(n<0.5||!displaySettings().damageNumbers)return;
-  if(this.fpsEma&&this.fpsEma<30&&!crit&&Math.random()<0.6)return; // 低FPS自動降級傷害數字
+  if(!crit&&((this.fpsEma&&this.fpsEma<40&&Math.random()<0.8)||(this.speed>=3&&Math.random()<0.5)))return; // 低FPS/X3自動降級傷害數字，暴擊保留
   let t=this.dmgPool.find(v=>!v.visible);
   if(!t){if(this.dmgPool.length>=24)return;t=this.add.text(0,0,'',{fontFamily:'system-ui',fontStyle:'bold',stroke:'#1a1a1a',strokeThickness:4}).setDepth(6).setOrigin(.5,1).setRotation(this.upright);this.dmgPool.push(t);}
   if(crit)this.fx.push({kind:'impact',x,y:y-12,t:0,ttl:.45,color:0xff2222,power:1.6}); // 紅色刺狀爆框
@@ -771,9 +772,12 @@ class Arena extends Phaser.Scene {
  }
  update(_t:number,delta:number){
   if(this.blocked||!this.state)return;
-  const frameDelta=Math.min(delta,200); // 低幀率不慢動作：補步上限 200ms，移動速度穩定
-  // 即時 FPS 量測（EMA），設定介面顯示；移動/動畫皆 delta-based，不同幀數速度一致。
-  if(delta>0){const inst=1000/delta;this.fpsEma=this.fpsEma?this.fpsEma*.92+inst*.08:inst;(window as any).__erFps=Math.round(this.fpsEma);}
+  // 真實幀時間（2026-12-13 卡死根治）：Phaser delta 經平滑＋上限，
+  // 實際 1.6fps 時仍回報約 16ms，FPS 量測永遠 60、自動降級從未觸發。
+  // 改以 performance.now() 實測幀距，降級與設定顯示皆用真實 FPS。
+  const nowMs=performance.now();const realDelta=this.lastUpdateAt?nowMs-this.lastUpdateAt:delta;this.lastUpdateAt=nowMs;
+  const frameDelta=Math.min(realDelta,200);
+  if(realDelta>0){const inst=1000/Math.max(1,realDelta);this.fpsEma=this.fpsEma?this.fpsEma*.85+inst*.15:inst;(window as any).__erFps=Math.round(this.fpsEma);}
   const k=this.keys;
   const p0=this.state.profile,r0=p0.run;
   const panelOpen=!r0&&this.townOpen&&!this.town.classList.contains('collapsed');
@@ -799,8 +803,11 @@ class Arena extends Phaser.Scene {
    // 固定時間步（1/60）累加器：幀率波動不造成位移忽大忽小隨機跳動；
    // 倍速只放大累加量，單步 dt 恆定。最多補 5 步避免卡頓後瞬移追趕。
    const speedMul=this.adaptiveSpeed?smartSpeed(this.state.profile,this.state.battle):this.speed;
-   this.stepAcc=Math.min(this.stepAcc+frameDelta/1000*speedMul,6/60); // 補步上限6步：低幀時不螺旋追趕卡死（x3正常需3步）
-   while(this.stepAcc>=1/60){this.stepAcc-=1/60;
+   this.stepAcc=Math.min(this.stepAcc+Math.min(realDelta,500)/1000*speedMul,30/60);
+   // 邏輯時間預算：每幀最多花 10ms 跑步進，超額丟棄累加（慢動作但不卡死、
+   // 不螺旋追趕）；效能足夠時 X3 完整 3 步/幀。
+   const stepDeadline=performance.now()+10;
+   while(this.stepAcc>=1/60){if(performance.now()>stepDeadline){this.stepAcc=0;break;}this.stepAcc-=1/60;
     this.prevStepPos={...this.state.battle.player}; // 插值起點：最後一步執行前的位置
     const n=step(this.state.profile,this.state.battle,1/60,input,effectiveAutoIdle(this.state.profile,this.state.profile.run?.dungeon??this.state.battle.dungeonId)); // 未通關該關強制手動，偏好開啟也不生效
     for(const e of n.events??[])events.add(e);for(const h of n.hits??[])hits.push(h);
@@ -876,7 +883,7 @@ class Arena extends Phaser.Scene {
    if(this.townGround?.visible&&!r)this.townGround.setPosition(cx,cy);
   }
   {const mode:WorldMode=r?((b.dungeonId??r.dungeon??'forest') as WorldMode):'town'; // 精靈國度地圖依該關主題（T1-T5 各關不同）
-   this.world3d.update({mode,x:this.camPos.x,y:this.camPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap,phaserZoom:cam.zoom,viewW:cam.width,viewH:cam.height});} // 與 Phaser 相機共用同一平滑位置，2D角色與3D地面不相對抖動
+   this.world3d.update({mode,x:this.camPos.x,y:this.camPos.y,zoom:this.userZoom,rot:this.camRot,crowd:this.crowdData,fpsCap:disp.fpsCap,fps:this.fpsEma,phaserZoom:cam.zoom,viewW:cam.width,viewH:cam.height});} // 與 Phaser 相機共用同一平滑位置，2D角色與3D地面不相對抖動
   const setHidden=(el:HTMLElement|undefined,hidden:boolean)=>{if(el&&el.hidden!==hidden)el.hidden=hidden;};
   setHidden(this.town,!!r||!this.townOpen);setHidden(this.townToggle,true);
   setHidden(document.getElementById('save-controls')??undefined,!!r);
@@ -889,7 +896,7 @@ class Arena extends Phaser.Scene {
   const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}).concat(['','','']).slice(0,3).concat(['','','放棄本局・安全結算回城']):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned?.[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal']))].concat(['','','']).slice(0,3).concat(['重抽','放逐第一項','放棄本局・安全結算回城']):[]; // 轉職走公會接待員流程，不再在主城浮現職業選項字
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
-  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,effectiveAutoIdle(p,r.dungeon??b.dungeonId),assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%',!autoIdleUnlocked(p,r.dungeon??b.dungeonId));
+  this.frameNo++;if(r&&!(b.enemies.length>150&&this.frameNo%2===0&&!labels.some(l=>!!l)))this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,effectiveAutoIdle(p,r.dungeon??b.dungeonId),assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%',!autoIdleUnlocked(p,r.dungeon??b.dungeonId)); // 怪群 HUD 隔幀更新（30Hz），選擇面板即時
   else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,effectiveAutoIdle(p));
   if(this.townMoving)this.tutorialMoved=true;
   {const tp=autoAdvanceTutorial(this.state.profile,{moved:this.tutorialMoved,chestOpened:b.loot?.opened??0});if(tp!==this.state.profile){this.state.profile=tp;this.save();}}
@@ -927,7 +934,7 @@ class Arena extends Phaser.Scene {
   this.castEvent=false;
   // 按住移動指示圈
   if(this.gesture?.holding){const pos=r?b.player:this.townPos;this.art.lineStyle(2,0xffffff,.5);this.art.strokeCircle(pos.x,pos.y,30);this.art.fillStyle(0xffffff,.6);this.art.fillCircle(pos.x+this.holdVec.x*24,pos.y+this.holdVec.y*24,7);}
-  this.elapsed+=delta;if(this.elapsed>=2500){this.elapsed=0;this.save();} // 存檔降頻：怪群時每秒序列化數百隻怪造成卡頓
+  this.elapsed+=delta;if(this.elapsed>=(r&&b.enemies.length>150?5000:2500)){this.elapsed=0;this.save();} // 存檔降頻：怪群時序列化數百隻怪造成卡頓，怪群 5 秒一次
  }
 }
 applyFontSize();window.addEventListener('er-display-changed',applyFontSize);
