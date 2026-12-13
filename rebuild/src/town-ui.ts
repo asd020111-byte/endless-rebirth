@@ -107,13 +107,13 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  const prog:Profile=progress??({character:{level:1,xp:0}} as Profile);
  const hairWrap=document.createElement('div');hairWrap.className='cf-group';
  const renderHair=()=>{hairWrap.replaceChildren();
-  const t=document.createElement('span');t.className='cf-group-title';t.textContent='髮型';hairWrap.append(t);
+  const t=document.createElement('span');t.className='cf-group-title';t.textContent='髮型（🔧製作中）';hairWrap.append(t);
   hairstylesFor(state.body).forEach((label,i)=>{
-   if(!hairLayerAvailable(state.body,i))return; // 未到貨髮型不顯示（不佔位）
-   const reason=hairstyleLockReason(prog,state.body,i);
+   const avail=hairLayerAvailable(state.body,i);
+   const reason=avail?hairstyleLockReason(prog,state.body,i):'製作中';
    const b=document.createElement('button');b.type='button';b.className='cf-chip';
-   b.textContent=label+(reason?' 🔒':'');b.disabled=!!reason;
-   if(reason)b.title='尚未解鎖：'+reason;
+   b.textContent=label+(avail?(reason?' 🔒':''):' 🔧');b.disabled=!avail||!!reason;
+   if(reason)b.title=avail?'尚未解鎖：'+reason:'髮型製作中';
    mark(b,i===state.appearance.hair);
    b.onclick=()=>{state.appearance.hair=i;renderHair();refresh();};hairWrap.append(b);});};
  group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();},()=>state.body==='female'?1:0);

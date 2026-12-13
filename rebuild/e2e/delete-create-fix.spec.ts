@@ -36,7 +36,7 @@ test('delete last/roster character never resurrects, single-screen creation tap 
  await expect(page.locator('body')).not.toContainText('Lv.44');
  // 創角單屏：名字/性別/髮型/髮色/預覽/建立一屏全見，無製作中佔位
  const form=page.locator('.creation-form');
- await expect(form).not.toContainText('製作中');
+ await expect(form).toContainText('製作中'); // 全部髮型一頁預覽，未到貨標製作中不可選
  await expect(form).not.toContainText('臉型');
  await expect(form).not.toContainText('眼睛');
  await expect(form).not.toContainText('膚色');
@@ -50,7 +50,7 @@ test('delete last/roster character never resurrects, single-screen creation tap 
  // 真實 tap 建立女角
  await page.getByLabel('角色名字').fill('新女角');
  await page.getByRole('button',{name:'女性',exact:true}).tap();
- await expect(page.getByRole('button',{name:'長髮',exact:true})).toHaveCount(0); // 長髮下架製作中不顯示
+ await expect(page.getByRole('button',{name:'長髮 🔧',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'短髮',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'雙馬尾',exact:true}).tap();
  await page.getByRole('button',{name:'建立角色'}).tap();

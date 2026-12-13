@@ -823,6 +823,82 @@ body.show-save #save-controls{display:flex!important}
  .choice-icon{width:40px;height:40px}
  #battle-ui .choices button.choice-card.is-action{min-height:64px;justify-content:center}
 }
+
+/* 創建視窗加大一倍（2026-12-13 使用者截圖）：面板/預覽/按鈕/字體同步放大，
+   手機直向一屏全見不捲動不溢出；登入/註冊視窗同步放大。 */
+#creation{padding:8px;box-sizing:border-box}
+#creation>div{width:min(97vw,760px)!important;max-width:760px!important;padding:22px!important;border-radius:20px!important}
+.creation-form{gap:14px}
+.creation-form .cf-title{font-size:34px!important}
+.creation-form .cf-name{font-size:24px}
+.creation-form .cf-name input{min-height:68px;font-size:26px;padding:12px 16px}
+.creation-form .cf-main{gap:16px}
+.creation-form .cf-preview{width:min(42vw,236px)}
+.creation-form .cf-opts{gap:14px}
+.creation-form .cf-group{gap:10px}
+.creation-form .cf-group-title{font-size:24px}
+.creation-form .cf-chip{min-height:58px!important;font-size:23px!important;padding:8px 18px!important;border-radius:14px}
+.creation-form .cf-summary{font-size:22px}
+.creation-form .cf-submit{min-height:76px!important;font-size:29px!important;border-radius:16px}
+.creation-form .cf-err-show{font-size:21px;padding:12px 14px}
+.account-box{width:min(97vw,680px);padding:34px 30px;gap:16px;border-radius:22px}
+.account-box h1{font-size:48px}
+.account-sub{font-size:19px}
+.account-tabs{gap:12px}
+.account-tabs button{min-height:66px;font-size:25px;border-radius:16px}
+.account-box input[type=text],.account-box input:not([type=checkbox]){min-height:70px;padding:14px 18px;font-size:25px;border-radius:16px}
+.account-remember{font-size:22px;gap:12px}
+.account-remember input{width:30px;height:30px}
+.account-error{font-size:21px;min-height:30px}
+.account-submit{min-height:80px;font-size:28px;border-radius:18px}
+.account-note{font-size:19px}
+@media (max-height:700px){
+ .creation-form{gap:9px}
+ .creation-form .cf-title{font-size:27px!important}
+ .creation-form .cf-name{font-size:20px}
+ .creation-form .cf-name input{min-height:54px;font-size:22px}
+ .creation-form .cf-preview{width:min(34vw,170px)}
+ .creation-form .cf-group-title{font-size:20px}
+ .creation-form .cf-chip{min-height:46px!important;font-size:20px!important;padding:5px 13px!important}
+ .creation-form .cf-summary{font-size:19px}
+ .creation-form .cf-submit{min-height:60px!important;font-size:25px!important}
+ .account-box{padding:20px 22px;gap:10px}
+ .account-box h1{font-size:34px}
+ .account-tabs button{min-height:52px;font-size:21px}
+ .account-box input:not([type=checkbox]){min-height:54px;font-size:21px}
+ .account-submit{min-height:62px;font-size:24px}
+}
+
+/* 滿版一頁（2026-12-13 補充）：創角接近全螢幕留邊距，全部選項一頁預覽不捲動。 */
+#creation>div{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)!important;display:flex}
+.creation-form{flex:1;min-height:0;width:100%}
+.creation-form .cf-main{flex:1;min-height:0;align-items:stretch}
+.creation-form .cf-preview{align-self:center;width:min(44vw,300px);max-height:100%}
+.creation-form .cf-opts{justify-content:center}
+#account-gate{padding:8px}.account-box{min-height:min(94dvh,760px);align-content:center}
+@media (max-height:700px){.account-box{min-height:calc(100dvh - 16px)}}
+
+/* 滿版一頁版面修正：選項兩欄格狀，全部髮型同頁不溢出不重疊。 */
+.creation-form .cf-opts{justify-content:flex-start}
+.creation-form .cf-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.creation-form .cf-group-title{grid-column:1/-1}
+.creation-form .cf-chip{min-height:50px!important;font-size:19px!important;padding:6px 8px!important;line-height:1.25}
+.creation-form .cf-summary{grid-column:1/-1}
+
+.creation-form{gap:10px}
+.creation-form .cf-title{font-size:30px!important}
+.creation-form .cf-name{font-size:21px}
+.creation-form .cf-name input{min-height:58px;font-size:23px}
+.creation-form .cf-preview{width:min(40vw,210px)}
+.creation-form .cf-opts{gap:8px}
+.creation-form .cf-group{gap:6px}
+.creation-form .cf-group-title{font-size:21px;line-height:1.2}
+.creation-form .cf-chip{min-height:44px!important;font-size:17px!important;padding:4px 6px!important}
+.creation-form .cf-summary{font-size:19px}
+.creation-form .cf-submit{min-height:72px!important;font-size:27px!important}
+
+.creation-form .cf-chip{height:46px}
+.creation-form .cf-main{min-height:0;overflow:hidden}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
