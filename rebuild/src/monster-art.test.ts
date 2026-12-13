@@ -36,8 +36,10 @@ describe('monsterKey', () => {
 
 describe('monsterScale', () => {
   it('normal < elite < boss', () => {
-    expect(monsterScale(foe({}))).toBe(0.235); // 普通小怪約主角0.78倍
-    expect(monsterScale(foe({elite: true}))).toBe(0.33); // 精英1.1倍
+    expect(monsterScale(foe({}))).toBe(0.118); // 普通史萊姆縮小一倍（2026-12-13）
+    expect(monsterScale(foe({type:2}))).toBe(0.235); // 其他普通小怪約主角0.78倍
+    expect(monsterScale(foe({elite: true}))).toBe(0.165); // 精英史萊姆同步縮小一倍
+    expect(monsterScale(foe({elite: true,type:2}))).toBe(0.33); // 其他精英1.1倍
     expect(monsterScale(foe({boss: true}))).toBe(0.35); // 小王1.5倍
     expect(monsterScale(foe({boss: true, bigBoss: true}))).toBe(0.47); // 大王2倍
   });

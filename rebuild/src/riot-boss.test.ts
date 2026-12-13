@@ -10,19 +10,22 @@ function run(b:Battle,seconds:number){
  return {p,b:cur,events};
 }
 describe('monster riot every 2 minutes +300',()=>{
- it('spawns exactly 300 normal riot monsters at 120s with toast event',()=>{
+ it('queues 300 riot monsters at 120s and they stream in batches, not all at once',()=>{
   const b=freshBattle();b.time=119.9;b.spawn=99;
   const r=run(b,.3);
   expect(r.events).toContain('riot');
   expect(r.b.riots).toBe(1);
-  expect(r.b.enemies.filter(e=>e.riot).length).toBe(300);
+  expect(r.b.enemies.filter(e=>e.riot).length).toBeLessThan(60); // 分批湧入，不一次生成
+  expect((r.b.waveQueue??0)+r.b.enemies.filter(e=>e.riot).length).toBe(300);
+  const r2=run(r.b,9);
+  expect(r2.b.enemies.filter(e=>e.riot).length).toBeGreaterThanOrEqual(290);
   expect(r.b.enemies.every(e=>!e.elite&&!e.boss)).toBe(true);
  });
  it('second riot at 240s adds another 300',()=>{
   const b=freshBattle();b.time=239.9;b.riots=1;b.spawn=99;
-  const r=run(b,.3);
+  const r=run(b,9);
   expect(r.b.riots).toBe(2);
-  expect(r.b.enemies.filter(e=>e.riot).length).toBe(300);
+  expect(r.b.enemies.filter(e=>e.riot).length).toBeGreaterThanOrEqual(290);
  });
 });
 describe('normal monsters only gather and contact-attack',()=>{
@@ -103,17 +106,18 @@ describe('elf portal freeze root fix + auto-idle priority',()=>{
 });
 
 describe('next wave button + auto next wave',()=>{
- it('manual next wave summons 300 early and resets 2min timer',()=>{
+ it('manual next wave queues 300 early (streamed) and resets 2min timer',()=>{
   const p=enter(profile(),'w1');const b=freshBattle();b.time=30;
   expect(callNextWave(p,b)).toBe(true);
-  expect(b.enemies.filter(e=>e.riot)).toHaveLength(300);
+  expect(b.enemies.filter(e=>e.riot)).toHaveLength(0); // 不一次生成
+  expect(b.waveQueue).toBe(300);
   expect(b.nextRiotAt).toBe(150);expect(b.riots).toBe(1);
  });
  it('auto next wave summons when field cleared below 40',()=>{
   let p=withAssist(enter(profile(),'w2'),{autoNextWave:true});
   let b:Battle={...freshBattle(),dungeonId:'forest',time:30,spawn:99,enemies:[]};
   const n=step(p,b,0.05,{x:0,y:0},true);b=n.battle;
-  expect(b.enemies.filter(e=>e.riot).length).toBeGreaterThanOrEqual(300);
+  expect(b.waveQueue).toBeGreaterThan(250); // 自動下一波排隊分批湧入
  });
 });
 

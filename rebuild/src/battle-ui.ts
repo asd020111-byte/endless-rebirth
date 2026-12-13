@@ -1,7 +1,7 @@
 import {renderSettlement} from './report';
 import {supplies} from './supplies';
 import type {Profile} from './domain';import type {Battle} from './combat';import {skills,loadoutOf,attackCooldown} from './skills';import {lootNames,itemLoadoutOf,type Loot} from './loot';
-import {skillIcons,lootIcons,skillInfoText,lootInfoText} from './skill-info';import {difficulties,affixes} from './content';
+import {skillIcons,lootIcons,skillInfoText,lootInfoText} from './skill-info';import {difficulties,affixes,waveTargetFor,elfKingNameFor} from './content';
 import {BALANCE} from './balance';
 import {bigBossTime,chestCostFor} from './timed';
 function mmss(sec:number){const s=Math.max(0,Math.ceil(sec));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
@@ -129,8 +129,8 @@ export class BattleUI{
   this.setText('timer',this.timer,'⏱ '+mmss(b.time));
   const bossIn=b.bigBossSpawned?'':' ｜大王 '+mmss(bigBossTime(r.affix??null)-b.time); // 大王出現後不常駐顯示（中央橫幅提醒 5 秒），只保留出現前倒數
   const elfInfo=b.elf?.state==='active'?' ｜小精靈 '+Math.ceil(b.elf.countdown)+'秒':b.elf?.state==='escaped'?' ｜小精靈逃走了！「還要再練練！」':'';
-  const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:'';
-  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+((b.combo??0)>=10?' ｜🔥'+b.combo+'連擊':'')+bossIn+' ｜怪物 '+b.enemies.length+' 隻｜波次 '+(b.riots??0)+' 擊殺進度 '+Math.min(300,Math.max(0,b.kills-(b.waveStartKills??0)))+'/300｜下一波 '+Math.max(0,Math.ceil((b.nextRiotAt??120*((b.riots??0)+1))-b.time))+'秒｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
+  const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis+'（'+elfKingNameFor(b.dungeonId)+'）':'';
+  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+((b.combo??0)>=10?' ｜🔥'+b.combo+'連擊':'')+bossIn+' ｜怪物 '+b.enemies.length+' 隻'+((b.waveQueue??0)>0?'（湧入中 '+b.waveQueue+'）':'')+'｜波次 '+(b.riots??0)+' 擊殺進度 '+Math.min(waveTargetFor(b.dungeonId),Math.max(0,b.kills-(b.waveStartKills??0)))+'/'+waveTargetFor(b.dungeonId)+'｜下一波 '+Math.max(0,Math.ceil((b.nextRiotAt??120*((b.riots??0)+1))-b.time))+'秒｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
   // DPS 統計（現有 report 口徑，不新增統計）：預設收合，只顯示一行。
   const total=Object.values(b.report??{}).reduce((n,v)=>n+(v??0),0);
   const dps=total/Math.max(1,b.time);
@@ -153,8 +153,8 @@ export class BattleUI{
   this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(autoLocked?'🔒通關後解鎖':auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
   if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}
   // 自動掛機逐關鎖定：未通關該關按鈕顯示鎖定與條件（仍可點，點擊提示解鎖方式）。
-  const idleBtn=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.includes('自動掛機'));
-  if(idleBtn){const label=autoLocked?'🔒自動掛機':'自動掛機'; // 短標籤避免手機按鈕截斷，條件見狀態列與點擊提示
+  const idleBtn=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.includes('掛機'));
+  if(idleBtn){const label=autoLocked?'🔒掛機':'自動掛機'; // 短標籤避免手機按鈕截斷，條件見狀態列與點擊提示
    if(idleBtn.textContent!==label)idleBtn.textContent=label;
    idleBtn.classList.toggle('locked',autoLocked);idleBtn.setAttribute('aria-label',autoLocked?'自動掛機未解鎖，通關本關卡後才能開啟':'自動掛機開關');}
   const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));
@@ -180,7 +180,7 @@ export class BattleUI{
   const c=this.map.getContext('2d');if(c){const W=240,H=180;
    // 地形底圖：副本地面圖依世界座標平鋪（地面貼圖每800x600世界px一格），
    // 小地圖顯示玩家周圍950x712世界範圍的實際地形，不是黑底彩點。
-   const dungeonId=b.kingdom?'forest':(b.dungeonId??r.dungeon??'forest');
+   const dungeonId=b.dungeonId??r.dungeon??'forest';
    if(this.terrainId!==dungeonId){this.terrainId=dungeonId;this.terrainImg=null;
     const img=new Image();img.onload=()=>{if(this.terrainId===dungeonId)this.terrainImg=img;};
     img.src=import.meta.env.BASE_URL+'assets/dungeons/'+dungeonId+'.jpg';}

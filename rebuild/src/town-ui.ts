@@ -22,7 +22,7 @@ import {TALENT_NODES,TALENT_EDGES,nodeById,talentWeb,availableTalentPoints,total
 import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
-import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,bossNameFor,bossArtFor,type Difficulty} from './content';
+import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,bossNameFor,bossArtFor,stageMonsters,waveTargetFor,type Difficulty} from './content';
 import {monsterDropText,bossDropText,EQUIP_DROP_TEXT,CARD_DROP_TEXT,CHEST_DROP_TEXT,qualityChanceText} from './drop-info';
 const MONSTER_ART=['slime','bat','skeleton','archer','charger','summoner','splitter'];
 import {miniBossTimes,bigBossTime} from './timed';
@@ -318,10 +318,10 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    autoIdleUnlocked(p,d.id)?'本關已通關，自動掛機已解鎖，可在戰鬥中開啟。':'本關尚未通關，自動掛機鎖定；通關本關（任一難度）後解鎖。自動選技能道具不受影響。');
   // 掉落說明圖示化（2026-12-13 使用者）：怪物圖示列點擊彈出說明，主面板不整段文字。
   const iconRow=document.createElement('div');iconRow.className='drop-icon-row';detail.append(iconRow);
-  for(const t of d.monsters){const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',monsterTypes[t].name+'掉落');
-   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[t]+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
-   b.querySelector('span')!.textContent=monsterTypes[t].name;
-   b.onclick=()=>infoPop(monsterTypes[t].name+'掉落',monsterDropText(t,d.region)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText,[],src);
+  for(const v of stageMonsters(d.id)){const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',v.name+'掉落');
+   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[v.type]+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
+   b.querySelector('span')!.textContent=v.name;
+   b.onclick=()=>infoPop(v.name+'掉落','本關專屬小怪｜波次擊殺要求 '+waveTargetFor(d.id)+'／波\n'+monsterDropText(v.type,d.region,v,d.id)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText,[],src);
    iconRow.append(b);}
   {const b=document.createElement('button');b.type='button';b.className='drop-icon boss';b.setAttribute('aria-label',bossNameFor(d.id)+'掉落');
    b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+bossArtFor(d.id)+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
@@ -693,7 +693,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const mLine=document.createElement('p');mLine.textContent='怪物圖鑑 '+codex.monsters.filter(m=>m.kills>0).length+'/7';panel.append(mLine);
   for(const m of codex.monsters){const row=document.createElement('button');row.type='button';row.className='codex-monster';row.innerHTML='<img alt="" class="codex-icon"><span></span>';(row.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[m.type]+'/s.png';row.querySelector('span')!.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄')+'｜點看掉落';panel.append(row);
    const det=document.createElement('div');det.className='codex-drop-detail';det.style.display='none';
-   det.textContent=['森林/沼澤（區域1）：'+monsterDropText(m.type,0),'遺跡/火山（區域2）：'+monsterDropText(m.type,1),'深淵（區域3）：'+monsterDropText(m.type,2),bossDropText(0)].join('\n');
+   det.textContent=[...(['forest','mist','ruins','ember','abyss'] as const).flatMap(id=>stageMonsters(id).filter(v=>v.type===m.type).map(v=>monsterDropText(v.type,id==='abyss'?2:id==='ruins'||id==='ember'?1:0,v,id))),bossDropText(0)].join('\n');
    panel.append(det);row.onclick=()=>{det.style.display=det.style.display==='none'?'block':'none';};}
   const sLine=document.createElement('p');sLine.textContent='套裝圖鑑';panel.append(sLine);
   const setGrid=chipGrid(panel);for(const st of codex.sets){infoChip(setGrid,'🧩',st.name,st.owned.length+'/'+st.total,st.name+'套裝 '+st.owned.length+'/'+st.total+(st.owned.length?'\n已收藏：'+st.owned.join('、'):'\n尚未收藏，副本掉落套裝裝備後收錄。'));}

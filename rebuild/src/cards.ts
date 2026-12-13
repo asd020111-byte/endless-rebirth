@@ -1,5 +1,5 @@
 import {BALANCE} from './balance';
-import {monsterTypes,bossNameFor,bossArtFor} from './content';
+import {monsterTypes,bossNameFor,bossArtFor,stageMonsterOf} from './content';
 import type {Profile,Stats} from './domain';
 
 // 怪物卡片系統（2026-12-11 使用者接受並要求立即實作）：
@@ -20,11 +20,13 @@ export const statNames:Record<string,string>={str:'力量',agi:'敏捷',vit:'體
 export function bossCardId(dungeonId?:string):string{
  return !dungeonId||dungeonId==='forest'?'boss-big':'boss-'+dungeonId+'-big';
 }
-export function cardIdFor(e:{type?:number;elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean},dungeonId?:string):string{
+export function cardIdFor(e:{type?:number;variant?:number;elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean},dungeonId?:string):string{
  if(e.kingdomBoss)return 'elf-big';
  if(e.kingdomMini)return 'elf-mini';
  if(e.boss&&e.bigBoss)return bossCardId(dungeonId);
  const tier:CardTier=e.boss?'mini':e.elite?'elite':'normal';
+ // 卡片對應各關專屬怪物（舊卡 m<type>-<tier> 保留收藏/加成不遺失）
+ if(e.variant!==undefined&&dungeonId)return 'm'+(e.type??0)+'-'+dungeonId+'-'+tier;
  return 'm'+(e.type??0)+'-'+tier;
 }
 export function cardTierOf(id:string):CardTier{
@@ -41,6 +43,8 @@ export function cardName(id:string):string{
  if(id==='elf-big')return '精靈王卡片';
  if(id==='elf-mini')return '精靈卡片';
  const bd=bossCardDungeon(id);if(bd)return bossNameFor(bd)+'卡片';
+ const vm=/^m(\d+)-(forest|mist|ruins|ember|abyss)-/.exec(id);
+ if(vm){const type=Number(vm[1]);const v=[0,1,2,3,4].map(i=>stageMonsterOf(vm[2],i)).find(x=>x?.type===type);if(v)return v.name+'卡片';}
  const m=/^m(\d+)-/.exec(id);const type=m?Number(m[1]):0;
  return (monsterTypes[type]?.name??'怪物')+'卡片';
 }
@@ -48,6 +52,8 @@ export function cardSource(id:string):string{
  if(id==='elf-big')return '精靈國度大王';
  if(id==='elf-mini')return '精靈國度小精靈';
  const bd=bossCardDungeon(id);if(bd)return '副本大王・'+bossNameFor(bd)+'（15 分鐘）';
+ const vm=/^m(\d+)-(forest|mist|ruins|ember|abyss)-/.exec(id);
+ if(vm){const type=Number(vm[1]);const v=[0,1,2,3,4].map(i=>stageMonsterOf(vm[2],i)).find(x=>x?.type===type);if(v)return v.name+'（'+cardTierNames[cardTierOf(id)]+'）';}
  const m=/^m(\d+)-/.exec(id);const type=m?Number(m[1]):0;
  return (monsterTypes[type]?.name??'怪物')+'（'+cardTierNames[cardTierOf(id)]+'）';
 }

@@ -32,8 +32,8 @@ export function monsterScale(e: Enemy): number {
   // 普通怪變1.7倍主角高壓滿畫面（2026-12-12 截圖不合格）。
   if (e.bigBoss || e.kingdomBoss) return 0.47; // BOSS圖內容高153px，0.47≈72px=2倍主角（星界守衛含長槍高，另由 bossArtScale 放大）
   if (e.boss) return 0.35; // 153*0.35≈54px=1.5倍主角
-  if (e.elite) return 0.33; // ≈39px=1.1倍主角
-  return 0.235; // 小怪再縮小（2026-12-12）：約主角0.78倍，精英/小王/大王不動
+  if (e.elite) return (e.type??0)===0?0.165:0.33; // 精英史萊姆同步縮小一倍，其餘精英≈39px
+  return (e.type??0)===0?0.118:0.235; // 普通史萊姆縮小一倍（2026-12-13 使用者截圖） // 小怪再縮小（2026-12-12）：約主角0.78倍，精英/小王/大王不動
 }
 // 星界守衛圖含長槍，身體約佔圖高 69%，放大倍率補償使身體與其他大王同高。
 export function bossArtScale(id: string | null, e: Enemy): number {
@@ -92,12 +92,12 @@ export class MonsterRenderer {
     const used=new Set<Track>();
     let order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e,this.dungeonId));
     // 暴動效能：配對只做最近 200 隻普通怪＋精英以上，避免 O(n²) 配對卡頓。
-    if(player&&order.length>220){const normals=order.filter(({e})=>monsterTier(e)==='normal').sort((a,b)=>Math.hypot(a.e.x-player.x,a.e.y-player.y)-Math.hypot(b.e.x-player.x,b.e.y-player.y)).slice(0,200);order=[...normals,...order.filter(({e})=>monsterTier(e)!=='normal')];}
+    if(player&&order.length>220){const normals=order.filter(({e})=>monsterTier(e)==='normal').map(o=>({...o,d:(o.e.x-player.x)**2+(o.e.y-player.y)**2})).sort((a,b)=>a.d-b.d).slice(0,200);order=[...normals,...order.filter(({e})=>monsterTier(e)!=='normal')];}
     // 先配距離最近者，避免擁擠時交叉配錯。
     const pairs:{i:number;t:Track;d:number}[]=[];
     for(const {e,i} of order)for(const t of this.tracks){
       if(t.key!==monsterKey(e,this.dungeonId)||t.tier!==monsterTier(e))continue;
-      const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<90)pairs.push({i,t,d});
+      const d=(e.x-t.x)**2+(e.y-t.y)**2;if(d<8100)pairs.push({i,t,d});
     }
     pairs.sort((a,b)=>a.d-b.d);
     for(const {i,t} of pairs){if(used.has(t)||this.assigned.has(i))continue;used.add(t);this.assigned.set(i,t);}

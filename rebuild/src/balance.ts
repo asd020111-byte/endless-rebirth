@@ -20,7 +20,7 @@ export interface Balance {
   kill: { xp: number; gold: number; skillXp: number; skillRate: number };
   xpByDuration: { basePer15Min: number; tierMul: number[] };
   chest: { dropChance: number; baseCost: number; costStep: number; maxOnGround: number };
-  healDrop: { chance: number; healFrac: number; maxOnGround: number };
+  healDrop: { chance: number; healFrac: number; maxOnGround: number }; magnetDrop: { chance: number; maxOnGround: number };
   clear: { gold: number; guildXp: number };
   boss: { /* 王血量×20（2026-12-13）：小王5400/大王14400，單次傷害上限5%，三階段 */ dropRate: number; eliteDropRate: number; normalTier: number; eliteTier: number; miniTier: number; bigTier: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
   timed: { runDurationSec: number; miniBossAtSec: number[]; bigBossAtSec: number; settleDelaySec: number };
@@ -47,7 +47,7 @@ export const BALANCE: Balance = {
   kill: { xp: 2, gold: 2, skillXp: 2, skillRate: 0.01 }, // 副本經驗（局內等級）；永久經驗改依時長（xpByDuration）
   xpByDuration: { basePer15Min: 45, tierMul: [1, 1.5, 2, 2.5, 3] }, // 15分鐘通關T1=45點、7.5分鐘=22點（無條件捨去），T階倍率遞增，10場通關到Lv10
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
-  healDrop: { chance: 0.2, healFrac: 0.2, maxOnGround: 5 }, // 小怪（普通怪）20% 掉補血道具，拾取回復 20% 最大血量；其餘回復靠技能/天賦
+  healDrop: { chance: 0.2, healFrac: 0.2, maxOnGround: 5 }, magnetDrop: { chance: 0.1, maxOnGround: 1 }, // 副本擊殺 10% 掉磁鐵，拾取吸附全場物品 // 小怪（普通怪）20% 掉補血道具，拾取回復 20% 最大血量；其餘回復靠技能/天賦
   clear: { gold: 60, guildXp: 5 },
   boss: { /* 王血量×20（2026-12-13）：小王5400/大王14400，單次傷害上限5%，三階段 */ dropRate: 0.0025, eliteDropRate: 0.015, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 9000, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },

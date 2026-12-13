@@ -1125,5 +1125,40 @@ document.getElementById('reset-view').addEventListener('click',()=>{window.dispa
 #battle-ui .skill-bar{bottom:14px!important}
 #battle-ui .loadout{bottom:96px!important}
 #reset-view{font-size:13px!important;min-height:36px!important;padding:6px 12px!important;bottom:286px!important;right:8px!important}
+
+/* HUD 版面放大（2026-12-13 使用者截圖「版面 UI 介面大一倍」）：文字/圖示近兩倍，
+   格子以 vw 滿版排不超出螢幕；狀態/功能鍵/技能道具/地圖/計時不重疊。 */
+#battle-ui .vitals{width:min(38vw,200px);max-width:38vw;padding:10px 12px}
+#battle-ui .vitals [data-info]{font-size:18px!important;line-height:1.35}
+#battle-ui .vitals progress{height:16px;margin-top:6px}
+#battle-ui .dps-toggle{min-height:44px!important;font-size:17px!important;padding:6px 12px}
+#battle-ui .dps-detail{font-size:16px!important;width:210px}
+#battle-ui .settings{min-width:118px;height:56px;min-height:56px;font-size:20px!important}
+#battle-ui .radar{width:min(32vw,170px)}
+#battle-ui .radar canvas{width:100%;height:auto;aspect-ratio:4/3}
+#battle-ui .battle-timer{font-size:30px!important;padding:4px 14px}
+#battle-ui .radar [data-counts]{font-size:15px!important;line-height:1.45;padding:6px 9px}
+#battle-ui .controls{width:min(48vw,240px);bottom:212px;gap:8px}
+#battle-ui .controls button{min-height:56px;font-size:17px!important;padding:8px 2px;border-radius:14px}
+#battle-ui .skill-bar{bottom:10px;gap:6px;width:100vw;box-sizing:border-box;padding:2px 8px}
+#battle-ui .loadout{bottom:106px;width:100vw;box-sizing:border-box;padding:0 8px}
+#battle-ui .loadout [data-loot]{gap:6px}
+#battle-ui .skill-chip,#battle-ui .loot-chip{width:calc((100vw - 40px)/5);max-width:92px;height:88px;border-radius:14px}
+#battle-ui .skill-icon img,#battle-ui .loot-icon img{width:44px;height:44px}
+#battle-ui .skill-name{font-size:15px;max-width:100%}
+#battle-ui .skill-lv{font-size:14px}
+#battle-ui .loot-count{font-size:17px}
+#battle-ui .skill-cd-text{font-size:17px}
+#battle-ui .battle-status{bottom:206px;font-size:17px!important;padding:6px 12px;max-width:48vw}
+#reset-view{font-size:17px!important;min-height:48px!important;padding:10px 16px!important;bottom:330px!important}
+@media (orientation:landscape) and (max-height:520px){
+ #battle-ui .vitals{width:200px}#battle-ui .vitals [data-info]{font-size:16px!important}
+ #battle-ui .radar{width:140px}#battle-ui .battle-timer{font-size:22px!important}#battle-ui .radar [data-counts]{font-size:12px!important}
+ #battle-ui .controls{width:200px;bottom:150px}#battle-ui .controls button{min-height:44px;font-size:16px!important}
+ #battle-ui .skill-chip,#battle-ui .loot-chip{height:72px;max-width:76px}
+ #battle-ui .skill-icon img,#battle-ui .loot-icon img{width:32px;height:32px}
+ #battle-ui .loadout{bottom:88px}#battle-ui .battle-status{bottom:160px;font-size:14px!important}
+ #battle-ui .settings{min-width:110px;height:48px;min-height:48px;font-size:18px!important}
+}
 </style>
 </html>
