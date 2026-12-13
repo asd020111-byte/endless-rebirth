@@ -628,7 +628,7 @@ class Arena extends Phaser.Scene {
   for(const z of b.zones??[]){const col=z.kind==='ember'?0xff6a2a:z.kind==='mist'?0x7ac74f:z.kind==='abyss'?0xb47fff:z.kind==='ruins'?0xd8b25a:0x57c46a;const warn=z.delay>0;billboard(g,z.x,z.y,this.upright,(bx,by)=>{g.fillStyle(col,warn?.12:.28);g.fillEllipse(bx,by,z.r*2,z.r*.9);g.lineStyle(2.5,warn?0xff5544:col,warn?.9:.7);g.strokeEllipse(bx,by,z.r*2,z.r*.9);});}
   this.monsterArt.beginFrame(b.enemies,b.dungeonId??p.run?.dungeon,b.player);
   // 暴動效能：普通怪只畫最近 170 隻（精英/小王/大王/精靈全畫），邏輯與數量全數保留。
-  const renderSet=new Set<number>();{const normals=b.enemies.map((e,i)=>({e,i,d:(e.x-b.player.x)**2+(e.y-b.player.y)**2})).filter(({e})=>!e.elite&&!e.boss&&!e.elf&&!e.kingdomMini).sort((a,b2)=>a.d-b2.d);normals.slice(0,170).forEach(({i})=>renderSet.add(i));b.enemies.forEach((e,i)=>{if(e.elite||e.boss||e.elf||e.kingdomMini)renderSet.add(i);});}
+  const renderSet=new Set<number>();{const normals=b.enemies.map((e,i)=>({e,i,d:(e.x-b.player.x)**2+(e.y-b.player.y)**2})).filter(({e})=>!e.elite&&!e.boss&&!e.elf&&!e.kingdomMini).sort((a,b2)=>a.d-b2.d);normals.slice(0,this.fpsEma&&this.fpsEma<25?70:this.fpsEma&&this.fpsEma<40?110:170) /* FPS自動降級渲染怪數，邏輯全數保留 */.forEach(({i})=>renderSet.add(i));b.enemies.forEach((e,i)=>{if(e.elite||e.boss||e.elf||e.kingdomMini)renderSet.add(i);});}
   const sortedEnemies=b.enemies.map((e,i)=>({e,i})).filter(({i})=>renderSet.has(i)).sort((a,b2)=>a.e.y-b2.e.y);for(let i=0;i<b.enemies.length;i++)if(!renderSet.has(i))this.monsterArt.hideIndex(i);for(const {e,i} of sortedEnemies){const flash=this.flashSpots.some(s=>Math.hypot(s.x-e.x,s.y-e.y)<22);const elf=e.elf||e.elfColor!==undefined||e.kingdomBoss;const rp=this.monsterArt.drawOne(e,i,now,flash,delta/1000)??(elf?this.monsterArt.drawElf(e,i,now,flash):null);if(rp){if(elf){drawElfShadow(this.groundG(rp.y),e,rp,this.upright);drawElfOverlays(this.monsterOverlay,e,now,rp,this.upright);}else{drawMonsterShadow(this.groundG(rp.y),e,rp,this.upright);drawMonsterOverlays(this.monsterOverlay,e,now,rp,this.upright);}}else drawMonster(g,e,now,flash,this.upright);}
   this.monsterArt.endFrame(b.enemies.length);
   // 怪物攻擊預警（前搖）：落點圈/衝鋒直線/揮劍弧/瞄準線/法陣，紅色半透明可閃避。
@@ -759,11 +759,13 @@ class Arena extends Phaser.Scene {
  private endGroundPool(){for(let i=this.groundIdx;i<this.groundPool.length;i++)this.groundPool[i].setVisible(false);}
  private spawnDamage(x:number,y:number,n:number,crit:boolean){
   if(n<0.5||!displaySettings().damageNumbers)return;
+  if(this.fpsEma&&this.fpsEma<30&&!crit&&Math.random()<0.6)return; // 低FPS自動降級傷害數字
   let t=this.dmgPool.find(v=>!v.visible);
   if(!t){if(this.dmgPool.length>=24)return;t=this.add.text(0,0,'',{fontFamily:'system-ui',fontStyle:'bold',stroke:'#1a1a1a',strokeThickness:4}).setDepth(6).setOrigin(.5,1).setRotation(this.upright);this.dmgPool.push(t);}
+  if(crit)this.fx.push({kind:'impact',x,y:y-12,t:0,ttl:.45,color:0xff2222,power:1.6}); // 紅色刺狀爆框
   this.tweens.killTweensOf(t);
-  t.setRotation(this.upright).setPosition(x+(Math.random()-.5)*14,y).setText(crit?'暴擊 -'+Math.round(n):'-'+Math.round(n))
-   .setFontSize(crit?24:16).setColor(crit?'#ffa63d':'#ffe08a').setAlpha(1).setScale(crit?.45:.75).setVisible(true);
+  t.setRotation(this.upright).setPosition(x+(Math.random()-.5)*14,y).setText('-'+Math.round(n)) // 暴擊不顯示文字，紅色數字＋刺邊框
+   .setFontSize(crit?28:16).setColor(crit?'#ff2222':'#ffe08a').setStroke(crit?'#5c0000':'#1a1a1a',crit?7:4).setAlpha(1).setScale(crit?.45:.75).setVisible(true);
   this.tweens.add({targets:t,scaleX:crit?1.3:1.05,scaleY:crit?1.3:1.05,duration:130,ease:'Back.easeOut'});
   const up=this.screenUp(t.x,t.y,34);this.tweens.add({targets:t,x:up.x,y:up.y,alpha:0,duration:700,delay:80,onComplete:()=>t.setVisible(false)});
  }

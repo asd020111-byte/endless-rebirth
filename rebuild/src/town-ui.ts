@@ -318,11 +318,12 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    autoIdleUnlocked(p,d.id)?'本關已通關，自動掛機已解鎖，可在戰鬥中開啟。':'本關尚未通關，自動掛機鎖定；通關本關（任一難度）後解鎖。自動選技能道具不受影響。');
   // 掉落說明圖示化（2026-12-13 使用者）：怪物圖示列點擊彈出說明，主面板不整段文字。
   const iconRow=document.createElement('div');iconRow.className='drop-icon-row';detail.append(iconRow);
-  for(const v of stageMonsters(d.id)){const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',v.name+'掉落');
-   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[v.type]+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
+  stageMonsters(d.id).forEach((v,vi)=>{const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',v.name+'掉落');
+   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/stage/'+d.id+'-'+vi+'.png'; // 專屬圖與戰鬥一致，非基礎怪圖
+   (b.querySelector('img') as HTMLImageElement).src=src;
    b.querySelector('span')!.textContent=v.name;
    b.onclick=()=>infoPop(v.name+'掉落','本關專屬小怪｜波次擊殺要求 '+waveTargetFor(d.id)+'／波\n'+monsterDropText(v.type,d.region,v,d.id)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText,[],src);
-   iconRow.append(b);}
+   iconRow.append(b);});
   {const b=document.createElement('button');b.type='button';b.className='drop-icon boss';b.setAttribute('aria-label',bossNameFor(d.id)+'掉落');
    b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+bossArtFor(d.id)+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
    b.querySelector('span')!.textContent=bossNameFor(d.id);
@@ -690,11 +691,11 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   for(const cat of CATEGORY_IDS){const h=document.createElement('h4');h.textContent=CATEGORY_NAMES[cat];panel.append(h);
    const aGrid=chipGrid(panel);for(const def of ACHIEVEMENTS.filter(d=>d.category===cat)){const done=a.unlocked[def.id]!==undefined;infoChip(aGrid,done?'🏆':'🔒',def.name,(done?'✓ 已解鎖':progressText(def,s))+'｜+'+def.rewardGold+'G',def.name+'\n'+def.desc+'\n獎勵 '+def.rewardGold+'G'+(def.title?'\n稱號「'+def.title+'」':'')+'\n'+(done?'✓ 已解鎖':'進度：'+progressText(def,s)));}}
   const codex=codexProgress(p);const ch=document.createElement('h4');ch.textContent='圖鑑';panel.append(ch);
-  const mLine=document.createElement('p');mLine.textContent='怪物圖鑑 '+codex.monsters.filter(m=>m.kills>0).length+'/7';panel.append(mLine);
-  for(const m of codex.monsters){const row=document.createElement('button');row.type='button';row.className='codex-monster';row.innerHTML='<img alt="" class="codex-icon"><span></span>';(row.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[m.type]+'/s.png';row.querySelector('span')!.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄')+'｜點看掉落';panel.append(row);
+  const mLine=document.createElement('p');mLine.textContent='怪物圖鑑（25種專屬小怪）';panel.append(mLine);
+  for(const sid of ['forest','mist','ruins','ember','abyss'] as const){stageMonsters(sid).forEach((v,vi)=>{const row=document.createElement('button');row.type='button';row.className='codex-monster';row.innerHTML='<img alt="" class="codex-icon"><span></span>';(row.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/stage/'+sid+'-'+vi+'.png';row.querySelector('span')!.textContent=v.name+'｜'+v.trait+'｜點看掉落';panel.append(row);
    const det=document.createElement('div');det.className='codex-drop-detail';det.style.display='none';
-   det.textContent=[...(['forest','mist','ruins','ember','abyss'] as const).flatMap(id=>stageMonsters(id).filter(v=>v.type===m.type).map(v=>monsterDropText(v.type,id==='abyss'?2:id==='ruins'||id==='ember'?1:0,v,id))),bossDropText(0)].join('\n');
-   panel.append(det);row.onclick=()=>{det.style.display=det.style.display==='none'?'block':'none';};}
+   det.textContent=monsterDropText(v.type,sid==='abyss'?2:sid==='ruins'||sid==='ember'?1:0,v,sid);
+   panel.append(det);row.onclick=()=>{det.style.display=det.style.display==='none'?'block':'none';};});}
   const sLine=document.createElement('p');sLine.textContent='套裝圖鑑';panel.append(sLine);
   const setGrid=chipGrid(panel);for(const st of codex.sets){infoChip(setGrid,'🧩',st.name,st.owned.length+'/'+st.total,st.name+'套裝 '+st.owned.length+'/'+st.total+(st.owned.length?'\n已收藏：'+st.owned.join('、'):'\n尚未收藏，副本掉落套裝裝備後收錄。'));}
   const pLine=document.createElement('p');pLine.textContent='寵物圖鑑 '+codex.pets.filter(x=>x.owned).length+'/8';panel.append(pLine);

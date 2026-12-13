@@ -135,8 +135,9 @@ export class MonsterRenderer {
       flip=(['skeleton','bat','archer','summoner','splitter','boss'].includes(id)&&['w','nw','sw'].includes(t.dir))||(id==='charger'&&t.dir==='sw');
     }
     // 專屬小怪圖（25種）：stage/<關>-<變體>/s 優先，缺圖 fallback 基礎怪並標製作中（不假冒）。
-    const stagePath=!e.boss&&e.variant!==undefined&&this.dungeonId?this.art.monsterPath(`stage/${this.dungeonId}-${e.variant}/s`):null;
-    if(stagePath){path=stagePath;flip=['w','nw','sw'].includes(t.dir);}
+    const stageDir=!e.boss&&e.variant!==undefined&&this.dungeonId?this.art.monsterPath(`stage/${this.dungeonId}-${e.variant}/${t.dir}`):null;
+    const stagePath=stageDir??(!e.boss&&e.variant!==undefined&&this.dungeonId?this.art.monsterPath(`stage/${this.dungeonId}-${e.variant}/s`):null);
+    if(stagePath){path=stagePath;flip=!stageDir&&['w','nw','sw'].includes(t.dir);}
     path??=this.art.monsterPath(`${id}/${t.dir}`)??this.art.monsterPath(`${id}/s`);
     // 單張正面大王圖（boss-mist/ruins/ember/abyss）：朝西移動水平翻轉。
     if(id.startsWith('boss-')&&['w','nw','sw'].includes(t.dir))flip=true;
