@@ -39,7 +39,7 @@ export class AudioEngine{
    if(!this.masterGain){this.masterGain=this.ctx.createGain();
      // 限幅器：合成音疊加不爆音，手機喇叭不破音
      const comp=this.ctx.createDynamicsCompressor();
-     comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=20;
+     comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=20;
      comp.attack.value=.003;comp.release.value=.25;
      this.masterGain.connect(comp);comp.connect(this.ctx.destination);}
    if(!this.sfxGain){this.sfxGain=this.ctx.createGain();this.sfxGain.connect(this.masterGain);}
@@ -55,8 +55,8 @@ export class AudioEngine{
     // 共用回授延遲 send（只建一組）：舊版每組和弦新建 feedback loop 且不釋放，
     // 節點無限累積 → 長時間播放 CPU 飆升、破音。
     const delay=this.ctx.createDelay(1);delay.delayTime.value=.34;
-    const fb=this.ctx.createGain();fb.gain.value=.16;
-    const wet=this.ctx.createGain();wet.gain.value=.18;
+    const fb=this.ctx.createGain();fb.gain.value=.1;
+    const wet=this.ctx.createGain();wet.gain.value=.1;
     this.delaySend=this.ctx.createGain();this.delaySend.gain.value=1;
     this.delaySend.connect(delay);delay.connect(fb);fb.connect(delay);
     delay.connect(wet);wet.connect(this.musicGain??this.masterGain);
@@ -69,9 +69,9 @@ export class AudioEngine{
   const set=(g:GainNode|undefined,v:number)=>{if(!g||!this.ctx)return;
    g.gain.cancelScheduledValues(this.ctx.currentTime);
    g.gain.setTargetAtTime(v,this.ctx.currentTime,.03);}; // 平滑趨近，避免直接改值 zipper 破音
-  set(this.masterGain,m*.65);
-  set(this.sfxGain,this.settings.sfx*.3);
-  set(this.musicGain,this.settings.music*.3);
+  set(this.masterGain,m*.5);
+  set(this.sfxGain,this.settings.sfx*.26);
+  set(this.musicGain,this.settings.music*.24);
   set(this.ambientGain,this.settings.ambient*.26);
   set(this.uiGain,this.settings.ui*.3);}
  save(){try{localStorage.setItem('er-audio',JSON.stringify(this.settings));}catch{}this.applyVolumes();}
@@ -84,7 +84,7 @@ export class AudioEngine{
   const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=SFX_PROFILE.lowpass;f.Q.value=.4;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.7,t+.012);
   g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(f);f.connect(g);g.connect(bus??this.sfxGain);o.start(t);o.stop(t+dur+.02);
+  o.connect(f);f.connect(g);g.connect(bus??this.sfxGain);o.onended=()=>{o.disconnect();f.disconnect();g.disconnect();};o.start(t);o.stop(t+dur+.02);
  }
  private noise(dur:number,vol:number,filterFreq:number,when=0,sweepTo?:number){
   if(!this.ctx||!this.sfxGain||this.settings.muted)return;
@@ -101,15 +101,15 @@ export class AudioEngine{
   const g=this.ctx.createGain();
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.03,dur*.3));
   g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  src.connect(f);f.connect(g);g.connect(this.sfxGain);src.start(t);
+  src.connect(f);f.connect(g);g.connect(this.sfxGain);src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};src.start(t);
  }
  play(name:SfxName){
   if(!this.ctx||this.settings.muted)return;
   const now=performance.now();if(now-(this.lastPlay.get(name)??0)<70)return;this.lastPlay.set(name,now);
   switch(name){
-   case 'swing':this.noise(.16,.3,SFX_PROFILE.swingBand[0],0,SFX_PROFILE.swingBand[1]);break;
-   case 'hit':this.noise(.1,.42,520);this.tone(SFX_PROFILE.hitThud[0],.13,'sine',.5,0,SFX_PROFILE.hitThud[1]);break;
-   case 'crit':this.noise(.18,.55,760);this.tone(SFX_PROFILE.critThud[0],.24,'sine',.65,0,SFX_PROFILE.critThud[1]);this.tone(233,.16,'triangle',.22,0,117);break;
+   case 'swing':this.noise(.18,.34,1800,0,320);this.tone(1568,.09,'triangle',.06,0,1046);break; // 金屬斬擊風聲+刃鳴
+   case 'hit':this.noise(.07,.5,900);this.noise(.16,.34,260);this.tone(96,.2,'sine',.72,0,40);this.tone(1244,.07,'triangle',.1,0,830);break; // 低頻重擊+金屬撞擊瞬態
+   case 'crit':this.noise(.1,.62,1100);this.noise(.26,.44,220);this.tone(84,.34,'sine',.85,0,34);this.tone(1866,.12,'triangle',.14,0,1244);this.tone(233,.2,'triangle',.24,0,98);break;
    case 'die':this.tone(SFX_PROFILE.dieGroan[0],.42,'triangle',.34,0,SFX_PROFILE.dieGroan[1]);this.noise(.3,.16,320);break;
    case 'chest':this.noise(.35,.18,420);[262,330,392].forEach((f,i)=>this.tone(f,.5,'triangle',.2,i*.07));break;
    case 'levelup':[262,330,392,523].forEach((f,i)=>this.tone(f,.55,'triangle',.24,i*.09));this.tone(131,.7,'sine',.3);break;
@@ -159,7 +159,7 @@ export class AudioEngine{
    f.connect(g);g.connect(this.ambientGain??this.musicGain);
    if(this.delaySend)g.connect(this.delaySend); // 共用延遲 send，不新建 feedback loop
    for(const det of[-4,4]){const o=this.ctx.createOscillator();o.type='triangle';
-    o.frequency.value=freq;o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.05);}
+    o.frequency.value=freq;o.detune.value=det;o.connect(f);o.onended=()=>{o.disconnect();};o.start(t);o.stop(t+dur+.05);}
   };
   const pluck=(freq:number,t:number,vol:number)=>{
    if(!this.ctx||!this.musicGain)return;
@@ -170,7 +170,7 @@ export class AudioEngine{
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);
    g.gain.exponentialRampToValueAtTime(.001,t+1.1);
    o.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(this.musicGain);
-   o.start(t);o.stop(t+1.15);o2.start(t);o2.stop(t+1.15);
+   o.onended=()=>{o.disconnect();o2.disconnect();f.disconnect();g.disconnect();g2.disconnect();};o.start(t);o.stop(t+1.15);o2.start(t);o2.stop(t+1.15);
   };
   const tick=()=>{
    if(!this.ctx||!this.musicGain||this.settings.muted)return;
@@ -187,7 +187,7 @@ export class AudioEngine{
    if(freq&&(intensity>0||this.step%2===0))pluck(freq/2,t,prof.pluckVol); // 王戰旋律密度加倍
    if(prof.bassEvery&&this.step%prof.bassEvery===1)pluck(chords[(this.step>>3)%chords.length][0]/2,t,.14);
    // 環境音：森林鳥鳴/沼澤水滴/遺跡鐘聲/火山低鼓/深淵 drone，低音量氛圍不搶戲。
-   const amb=(f:number,dur:number,vol:number,slide?:number)=>{if(!this.ctx||!this.ambientGain)return;const o=this.ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.ambientGain);o.start(t);o.stop(t+dur+.05);};
+   const amb=(f:number,dur:number,vol:number,slide?:number)=>{if(!this.ctx||!this.ambientGain)return;const o=this.ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.ambientGain);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+dur+.05);};
    if(prof.ambient==='birds'&&this.step%16===6){amb(880,.18,.035,660);amb(990,.14,.025,740);}
    if(prof.ambient==='drip'&&this.step%8===4)amb(520,.22,.05,180);
    if(prof.ambient==='bell'&&this.step%16===0){amb(392,1.6,.06);amb(587,1.2,.03);}

@@ -67,7 +67,7 @@ class Arena extends Phaser.Scene {
  private showNotice(text:string){const cam=this.cameras.main;const t=this.add.text(cam.width/2,70,text,{fontSize:'18px',color:'#ffe08a',backgroundColor:'#1a2436',padding:{x:10,y:6}}).setOrigin(0.5,0).setDepth(7).setScrollFactor(0);const scale=Math.min(1,(cam.width-16)/t.width);if(scale<1)t.setScale(scale);this.notices.push(t);this.tweens.add({targets:t,alpha:0,duration:2500,onComplete:()=>{t.destroy();this.notices=this.notices.filter(v=>v!==t);}});}
  // 階段 C：成就／每日目標新解鎖時彈跳提示（金幣已自動發放）。
  // 小王/大王出現提醒（2026-12-12 使用者定版）：中央橫幅顯示 5 秒後淡出消失，不常駐佔畫面。
- private showBossToast(title:string,name:string,color:string){this.bossToast?.destroy();const cam=this.cameras.main;const z=cam.zoom||1;const t=this.add.text(cam.width/2,cam.height/2+(cam.height*0.46-cam.height/2)/z,title+'\n'+name,{fontSize:'22px',fontStyle:'bold',color,align:'center',backgroundColor:'rgba(20,16,12,0.82)',padding:{x:16,y:9},stroke:'#141a17',strokeThickness:4}).setOrigin(0.5,0.5).setDepth(8).setScrollFactor(0).setAlpha(1);const scale=Math.min(1,260/t.width)/z;t.setScale(scale);this.bossToast=t;document.body.dataset.bossToast=title+' '+name;this.tweens.add({targets:t,scaleX:scale*1.06,scaleY:scale*1.06,duration:180,yoyo:true});setTimeout(()=>{if(this.bossToast===t)this.tweens.add({targets:t,alpha:0,duration:600});},4400);setTimeout(()=>{t.destroy();if(this.bossToast===t){this.bossToast=undefined;delete document.body.dataset.bossToast;}},5000);} // 真實時間 5 秒消失，不受幀率影響
+ private showBossToast(title:string,name:string,color:string){this.bossToast?.destroy();const cam=this.cameras.main;const z=cam.zoom||1;const t=this.add.text(cam.width/2,cam.height/2+(cam.height*0.18-cam.height/2)/z,title+'\n'+name,{fontSize:'22px',fontStyle:'bold',color,align:'center',backgroundColor:'rgba(20,16,12,0.35)',padding:{x:16,y:9},stroke:'#141a17',strokeThickness:4}).setOrigin(0.5,0.5).setDepth(8).setScrollFactor(0).setAlpha(.78);const scale=Math.min(1,260/t.width)/z;t.setScale(scale);this.bossToast=t;document.body.dataset.bossToast=title+' '+name;this.tweens.add({targets:t,alpha:.45,duration:420,yoyo:true,repeat:-1});setTimeout(()=>{if(this.bossToast===t)this.tweens.add({targets:t,alpha:0,duration:600});},4400);setTimeout(()=>{t.destroy();if(this.bossToast===t){this.bossToast=undefined;delete document.body.dataset.bossToast;}},5000);} // 真實時間 5 秒消失，不受幀率影響
  private showUnlocks(before:Profile,after:Profile){const d=diffUnlocked(before,after);for(const a of d.achievements)this.showNotice('成就解鎖：'+a.name+' ＋'+a.rewardGold+'G'+(a.title?'｜稱號「'+a.title+'」':''));for(const g of d.dailies)this.showNotice('每日目標完成：'+g.name+' ＋'+g.rewardGold+'G');}
  private setDomText(key:string,el:HTMLElement|undefined,text:string){if(el&&this.cacheText.get(key)!==text){this.cacheText.set(key,text);el.textContent=text;}}
  private gear(p:Profile){if(this.appearanceCache?.p!==p)this.appearanceCache={p,v:appearance(p)};return this.appearanceCache.v;}
@@ -165,7 +165,7 @@ class Arena extends Phaser.Scene {
  button(720,'自動選',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoPick:!a.autoPick});this.showNotice('自動選技能道具 '+(a.autoPick?'OFF（三選一停下手選）':'ON'));});
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
  button(455,'退出',()=>{const pr=this.state.profile;if(!pr.run)return;if(pr.run.phase!=='finished'){this.state.profile=finish(collectGroundDrops({...pr,run:{...pr.run,durationSec:Math.floor(Math.min(900,this.state.battle.time))}},this.state.battle),'exit');}if(this.state.battle.loot)this.state.battle.loot={...normalizeChest(this.state.battle.loot),offers:[]};this.cachedChoices=[];}); // 退出清掉選擇面板，結算畫面不被寶箱面板蓋住卡死
- button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;});
+ button(625,'覺醒',()=>{const before=this.state.battle.cooldowns?.awake;this.state.profile=awakeTick(this.state.profile,this.state.battle,0,true,true);this.castEvent=this.state.battle.cooldowns?.awake!==before;this.showNotice(this.castEvent?'覺醒發動！範圍傷害/回復（冷卻15秒）':(before??0)>0?'覺醒冷卻中 '+Math.ceil(before??0)+' 秒':'覺醒需先完成職業覺醒試煉，且150範圍內有敵人（冷卻15秒）');});
  button(0,'重置視角',()=>{const r=this.state.profile.run;this.camPos=r?{...this.state.battle.player}:{...this.townPos};this.userZoom=1;this.userRot=0;this.showNotice('視角已重置');});
  button(0,'音效開關',()=>{this.soundOn=!this.soundOn;audio.setMuted(!this.soundOn);this.showNotice(this.soundOn?'音效：開':'音效：關');});
  button(540,'結算',()=>{this.save();if(!this.blocked){const run=this.state.profile.run; if(run?.phase==='finished'&&run.outcome==='clear'&&!this.state.profile.inventory?.items.some(i=>i.id===run.id+'-reward')){try{this.state.profile=grant(this.state.profile,regionalReward(run.id+'-reward',this.state.battle.region??0,3,3,this.state.profile.job??'novice',Math.random,DUNGEON_EQUIP_TIER[this.state.battle.dungeonId??'forest']??1));}catch{this.hud.setText('背包已滿，通關獎勵裝備未發放，請先整理背包');}this.save();}if(!this.blocked){const before=this.state.profile;const runId=before.run?.id??'';const outcome=before.run?.outcome??'exit';const goldBefore=before.gold;this.state=settleSaved(localStorage);
@@ -604,7 +604,7 @@ class Arena extends Phaser.Scene {
   if(events.has('kingdomEnter'))this.showNotice('進入精靈國度！擊殺 10 隻小精靈！');
   if(events.has('kingdomBoss')){audio.play('boss');this.showBossToast('⚠ 大王出現！','精靈國度大王','#f0b84a');}
   if(events.has('kingdomReturn'))this.showNotice('回到原副本！時間回到進入精靈國度前！');
-  const bossDrops=b.bossDrops??[];if(bossDrops.length>this.prevBossDrops){const d=bossDrops[bossDrops.length-1];this.showNotice('掉落：'+rarityOf(d.quality).name+' '+d.name);if(d.quality==='legendary'||d.quality==='epic')audio.play('chest');this.prevBossDrops=bossDrops.length;}
+  const bossDrops=b.bossDrops??[];if(bossDrops.length>this.prevBossDrops){const d=bossDrops[bossDrops.length-1];this.showNotice('掉落：'+rarityOf(d.quality).name+' '+d.name);/* 撿取靜音：裝備掉落不播音效，視覺提示保留 */this.prevBossDrops=bossDrops.length;}
   if(r.progress.level>this.prevLevel){this.prevLevel=r.progress.level;pushFx({kind:'burst',x:b.player.x,y:b.player.y,t:0,ttl:.6});}
   if(b.chests)for(const ch of b.chests)drawChest(this.groundG(ch.y),ch.x,ch.y,now,this.upright);
   if(b.portal)drawPortal(g,b.portal.x,b.portal.y,now,this.upright);
@@ -704,7 +704,7 @@ class Arena extends Phaser.Scene {
   });
   for(let i=cardDrops.length;i<this.cardLabels.length;i++)this.cardLabels[i].setVisible(false);
   const carryCards=Object.values(r.carryCards??{}).reduce((a,n)=>a+n,0);
-  if(carryCards>this.prevCarryCards){this.showNotice('取得怪物卡片（本局 '+carryCards+' 張，結算帶出）');audio.play('chest');}
+  if(carryCards>this.prevCarryCards){this.showNotice('取得怪物卡片（本局 '+carryCards+' 張，結算帶出）');/* 撿取靜音 */}
   this.prevCarryCards=carryCards;
   const curDropKeys=new Set(b.drops.map(d=>d.x+','+d.y));
   for(const k of this.prevDropKeys)if(!curDropKeys.has(k)){const [x,y]=k.split(',').map(Number);pushFx({kind:'sparkle',x,y,t:0,ttl:.35});}

@@ -21,8 +21,9 @@ import {TALENT_NODES,TALENT_EDGES,nodeById,talentWeb,availableTalentPoints,total
 import type {Profile,Stats,Appearance} from './domain';
 import {defaultAppearance} from './domain';
 import {buy,claimQuest,dungeons} from './town';
-import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,type Difficulty} from './content';
-import {dungeonDropLines,monsterDropText,bossDropText} from './drop-info';
+import {difficulties,difficultyIds,difficultyUnlocked,monsterTypes,affixes,monsterLevelRangeText,bossNameFor,bossArtFor,type Difficulty} from './content';
+import {monsterDropText,bossDropText,EQUIP_DROP_TEXT,CARD_DROP_TEXT,CHEST_DROP_TEXT,qualityChanceText} from './drop-info';
+const MONSTER_ART=['slime','bat','skeleton','archer','charger','summoner','splitter'];
 import {miniBossTimes,bigBossTime} from './timed';
 import {jobs,skills,loadoutOf,toggleLoadout,LOADOUT_MAX,jobChangeStatus,type Job} from './skills';
 import {JOB_LIST,jobInfo,performJobChange,SECOND_JOB_NOTE} from './job-change';
@@ -272,13 +273,25 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const detail=document.createElement('div');detail.className='expedition-detail';panel.append(detail);
   const mins=miniBossTimes(null).map(t=>Math.round(t/60)).join('／');
   const lines=[
-   d.name+'｜建議 Lv.'+d.level+'｜15 分鐘限時',
-   '怪物：'+d.monsters.map(i=>monsterTypes[i].name).join('、'),
-   '小王 '+mins+' 分鐘｜大王 '+Math.round(bigBossTime(null)/60)+' 分鐘',
-   ...dungeonDropLines(d),
-   '詞綴：'+(diff==='normal'?'50% 無詞綴，否則隨機一項':'必有隨機一項')+'（'+Object.values(affixes).map(a=>a.name).join('／')+'）',
+   d.name+'｜建議 Lv.'+d.level+'｜15 分鐘限時｜'+monsterLevelRangeText(d.id)+'｜裝備 T'+(d.tier??1),
+   '小王 '+mins+' 分鐘｜大王 '+Math.round(bigBossTime(null)/60)+' 分鐘｜詞綴：'+(diff==='normal'?'50% 無詞綴，否則隨機一項':'必有隨機一項'),
+   '點怪物圖示看掉落說明',
   ];
   for(const line of lines){const row=document.createElement('div');row.textContent=line;detail.append(row);}
+  // 掉落說明圖示化（2026-12-13 使用者）：怪物圖示列點擊彈出說明，主面板不整段文字。
+  const iconRow=document.createElement('div');iconRow.className='drop-icon-row';detail.append(iconRow);
+  const pop=document.createElement('div');pop.className='drop-pop';pop.style.display='none';detail.append(pop);
+  const showPop=(title:string,text:string)=>{pop.textContent=title+'\n'+text;pop.style.display=pop.dataset.title===title&&pop.style.display!=='none'?'none':'block';pop.dataset.title=title;};
+  for(const t of d.monsters){const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',monsterTypes[t].name+'掉落');
+   b.innerHTML='<img alt=""><span></span>';(b.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[t]+'/s.png';
+   b.querySelector('span')!.textContent=monsterTypes[t].name;
+   b.onclick=()=>showPop(monsterTypes[t].name+'掉落',monsterDropText(t,d.region)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText);
+   iconRow.append(b);}
+  {const b=document.createElement('button');b.type='button';b.className='drop-icon boss';b.setAttribute('aria-label',bossNameFor(d.id)+'掉落');
+   b.innerHTML='<img alt=""><span></span>';(b.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+bossArtFor(d.id)+'/s.png';
+   b.querySelector('span')!.textContent=bossNameFor(d.id);
+   b.onclick=()=>showPop(bossNameFor(d.id)+'掉落',bossDropText(d.region,d.id)+'\n'+CARD_DROP_TEXT+'\n'+CHEST_DROP_TEXT);
+   iconRow.append(b);}
   const diffRow=document.createElement('div');diffRow.className='difficulty-row';detail.append(diffRow);
   const diffLabel=document.createElement('span');diffLabel.textContent='難度：'+diffDef.name+'（怪物HP ×'+diffDef.hpMul+'｜掉落 ×'+diffDef.dropMul+'｜經驗 ×'+diffDef.xpMul+'｜金幣 ×'+diffDef.goldMul+'）';
   diffRow.append(diffLabel);
@@ -593,7 +606,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    for(const def of ACHIEVEMENTS.filter(d=>d.category===cat)){const row=document.createElement('div');const done=a.unlocked[def.id]!==undefined;row.textContent=(done?'✓ ':'○ ')+def.name+'｜'+def.desc+'｜獎勵 '+def.rewardGold+'G'+(def.title?'｜稱號「'+def.title+'」':'')+'｜'+(done?'已解鎖':progressText(def,s));panel.append(row);}}
   const codex=codexProgress(p);const ch=document.createElement('h4');ch.textContent='圖鑑';panel.append(ch);
   const mLine=document.createElement('p');mLine.textContent='怪物圖鑑 '+codex.monsters.filter(m=>m.kills>0).length+'/7';panel.append(mLine);
-  for(const m of codex.monsters){const row=document.createElement('button');row.type='button';row.className='codex-monster';row.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄')+'｜點看掉落';panel.append(row);
+  for(const m of codex.monsters){const row=document.createElement('button');row.type='button';row.className='codex-monster';row.innerHTML='<img alt="" class="codex-icon"><span></span>';(row.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[m.type]+'/s.png';row.querySelector('span')!.textContent=m.name+'｜擊殺 '+m.kills+(m.kills>0?' ✓ 已收錄':' 未收錄')+'｜點看掉落';panel.append(row);
    const det=document.createElement('div');det.className='codex-drop-detail';det.style.display='none';
    det.textContent=['森林/沼澤（區域1）：'+monsterDropText(m.type,0),'遺跡/火山（區域2）：'+monsterDropText(m.type,1),'深淵（區域3）：'+monsterDropText(m.type,2),bossDropText(0)].join('\n');
    panel.append(det);row.onclick=()=>{det.style.display=det.style.display==='none'?'block':'none';};}

@@ -244,7 +244,8 @@ button:hover{filter:none}
 .exp-name{font-weight:700;font-size:16px;padding:2px 10px 0}
 .exp-meta{font-size:12px;color:#8a7a5c;padding:0 10px 8px}
 .expedition-detail{background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:12px;margin:8px 0;line-height:1.55}
-.codex-monster{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;min-height:44px}
+.codex-monster{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0;padding:6px 12px;min-height:44px}.codex-icon{width:44px;height:44px;object-fit:contain}
+.drop-icon-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.drop-icon{display:flex;flex-direction:column;align-items:center;gap:2px;width:76px;padding:6px 2px;background:#fff8e8;border:1px solid #b3a077;border-radius:12px;font-size:14px}.drop-icon img{width:56px;height:56px;object-fit:contain}.drop-icon.boss{border-color:#a04a3a}.drop-pop{white-space:pre-line;background:#fff8e8;border:1px solid #b3a077;border-radius:12px;padding:10px;margin:4px 0;line-height:1.5;font-size:15px}
 .codex-drop-detail{white-space:pre-line;background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:12px;margin:4px 0 8px;line-height:1.55}
 .difficulty-row{display:grid;gap:4px;margin:10px 0}
 .difficulty-slider{width:100%;height:36px;accent-color:#4a7a5c}
@@ -717,7 +718,7 @@ body.show-save #save-controls{display:flex!important}
 .char-bar-label{flex-basis:150px}.char-bar-val{flex-basis:90px}
 #town .char-tab{font-size:calc(30px*var(--font-scale,1));min-height:64px}
 .exp-name{font-size:calc(32px*var(--font-scale,1))}.exp-meta{font-size:calc(24px*var(--font-scale,1))}
-.expedition-detail,.codex-drop-detail{font-size:calc(27px*var(--font-scale,1))}
+.expedition-detail{font-size:15px;line-height:1.4}.expedition-detail .drop-icon{width:62px;font-size:12px}.expedition-detail .drop-icon img{width:42px;height:42px}#town .expedition-go{min-height:46px;font-size:16px}.codex-drop-detail{font-size:calc(20px*var(--font-scale,1))}
 .choices-title{font-size:calc(42px*var(--font-scale,1))}
 #battle-ui .choices button{font-size:calc(28px*var(--font-scale,1));min-height:150px}
 .choice-title{font-size:calc(34px*var(--font-scale,1))}
@@ -917,6 +918,28 @@ body.show-save #save-controls{display:flex!important}
 .creation-form .cf-chip{height:38px;min-height:38px!important}
 .creation-form .cf-summary{display:block}
 @media (max-height:700px){.creation-form .cf-preview{width:118px;height:177px}}
+
+/* 戰鬥 HUD 置中與文字不重疊（2026-12-13 使用者截圖） */
+#battle-ui .skill-bar{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:8px;max-width:100vw;justify-content:center}
+#battle-ui .loadout{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:88px;max-width:100vw}
+#battle-ui .loadout [data-loot]{justify-content:center;flex-wrap:nowrap}
+#battle-ui .skill-chip{width:64px;height:74px;padding:2px;gap:1px}
+#battle-ui .skill-icon img{width:30px;height:30px}
+#battle-ui .skill-name{font-size:11px;line-height:1.15;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#battle-ui .skill-lv{font-size:10px;line-height:1.15}
+#battle-ui .skill-cd-text{inset:auto;top:2px;right:3px;font-size:12px;background:#000a;border-radius:6px;padding:0 4px}
+#battle-ui .controls{width:196px}
+#battle-ui .controls button{font-size:14px!important;min-height:44px;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#battle-ui .loadout button{font-size:12px!important;padding:3px 5px;min-height:40px;white-space:nowrap}
+.expedition-detail,.expedition-detail *{font-size:14px!important;line-height:1.35!important}.expedition-detail .difficulty-slider{height:28px}.expedition-detail .expedition-go{min-height:44px!important;font-size:16px!important}
+.expedition-detail .drop-icon{width:56px}.expedition-detail .drop-icon img{width:36px;height:36px}
+#battle-ui .skill-info-panel{position:absolute;left:50%;transform:translateX(-50%);bottom:172px;top:auto;max-width:min(92vw,420px);z-index:12}#battle-ui .skill-info-text{font-size:22px!important;line-height:1.5;white-space:pre-wrap}
+
+/* 左上不重疊＋設定中上（2026-12-13 使用者截圖） */
+#battle-ui .settings{left:50%!important;right:auto!important;transform:translateX(-50%);top:8px!important;min-width:110px;height:48px;min-height:48px;font-size:18px!important;z-index:10}
+#battle-ui .vitals{top:8px;left:8px;max-width:42vw}
+#battle-ui .controls{top:190px;left:8px}
+#battle-ui .dps-detail{max-width:42vw}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
