@@ -60,6 +60,7 @@ button:disabled{opacity:.45;cursor:default}
 .radar [data-counts]{font-size:11px;line-height:1.45;background:#14241dbb;padding:3px 7px;border-radius:6px;margin-top:3px;text-align:left;overflow-wrap:anywhere}
 .controls{position:absolute;left:8px;top:176px;display:grid;gap:6px}
 .controls button{min-height:36px;padding:6px 10px;font-size:13px}
+.controls button.locked{opacity:.55;filter:grayscale(.6)}
 .battle-menu{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:grid;gap:6px;background:#17251eee;padding:10px;border-radius:10px;border:1px solid var(--line)}
 .loadout{position:absolute;bottom:76px;right:8px;max-width:46vw;display:grid;gap:4px}
 .loadout [data-loot]{display:flex;gap:5px;justify-content:flex-end;pointer-events:auto}
@@ -940,6 +941,50 @@ body.show-save #save-controls{display:flex!important}
 #battle-ui .vitals{top:8px;left:8px;max-width:42vw}
 #battle-ui .controls{top:190px;left:8px}
 #battle-ui .dps-detail{max-width:42vw}
+
+/* 結算全螢幕圖示格（2026-12-13 使用者：覆蓋整個面板、圖片替代大量文字、整齊一目了然） */
+.settlement-report{top:0!important;left:0!important;transform:none!important;width:100dvw!important;max-width:100dvw;height:100dvh;max-height:100dvh;border:none;border-radius:0;z-index:40;background:#1d2a24!important}
+#battle-ui:has(.settlement-report:not([hidden])) .settings,#battle-ui:has(.settlement-report:not([hidden])) .vitals,#battle-ui:has(.settlement-report:not([hidden])) .radar,#battle-ui:has(.settlement-report:not([hidden])) .controls,#battle-ui:has(.settlement-report:not([hidden])) .skill-bar,#battle-ui:has(.settlement-report:not([hidden])) .loadout,#battle-ui:has(.settlement-report:not([hidden])) .battle-status{display:none!important}
+.settlement-body{padding:18px clamp(14px,4vw,44px) 10px;max-width:860px;width:100%;margin:0 auto;box-sizing:border-box}
+.settlement-title{font-size:calc(34px*var(--font-scale,1));text-align:center;margin:4px 0 12px}
+.settlement-head{font-size:calc(24px*var(--font-scale,1));margin:16px 0 8px}
+.settle-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.settle-stat{display:flex;flex-direction:column;align-items:center;gap:1px;background:#ffffff14;border:1px solid #ffffff2a;border-radius:12px;padding:8px 4px}
+.settle-stat.dim{opacity:.62}
+.settle-stat-icon{font-size:24px;line-height:1.1}
+.settle-stat-val{font-size:calc(24px*var(--font-scale,1));line-height:1.15}
+.settle-stat-label{font-size:calc(15px*var(--font-scale,1));opacity:.85;text-align:center}
+.settle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+.settle-cell{display:flex;flex-direction:column;align-items:center;gap:2px;background:#ffffff12;border:2px solid #888;border-radius:14px;padding:10px 5px;cursor:pointer;color:#fff;min-height:104px}
+.settle-cell.selected{background:#ffe08a33;box-shadow:0 0 0 2px #ffe08a inset}
+.settle-cell-icon{font-size:40px;line-height:1.15}
+.settle-cell-img{width:52px;height:52px;object-fit:contain}
+.settle-cell-name{font-size:calc(17px*var(--font-scale,1));font-weight:750;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.settle-cell-sub{font-size:calc(14px*var(--font-scale,1));opacity:.88;text-align:center;line-height:1.3}
+.settle-detail{margin-top:10px;background:#00000038;border:1px solid #ffe08a66;border-radius:12px;padding:11px 13px;font-size:calc(19px*var(--font-scale,1));line-height:1.5;overflow-wrap:anywhere}
+.settle-note{font-size:calc(15px*var(--font-scale,1));opacity:.85}
+#battle-ui .settlement-return{margin:10px clamp(14px,4vw,44px) calc(14px + env(safe-area-inset-bottom));min-height:68px}
+@media (orientation:portrait){.settle-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.settle-stats{grid-template-columns:repeat(3,1fr)}}
+
+/* 裝備頁紙娃娃完整置中放大、髮型貼合（2026-12-13 使用者截圖：頭被裁、髮型過大、比例怪）
+   根因：舊 CSS scale(1.85)+translateY(-62px) 把角色放大裁切。改為只裁透明邊距：
+   素體/髮型同為 192x288 畫布（內容頭頂 y91、腳底 y227），同尺寸同位移疊放必然貼合。 */
+.paper-doll{align-items:center;max-width:640px}
+.doll-center{position:relative;width:176px;height:264px;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,#f3e8c8,#e7d7ae);margin:0 auto;flex:0 0 auto}
+.doll-center canvas{position:absolute;left:50%;top:0;width:176px;height:264px;transform:translateX(-50%)}
+.doll-worn{position:absolute;left:0;right:0;bottom:2px;font-size:17px;text-align:center;text-shadow:0 1px 3px #fff8}
+.doll-slot .cell-name,.doll-slot .cell-sub{white-space:normal;overflow-wrap:anywhere}
+@media (orientation:portrait){
+ .doll-center{width:148px;height:240px}
+ .doll-center canvas{top:2px;width:148px;height:222px}
+ .paper-doll{gap:5px}
+ .doll-slot{padding:5px 2px;min-height:56px}
+}
+
+.char-tabs{flex-wrap:wrap}
+#town .char-tab{flex:1 1 28%;font-size:calc(21px*var(--font-scale,1));min-height:52px;white-space:nowrap}
+
+@media (orientation:portrait){.doll-slot .cell-name{font-size:12.5px}.doll-slot .cell-sub{font-size:10.5px}.doll-slot .cell-icon{font-size:20px}}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。

@@ -64,12 +64,21 @@ export function cardBonusPer(id:string):number{
 export function cardEffectText(id:string):string{
  return '收藏每張 '+statNames[cardStatKey(id)]+' +'+cardBonusPer(id)+'（每種最多計 '+BALANCE.cards.bonusCapPerType+' 張）';
 }
-export function cardDropChance(e:{elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean}):number{
+// 掉寶率對卡片機率的加成（2026-12-13 使用者規則）：相對加成上限 +10%，
+// 不管掉寶率多高都不超過（遞減收益 d=掉寶率/100，加成=10%×d/(1+d)，漸近上限）。
+export const CARD_TREASURE_BOOST_CAP=0.10;
+export function cardTreasureBoost(treasure:number):number{
+ const d=Math.max(0,treasure)/100;return CARD_TREASURE_BOOST_CAP*d/(1+d);
+}
+export function cardBaseChance(e:{elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean}):number{
  const c=BALANCE.cards;
- if(e.bigBoss||e.kingdomBoss)return c.bigChance;
- if(e.boss||e.kingdomMini)return c.miniChance;
- if(e.elite)return c.eliteChance;
- return c.normalChance;
+ if(e.bigBoss||e.kingdomBoss)return c.bigChance; // 王卡 0.1%
+ if(e.boss||e.kingdomMini)return c.miniChance; // 小王 0.5%
+ if(e.elite)return c.eliteChance; // 精英屬小怪類 1%
+ return c.normalChance; // 小怪 1%
+}
+export function cardDropChance(e:{elite?:boolean;boss?:boolean;bigBoss?:boolean;kingdomMini?:boolean;kingdomBoss?:boolean},treasure=0):number{
+ return cardBaseChance(e)*(1+cardTreasureBoost(treasure));
 }
 // 收藏加成總和（併入 effective）。
 export function cardBonus(p:Profile):Partial<Stats>{

@@ -33,7 +33,7 @@ export type Projectile=Point&{vx:number;vy:number;dmg:number;kind:'arrow'|'magic
 export type BossDrop={name:string;quality:string;x?:number;y?:number;slot?:string};
 export type ElfState={planned:boolean;spawnAt:number;state:'waiting'|'active'|'escaped'|'killed'|'done';countdown:number};
 export type KingdomState={minisSpawned:number;minisKilled:number;bigSpawned:boolean};
-export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};vel?:{x:number;y:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;buffs?:Record<string,{active:number;cd:number;applied?:number}>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[];cardDrops?:{id:string;x:number;y:number}[];arrows?:Projectile[];combo?:number;comboT?:number;bestCombo?:number;talent?:{stacks:number;rage:number;sac:number;undying?:boolean;guardCd:number}};
+export type Battle={report?:Report;healing?:number;received?:number;bossWave?:number;chest?:Point;timeLimit?:number;motion?:{x:number;y:number;time:number;escape:number};vel?:{x:number;y:number};allies?:Ally[];goal?:number;loot?:ChestState;chests:Point[];dungeonId?:string;miniBosses?:number;bigBossSpawned?:boolean;settleAt?:number;elf?:ElfState;portal?:Point;kingdom?:KingdomState;kingdomReturn?:{time:number;battle:Battle};autoChoose?:boolean;cooldowns?:Record<string,number>;buffs?:Record<string,{active:number;cd:number;applied?:number}>;player:Point;enemies:Enemy[];drops:Drop[];time:number;spawn:number;attack:number;kills:number;region?:number;difficulty?:Difficulty;affix?:AffixId|null;eliteKills?:number;bossKills?:number;bossDrops?:BossDrop[];cardDrops?:{id:string;x:number;y:number}[];healDrops?:Point[];arrows?:Projectile[];combo?:number;comboT?:number;bestCombo?:number;talent?:{stacks:number;rage:number;sac:number;undying?:boolean;guardCd:number}};
 
 // 結算自動回收（2026-12-12 使用者要求）：結算時地上未撿的經驗/金幣/卡片直接吸到身上帶出，
 // 裝備掉落當下已 grant 進背包（背包滿時依既有規則未發放、不假造），一併計入回收標示。
@@ -79,13 +79,14 @@ export function clampToArena<T extends Point>(pt:T,margin=ARENA.dropMargin):T{
 export function clampBattleDrops(b:Battle):void{
  for(const d of b.drops){clampToArena(d);pushOutOfProps(d,6);}
  for(const c of b.chests??[]){clampToArena(c);pushOutOfProps(c,10);}
+ for(const h of b.healDrops??[]){clampToArena(h);pushOutOfProps(h,6);}
  for(const d of b.bossDrops??[])if(d.x!==undefined&&d.y!==undefined){const pt={x:d.x,y:d.y};clampToArena(pt);pushOutOfProps(pt,8);d.x=pt.x;d.y=pt.y;}
  for(const d of b.cardDrops??[]){clampToArena(d);pushOutOfProps(d,8);}
  if(b.portal)clampToArena(b.portal);
 }
 export type HitFx={x:number;y:number;n:number;crit:boolean};
 function toward(a:Point,b:Point,s:number){const d=distance(a,b);return d?{x:(b.x-a.x)/d*s,y:(b.y-a.y)/d*s}:{x:0,y:0};}
-export type BattleEvent=`cast:${string}`|`attack:${string}`|`matk:${string}`|`combo:${number}`|'attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn'|'cardDrop'|'cardPickup';
+export type BattleEvent=`cast:${string}`|`attack:${string}`|`matk:${string}`|`combo:${number}`|'attack'|'cast'|'hit'|'death'|'bossPhase'|'bossWarn'|'miniBoss'|'bigBoss'|'bossDown'|'elfSpawn'|'elfEscape'|'elfKilled'|'kingdomEnter'|'kingdomBoss'|'kingdomReturn'|'cardDrop'|'cardPickup'|'healPickup';
 export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{profile:Profile;battle:Battle;events?:BattleEvent[];hits?:HitFx[]}{
  if(p.run?.phase!=='active'){clampBattleDrops(old);return {profile:p,battle:old};}
  // 升級三選一彈出時計時暫停（battle 不推進，b.time 不增加），避免玩家被懲罰。
@@ -259,17 +260,23 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   if(cores.has('sacrifice')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.sac++;if(b.talent.sac>=10){b.talent.sac=0;for(const q of b.enemies)if(q.hp>0&&distance(q,b.player)<150)deal(b,q,(16+p.run!.progress.level*2.5)*(1+(tfx.explode??0)/100),'player');events.push('cast');}}
 
   p=harvest(trialKill(petXP(p)),region,Math.min(e.type??0,2),!!e.boss);
-  const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate+dv.legendBonus;
+  const dropChance=e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate; // 裝備掉落機率固定，掉寶率只提高品質機率（rollQualityTreasure），不影響掉率
   if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const minTier=e.bigBoss?3:e.boss?2:e.elite?1:0;const item=regionalReward(id,region,e.boss?3:Math.min(e.type??0,3),qualityTier(rollQualityTreasure(treasureRate(p),Math.random,minTier)),p.job??'novice',Math.random,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
   // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
   if(Math.random()<BALANCE.chest.dropChance&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push(clampToArena({x:e.x,y:e.y}));
-  // 怪物卡片掉落：種類與被擊殺怪物一致，精英/小王/大王機率較高（balance.cards）。
-  if(Math.random()<cardDropChance(e)){(b.cardDrops??=[]).push(clampToArena({id:cardIdFor(e,b.dungeonId??p.run?.dungeon),x:e.x+10,y:e.y-6}));events.push('cardDrop');}
+  // 怪物卡片掉落：小怪1%/小王0.5%/王卡0.1%，掉寶加成相對上限+10%（cards.cardDropChance）。
+  if(Math.random()<cardDropChance(e,treasureRate(p))){(b.cardDrops??=[]).push(clampToArena({id:cardIdFor(e,b.dungeonId??p.run?.dungeon),x:e.x+10,y:e.y-6}));events.push('cardDrop');}
+  // 補血道具（2026-12-13 使用者規則）：小怪（普通怪，非精英/小王/大王/精靈國度小王）
+  // 20% 掉落，拾取回復 20% 最大血量；其餘回復來源為回復技能/吸血/再生與天賦節點。
+  if(!e.boss&&!e.elite&&!e.kingdomMini&&Math.random()<BALANCE.healDrop.chance&&(b.healDrops?.length??0)<BALANCE.healDrop.maxOnGround)(b.healDrops??=[]).push(clampToArena({x:e.x-12,y:e.y-4}));
   const monsterLevel=e.level??monsterLevelAt(b.dungeonId??p.run?.dungeon,b.time,e.bigBoss?'big':e.boss?'mini':e.elite?'elite':'normal');b.drops.push(clampToArena({x:e.x,y:e.y,xp:Math.max(1,Math.round(monsterLevelXp(monsterLevel)*diff.xpMul*expDecayFactor(p.character.level,monsterLevel)/(1+Math.max(0,(p.run?.progress.level??1)-12)/18))),gold:Math.round((BALANCE.kill.gold+dv.dropGold)*diff.dropMul*(affix==='rich'?BALANCE.affix.richGoldMul:1)*(e.elite?BALANCE.elite.goldMul:1))}));return false;});
  b.enemies.push(...spawned);
  // 磁吸拾取：120px 內掉落飛向玩家（越近越快），邊界附近也不會撿不到。
  const magnetR=ARENA.magnetRadius+Math.min(160,(b.combo??0)*1.2);for(const d of b.drops){const dist=distance(d,b.player);if(dist<magnetR&&dist>1&&p.run?.phase==='active'){const pull=Math.min(dist,(300+(magnetR-dist)*4)*dt);d.x+=(b.player.x-d.x)/dist*pull;d.y+=(b.player.y-d.y)/dist*pull;}}
  b.drops=b.drops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius)return true;if(p.run?.phase!=='active')return true;p=reward(p,d.xp,d.gold+Math.round(b.loot?.owned.fortune??0),BALANCE.kill.skillXp);return false;});
+ // 補血道具磁吸拾取：滿血時不磁吸不拾取、留在地上不浪費；拾取靜音，回復 20% 最大血量。
+ if(b.healDrops?.length&&p.run&&p.run.hp<p.run.maxHp){for(const d of b.healDrops){const dist=distance(d,b.player);if(dist<ARENA.magnetRadius&&dist>1&&p.run?.phase==='active'){const pull=Math.min(dist,(300+(ARENA.magnetRadius-dist)*4)*dt);d.x+=(b.player.x-d.x)/dist*pull;d.y+=(b.player.y-d.y)/dist*pull;}}
+  b.healDrops=b.healDrops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius||p.run?.phase!=='active'||p.run.hp>=p.run.maxHp)return true;const run=p.run!;const amount=Math.round(run.maxHp*BALANCE.healDrop.healFrac);const before=run.hp;p={...p,run:{...run,hp:Math.min(run.maxHp,run.hp+amount)}};b.healing=(b.healing??0)+(p.run!.hp-before);events.push('healPickup');return false;});}
  // 卡片磁吸拾取：進本局 carryCards，結算帶出存入收藏。
  if(b.cardDrops?.length){for(const d of b.cardDrops){const dist=distance(d,b.player);if(dist<ARENA.magnetRadius&&dist>1&&p.run?.phase==='active'){const pull=Math.min(dist,(260+(ARENA.magnetRadius-dist)*4)*dt);d.x+=(b.player.x-d.x)/dist*pull;d.y+=(b.player.y-d.y)/dist*pull;}}
   b.cardDrops=b.cardDrops.filter(d=>{if(distance(d,b.player)>ARENA.pickupRadius||p.run?.phase!=='active')return true;const run=p.run!;p={...p,run:{...run,carryCards:{...(run.carryCards??{}),[d.id]:((run.carryCards??{})[d.id]??0)+1}}};events.push('cardPickup');return false;});}
@@ -284,6 +291,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   restored.drops=[...(restored.drops??[]),...b.drops];
   restored.chests=[...(restored.chests??[]),...b.chests].slice(0,BALANCE.chest.maxOnGround);
   restored.cardDrops=[...(restored.cardDrops??[]),...(b.cardDrops??[])];
+  restored.healDrops=[...(restored.healDrops??[]),...(b.healDrops??[])].slice(0,BALANCE.healDrop.maxOnGround);
   p=grantElfKingdomRewards(p,region,Math.random,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);
   for(const k of Object.keys(b) as (keyof Battle)[])delete b[k];
   Object.assign(b,restored);
@@ -302,7 +310,7 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   const returnTime=b.time;
   b.kingdomReturn={time:returnTime,battle:saved};
   b.kingdom={minisSpawned:0,minisKilled:0,bigSpawned:false};
-  b.enemies=[];b.drops=[];b.chests=[];b.spawn=2;b.time=0;b.attack=0;
+  b.enemies=[];b.drops=[];b.chests=[];b.healDrops=[];b.spawn=2;b.time=0;b.attack=0;
   delete b.portal;delete b.settleAt;
   events.push('kingdomEnter');
  }

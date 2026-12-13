@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {profile} from './domain';
-import {assistOf,withAssist,pickAutoSkill,pickAutoLoot,autoSellRunItems} from './assist';
+import {assistOf,withAssist,pickAutoSkill,pickAutoLoot,autoSellRunItems,autoIdleUnlocked,effectiveAutoIdle} from './assist';
 import {bulkRemove,makeItem,equip,lockItem} from './equipment';
 import {step,freshBattle} from './combat';
 
@@ -43,6 +43,27 @@ describe('assist settings',()=>{
   const old=profile();old.assist={...assistOf(old),autoMove:false,autoSkill:false,autoChest:false};
   delete old.assist.autoIdle;delete old.assist.autoPick;
   expect(assistOf(old).autoIdle).toBe(false);expect(assistOf(old).autoPick).toBe(false);
+ });
+ it('auto idle is locked per dungeon until that dungeon is cleared',()=>{
+  // 未通關：偏好開啟也不生效；自動選獨立不受鎖
+  let p=withAssist(profile(),{autoIdle:true,autoPick:true});
+  expect(autoIdleUnlocked(p,'forest')).toBe(false);
+  expect(effectiveAutoIdle(p,'forest')).toBe(false);
+  expect(assistOf(p).autoPick).toBe(true);
+  // 通關該關任一難度後解鎖該關；其他關仍鎖定
+  p={...p,records:{clears:{'forest:normal':1}}};
+  expect(autoIdleUnlocked(p,'forest')).toBe(true);
+  expect(effectiveAutoIdle(p,'forest')).toBe(true);
+  expect(effectiveAutoIdle(p,'mist')).toBe(false);
+  // 解鎖後仍尊重偏好開關關閉
+  expect(effectiveAutoIdle(withAssist(p,{autoIdle:false}),'forest')).toBe(false);
+  // 舊存檔已通關記錄保留解鎖（records 直接沿用，無新欄位）
+  const old={...profile(),records:{clears:{'mist:hard':2,'abyss:normal':1}}};
+  expect(effectiveAutoIdle(old,'mist')).toBe(true);
+  expect(effectiveAutoIdle(old,'abyss')).toBe(true);
+  expect(effectiveAutoIdle(old,'ruins')).toBe(false);
+  // 無關卡上下文不生效
+  expect(effectiveAutoIdle(p,undefined)).toBe(false);
  });
  it('bulk sell protects locked and equipped',()=>{
   let p=profile();

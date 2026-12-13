@@ -42,9 +42,9 @@ describe('balance acceptance v8 (seeded simulation)',()=>{
  it('drop expectations per run are in band',()=>{
   // 每局約1150擊殺、精英約7%、王5隻保底
   const equipPerRun=1150*0.93*BALANCE.boss.dropRate+1150*0.07*BALANCE.boss.eliteDropRate+5;
-  const cardsPerRun=1150*0.93*BALANCE.cards.normalChance+1150*0.07*BALANCE.cards.eliteChance+4*BALANCE.cards.miniChance+1;
+  const cardsPerRun=1150*0.93*BALANCE.cards.normalChance+1150*0.07*BALANCE.cards.eliteChance+4*BALANCE.cards.miniChance+1*BALANCE.cards.bigChance; // 小怪1%/小王0.5%/王卡0.1%：每局期望約11.5張（多為小怪卡）
   expect(equipPerRun).toBeLessThan(9);
-  expect(cardsPerRun).toBeLessThan(13);
+  expect(cardsPerRun).toBeGreaterThan(11);expect(cardsPerRun).toBeLessThan(12);
  });
  it('new player: first forest run clearable naked, dungeon level calibrated',()=>{
   Math.random=rng(20261212);

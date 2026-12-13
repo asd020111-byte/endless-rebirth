@@ -30,13 +30,13 @@ import {monsterTypes} from './content';
 import {monsterTier} from './monster-art';
 import {townUI} from './town-ui';
 import {mountTutorial,autoAdvanceTutorial,advanceTutorial,skipTutorial} from './tutorial';
-import {autoSellRunItems,recordSettleStats,assistOf,withAssist} from './assist';
+import {autoSellRunItems,recordSettleStats,assistOf,withAssist,autoIdleUnlocked,effectiveAutoIdle} from './assist';
 import {cardName,cardTierOf,cardTierQuality} from './cards';
 import {displaySettings,applyFontSize} from './display-settings';
 import {townMap,setTownMinimapPos,mapToWorld,worldToMap,blockedAtWorld,moveTownCollision,nearestWalkableTown,townPath,nearestNpc,npcs,TOWN_WORLD,NPC_POINTS,nearestNpcPoint} from './town-map';
 import {plazaGroundTexture,fountainTexture,buildingTexture,BUILDINGS,PLAZA} from './town-plaza';
 import {checkAchievements,diffUnlocked} from './achievements';
-import {dungeon,enterRun} from './town';
+import {dungeon,enterRun,dungeons} from './town';
 import {skills} from './skills';
 import {ArtRenderer} from './render-art';
 import {MonsterRenderer} from './monster-art';
@@ -47,7 +47,7 @@ import {direction,type Direction,type Action} from './art';
 import {World3D,type WorldMode} from './world3d';
 class Arena extends Phaser.Scene {
  private motion=new CombatAnimation();
- private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:312,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:312,labelText:'鐵匠',frames:4},{id:'guild',x:150,y:388,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:650,y:388,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:238,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private characterDeleted=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
+ private cachedChoices:ReturnType<typeof choices>=[];private choiceKey='';private choiceFrozen=false;private castEvent=false;private battleUI!:BattleUI;private characterArt!:ArtRenderer;private monsterArt!:MonsterRenderer;private monsterOverlay!:Phaser.GameObjects.Graphics;private state!:Snapshot;private art!:Phaser.GameObjects.Graphics;private hud!:Phaser.GameObjects.Text;private keys!:Record<string,Phaser.Input.Keyboard.Key>;private joy={x:0,y:0};private origin:{x:number;y:number}|null=null;private groundPool:Phaser.GameObjects.Graphics[]=[];private groundIdx=0;private holdVec:Vec={x:0,y:0};private gesture:{downAt:number;downX:number;downY:number;holding:boolean}|null=null;private battleTarget:{x:number;y:number}|null=null;private soundOn=true;private audioCtx?:AudioContext;private lastSound=0;private hitStopMs=0;private camPos={x:400,y:382};private userZoom=1;private userRot=0;private camRot=0;private upright=0;private cacheText=new Map<string,string>();private lastLabelsKey='';private appearanceCache:{p:unknown;v:ReturnType<typeof appearance>}|null=null;private dungeonGround?:Phaser.GameObjects.Image;private groundBackdrop:Phaser.GameObjects.Image[]=[];private backdropKey='';private dungeonProps:Phaser.GameObjects.Image[]=[];private townProps:Phaser.GameObjects.Image[]=[];private npcSprites:{id:string;x:number;y:number;labelText:string;frames:number;img?:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Image;label?:Phaser.GameObjects.Text}[]=[{id:'innkeeper',x:150,y:312,labelText:'旅館老闆娘',frames:1},{id:'blacksmith',x:650,y:312,labelText:'鐵匠',frames:4},{id:'guild',x:150,y:388,labelText:'公會接待員',frames:1},{id:'gatekeeper',x:650,y:388,labelText:'副本守門人',frames:1},{id:'merchant',x:400,y:238,labelText:'商人',frames:4}];private pendingNpc='';private npcLoading=false;private prevKills=0;private prevGoldSfx=0;private prevOffers=false;private prevElf='';private prevBigBoss=false;private prevPhase='';private dropLabels:Phaser.GameObjects.Text[]=[];private cardLabels:Phaser.GameObjects.Text[]=[];private healLabels:Phaser.GameObjects.Text[]=[];private prevCarryCards=0;private floatJoy?:HTMLElement;private floatKnob?:HTMLElement;private tierLabels:Phaser.GameObjects.Text[]=[];private dungeonGroundId='';private dmgPool:Phaser.GameObjects.Text[]=[];private auto=true;private speed=1;private adaptiveSpeed=false;private elapsed=0;private blocked=false;private characterDeleted=false;private town!:HTMLElement;private townOpen=true;private townToggle!:HTMLElement;private lastTown:unknown;private notices:Phaser.GameObjects.Text[]=[];private bossToast?:Phaser.GameObjects.Text;private renderPos:{x:number;y:number}|null=null;private options:Phaser.GameObjects.Text[]=[];
  private facing:Direction='s';private fx:Fx[]=[];private prevEnemies:Tracked[]=[];private prevDropKeys=new Set<string>();private flashSpots:{x:number;y:number;until:number}[]=[];private prevLevel=1;private prevRunId='';private prevBossDrops=0;private playerFlashUntil=0;private dmgTexts:Phaser.GameObjects.Text[]=[];private walkPhase=0;private attackT=1;private stepAcc=0;private townVel={x:0,y:0};private clickStuckMs=0;private prevStepPos:{x:number;y:number}|null=null;private townMoving=false;private lastShakeAt=-9;private pendingTap:{x:number;y:number}|null=null;private townGround?:Phaser.GameObjects.Image;
  // R1：主城玩家在世界裡的位置（世界座標 800×600，出生在中央十字路口南側土路上，
  // 不再是固定 (400,300) 的待機圖；真正的移動發生在世界裡，不在小地圖上）。
@@ -161,7 +161,10 @@ class Arena extends Phaser.Scene {
 
  button(80,'生命藥水',()=>{this.state.profile=drink(this.state.profile,this.state.battle);});
  button(90,'暫停/續玩',()=>{const p=this.state.profile;if(!p.run||p.run.phase==='finished')return;this.state.profile=p.run.phase==='paused'?resume(p):pause(p);});
- button(230,'自動掛機',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoIdle:!a.autoIdle});this.showNotice('自動掛機 '+(a.autoIdle?'OFF（手動移動）':'ON'));});
+ button(230,'自動掛機',()=>{const prof=this.state.profile;const dungeonId=prof.run?.dungeon??this.state.battle.dungeonId;
+  // 逐關鎖定：未通關該關不可開啟自動掛機，按鈕只提示解鎖條件、不切換偏好。
+  if(!autoIdleUnlocked(prof,dungeonId)){const name=dungeons.find(d=>d.id===dungeonId)?.name??'本關卡';try{this.battleUI?.showNotice('🔒 自動掛機未解鎖：先通關「'+name+'」後才能開啟');}catch{this.showNotice('🔒 自動掛機未解鎖：先通關「'+name+'」後才能開啟');}return;}
+  const a=assistOf(prof);this.state.profile=withAssist(prof,{autoIdle:!a.autoIdle});this.showNotice('自動掛機 '+(a.autoIdle?'OFF（手動移動）':'ON'));});
  button(720,'自動選',()=>{const a=assistOf(this.state.profile);this.state.profile=withAssist(this.state.profile,{autoPick:!a.autoPick});this.showNotice('自動選技能道具 '+(a.autoPick?'OFF（三選一停下手選）':'ON'));});
  button(355,'速度',()=>{if(this.adaptiveSpeed){this.adaptiveSpeed=false;this.speed=1;}else if(this.speed===1)this.speed=2;else this.adaptiveSpeed=true;});
  button(455,'退出',()=>{const pr=this.state.profile;if(!pr.run)return;if(pr.run.phase!=='finished'){this.state.profile=finish(collectGroundDrops({...pr,run:{...pr.run,durationSec:Math.floor(Math.min(900,this.state.battle.time))}},this.state.battle),'exit');}if(this.state.battle.loot)this.state.battle.loot={...normalizeChest(this.state.battle.loot),offers:[]};this.cachedChoices=[];}); // 退出清掉選擇面板，結算畫面不被寶箱面板蓋住卡死
@@ -598,6 +601,7 @@ class Arena extends Phaser.Scene {
   if(events.has('hit')){audio.play('hurt');this.playerFlashUntil=now+.2;}
   if(events.has('bossPhase')){const boss=b.enemies.find(e=>e.boss);if(boss){this.showNotice('BOSS 進入第 '+((boss.phase??0)+1)+' 階段！');pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:.8,color:0xff5544});audio.play('boss');}}
   if(events.has('bossDown')){this.showNotice('大 BOSS 擊殺！通關結算中…');if(disp.shake)this.cameras.main.shake(280,.008);this.hitStopMs=Math.max(this.hitStopMs,70);const boss=b.enemies.find(e=>e.boss);if(boss)pushFx({kind:'burst',x:boss.x,y:boss.y,t:0,ttl:1,color:0xf0b84a,power:3});}
+  if(events.has('healPickup'))this.showNotice('💚 補血道具：回復 20% 最大血量');/* 撿取靜音 */
   if(events.has('elfSpawn'))this.showNotice('小精靈已出現！30 秒內打 15 下！');
   if(events.has('elfEscape'))this.showNotice('小精靈逃走了！「還要再練練！」');
   if(events.has('elfKilled'))this.showNotice('小精靈被打倒了！傳送門開啟了！');
@@ -658,6 +662,22 @@ class Arena extends Phaser.Scene {
    for(let i=li;i<this.tierLabels.length;i++)this.tierLabels[i].setVisible(false);}
   for(const a of b.allies??[]){billboard(g,a.x,a.y+2,this.upright,(bx,by)=>{g.fillStyle(0x000000,.3);g.fillEllipse(bx,by,18,5);});if(a.hp>0)billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'walk',phase:this.walkPhase,attackT:1,flash:false,body:'male',scale:1.1,tunic:0xc9a24a,hair:0x3a2a1a}));else billboard(g,a.x,a.y,this.upright,(bx,by)=>drawChibi(g,bx,by,{face:'front',action:'death',phase:0,attackT:1,flash:false,body:'male',scale:1.1,tunic:0x8a8a8a,hair:0x3a2a1a}));billboard(g,a.x,a.y,this.upright,(bx,by)=>{g.fillStyle(0x222222).fillRect(bx-15,by-20,30,4);g.fillStyle(0x79c990).fillRect(bx-15,by-20,30*a.hp/100,4);});}
   for(const d of b.drops)drawDrop(this.groundG(d.y),d.x,d.y,now,this.upright);
+  // 地上補血道具：綠色藥瓶＋十字＋光圈，X/Y 定住貼地（小怪 20% 掉落，回復 20% 最大血量）。
+  (b.healDrops??[]).forEach((d,i)=>{const g=this.groundG(d.y);const pulse=.75+.25*Math.sin(now*4+i);
+   billboard(g,d.x,d.y,this.upright,(bx,by)=>{
+    g.fillStyle(0x000000,.4);g.fillEllipse(bx,by+3,16,5);
+    g.lineStyle(1.5,0x57c46a,.9*pulse);g.strokeEllipse(bx,by+2,18,7);
+    g.fillStyle(0x2e7d4f,1);g.fillRoundedRect(bx-5,by-16,10,15,4);
+    g.fillStyle(0x8fe3a8,1);g.fillRoundedRect(bx-3.5,by-14.5,7,12,3);
+    g.fillStyle(0xffffff,1);g.fillRect(bx-1.2,by-13,2.4,7);g.fillRect(bx-3.5,by-10.7,7,2.4);
+    g.fillStyle(0x6b4a2a,1);g.fillRect(bx-2.5,by-19,5,3.5);
+   });
+   let label=this.healLabels[i];
+   if(!label){label=this.add.text(0,0,'',{fontSize:'12px',fontStyle:'bold',stroke:'#141a17',strokeThickness:3}).setOrigin(.5,1).setDepth(5.5).setRotation(this.upright);this.healLabels[i]=label;}
+   if(label.text!=='💚補血')label.setText('💚補血');
+   label.setColor('#8fe3a8').setFontSize(7).setPosition(this.screenUp(d.x,d.y,22).x,this.screenUp(d.x,d.y,22).y).setDepth(d.y*0.01+0.01).setVisible(!disp.simpleDrops);
+  });
+  for(let i=(b.healDrops??[]).length;i<this.healLabels.length;i++)this.healLabels[i].setVisible(false);
   // 地上裝備掉落：稀有度光圈/光柱/粒子/名稱標籤逐階加強，最高階醒目光柱。
   const groundDrops=(b.bossDrops??[]).filter(d=>d.x!==undefined);
   groundDrops.forEach((d,i)=>{
@@ -756,7 +776,7 @@ class Arena extends Phaser.Scene {
    this.stepAcc=Math.min(this.stepAcc+frameDelta/1000*speedMul,5/60);
    while(this.stepAcc>=1/60){this.stepAcc-=1/60;
     this.prevStepPos={...this.state.battle.player}; // 插值起點：最後一步執行前的位置
-    const n=step(this.state.profile,this.state.battle,1/60,input,!!assistOf(this.state.profile).autoIdle);
+    const n=step(this.state.profile,this.state.battle,1/60,input,effectiveAutoIdle(this.state.profile,this.state.profile.run?.dungeon??this.state.battle.dungeonId)); // 未通關該關強制手動，偏好開啟也不生效
     for(const e of n.events??[])events.add(e);for(const h of n.hits??[])hits.push(h);
     this.state={...this.state,profile:n.profile,battle:n.battle};}
   }
@@ -813,7 +833,7 @@ class Arena extends Phaser.Scene {
   for(const o of [...this.townBuildings,...this.townProps,...this.dungeonProps,...this.crowd])o.setRotation(o.texture.key==='prop-shadow'?0:upright);
   for(const n of this.npcSprites){n.img?.setRotation(upright);n.label?.setRotation(upright);}
   this.characterArt.setUpright(upright);this.monsterArt.setUpright(upright);
-  for(const l of [...this.tierLabels,...this.dropLabels,...this.cardLabels,...this.townLabels,...this.dmgPool])l.setRotation(upright);
+  for(const l of [...this.tierLabels,...this.dropLabels,...this.cardLabels,...this.healLabels,...this.townLabels,...this.dmgPool])l.setRotation(upright);
   this.fixScreenTexts();
   // 角色永遠在畫面內：相機落後不得超過視野邊距（旋轉時用保守半徑）。
   {const zoomNow=cam.zoom||1;const halfW=Math.min(cam.width,cam.height)/zoomNow/2-30;
@@ -843,8 +863,8 @@ class Arena extends Phaser.Scene {
   const labels=pending(p)?(()=>{const key=p.run!.id+':'+(p.run!.chosen??0)+':'+p.run!.progress.level;if(key!==this.choiceKey){this.choiceKey=key;this.cachedChoices=choices(p);}return this.cachedChoices;})().map(s=>{const cur=p.run?.skills?.[s.id]??0;return '【'+QUALITY_NAMES[s.quality]+'・'+BRANCH_NAMES[s.branch]+'】'+s.name+' Lv.'+cur+'→'+(cur+1)+(loadoutOf(p).includes(s.id)?'（已裝備）':'（新技能・選了加入配置 '+loadoutOf(p).length+'/4）')+'\n'+skillEffectLine(s,cur+1)+'｜分支：'+branchEffectText(s.branch,s.quality);}).concat(['','','']).slice(0,3).concat(['','','放棄本局・安全結算回城']):b.loot?.offers.length?[...b.loot.offers.map(x=>'【'+QUALITY_NAMES[b.loot?.offerQuality?.[x]??'normal']+'】'+lootNames[x]+'\n'+lootEffectLine(x,(b.loot?.owned?.[x]??0)+QUALITY_MUL[b.loot?.offerQuality?.[x]??'normal']))].concat(['','','']).slice(0,3).concat(['重抽','放逐第一項','放棄本局・安全結算回城']):[]; // 轉職走公會接待員流程，不再在主城浮現職業選項字
   const labelsKey=(r?'b':'t')+labels.join('|');
   if(labelsKey!==this.lastLabelsKey){this.lastLabelsKey=labelsKey;this.options.forEach((t,i)=>t.setText(labels[i]??'').setVisible(!r&&!!labels[i]));}
-  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,!!assistOf(p).autoIdle,assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%');
-  else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,!!assistOf(p).autoIdle);
+  if(r)this.battleUI.update(p,b,labels,this.adaptiveSpeed?smartSpeed(p,b):this.speed,effectiveAutoIdle(p,r.dungeon??b.dungeonId),assetsReady?'素材已就緒':'素材載入中… '+Math.round(this.characterArt.progress*100)+'%',!autoIdleUnlocked(p,r.dungeon??b.dungeonId));
+  else if(!this.battleUI.root.hidden)this.battleUI.update(p,b,labels,this.speed,effectiveAutoIdle(p));
   if(this.townMoving)this.tutorialMoved=true;
   {const tp=autoAdvanceTutorial(this.state.profile,{moved:this.tutorialMoved,chestOpened:b.loot?.opened??0});if(tp!==this.state.profile){this.state.profile=tp;this.save();}}
   this.tutorialUI?.update(this.state.profile,labels.some(l=>!!l)); // 選擇面板開啟時引導隱藏不遮擋
@@ -860,7 +880,7 @@ class Arena extends Phaser.Scene {
    const townMoving=this.townMoving;
    this.characterArt.alpha=[[150,190],[650,190],[150,500],[650,500],[400,118]].some(([bx,by])=>Math.abs(this.townPos.x-bx)<95&&this.townPos.y<by+50&&this.townPos.y>by-190)?0.45:1; // 建築後方半透明遮擋，不再看似站上屋頂
    const townArtOk=this.characterArt.draw(this.townPos.x,this.townPos.y,p.body??'male',frameDelta/1000,townMoving?'walk':'idle',this.gear(p),undefined,p.appearance?.hair??0,HAIR_TINTS[p.appearance?.hairColor??0],jobWorldTint(p.job));
-   this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);
+   this.updateNpcSprites(performance.now());this.updateCrowd(performance.now());for(const b of this.townBuildings)b.setVisible(!this.world3d.ready);if(this.world3d.ready){for(const n of this.npcSprites){n.img?.setVisible(false);n.shadow?.setVisible(false);n.label?.setVisible(false);}for(const c of this.crowd)c.setVisible(false);for(const l of this.townLabels)l.setVisible(false);for(const f of this.townForeground)f.setVisible(false);}audio.startMusic('town');for(const l of this.dropLabels)l.setVisible(false);for(const l of this.cardLabels)l.setVisible(false);for(const l of this.healLabels)l.setVisible(false);
    for(const l of this.townLabels)if(!l.visible&&!this.world3d.ready)l.setVisible(true);
    for(const f of this.townForeground)if(!f.visible&&!this.world3d.ready)f.setVisible(true);
    (window as any).__erTownPos={...this.townPos};(window as any).__erTownTarget=this.townTarget?{...this.townTarget}:null;(window as any).__erBattlePos={...this.state.battle.player};

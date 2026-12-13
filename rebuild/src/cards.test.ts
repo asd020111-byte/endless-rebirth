@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {profile,enter,finish,settle} from './domain';
 import {step,freshBattle} from './combat';
-import {cardIdFor,cardDropChance,cardBonus,cardName,cardSource,cardArtPath,bossCardId} from './cards';
+import {cardIdFor,cardDropChance,cardTreasureBoost,cardBonus,cardName,cardSource,cardArtPath,bossCardId} from './cards';
 import {effective} from './equipment';
 import {settlement} from './settlement';
 import {check,load} from './persistence';
@@ -11,10 +11,21 @@ afterEach(()=>vi.restoreAllMocks());
 
 describe('monster cards',()=>{
  it('drop chance by tier from balance',()=>{
-  expect(cardDropChance({})).toBe(BALANCE.cards.normalChance);
-  expect(cardDropChance({elite:true})).toBeGreaterThan(cardDropChance({}));
-  expect(cardDropChance({boss:true})).toBeGreaterThan(cardDropChance({elite:true}));
-  expect(cardDropChance({boss:true,bigBoss:true})).toBe(1);
+  // 2026-12-13 使用者定版：小怪1%/小王0.5%/王卡0.1%，精英屬小怪類1%
+  expect(cardDropChance({})).toBe(0.01);
+  expect(cardDropChance({elite:true})).toBe(0.01);
+  expect(cardDropChance({boss:true})).toBe(0.005);
+  expect(cardDropChance({boss:true,bigBoss:true})).toBe(0.001);
+  expect(cardDropChance({kingdomMini:true})).toBe(0.005);
+  expect(cardDropChance({kingdomBoss:true})).toBe(0.001);
+  // 掉寶加成相對上限 +10%：不管掉寶率多高都不超過
+  expect(cardTreasureBoost(0)).toBe(0);
+  expect(cardTreasureBoost(100)).toBeCloseTo(0.05);
+  expect(cardTreasureBoost(100000)).toBeLessThanOrEqual(0.10);
+  expect(cardDropChance({},100000)).toBeLessThanOrEqual(0.011);
+  expect(cardDropChance({boss:true},100000)).toBeLessThanOrEqual(0.0055);
+  expect(cardDropChance({boss:true,bigBoss:true},100000)).toBeLessThanOrEqual(0.0011);
+  expect(cardDropChance({},100)).toBeCloseTo(0.0105);
   expect(cardIdFor({type:2})).toBe('m2-normal');
   expect(cardIdFor({type:2,elite:true})).toBe('m2-elite');
   expect(cardName('m2-normal')).toContain('骷髏');

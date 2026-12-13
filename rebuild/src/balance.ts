@@ -20,6 +20,7 @@ export interface Balance {
   kill: { xp: number; gold: number; skillXp: number; skillRate: number };
   xpByDuration: { basePer15Min: number; tierMul: number[] };
   chest: { dropChance: number; baseCost: number; costStep: number; maxOnGround: number };
+  healDrop: { chance: number; healFrac: number; maxOnGround: number };
   clear: { gold: number; guildXp: number };
   boss: { dropRate: number; eliteDropRate: number; normalTier: number; eliteTier: number; miniTier: number; bigTier: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
   timed: { runDurationSec: number; miniBossAtSec: number[]; bigBossAtSec: number; settleDelaySec: number };
@@ -40,12 +41,13 @@ export interface Balance {
   monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; levelHpPerLevel: number; levelDmgPerLevel: number; levelXpPerLevel: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
 }
 
-export const BALANCE_VERSION = 8;
+export const BALANCE_VERSION = 9; // v9：小怪20%掉補血（回復20%最大血量）；卡片小怪1%/小王0.5%/王卡0.1%，掉寶加成上限相對+10%，裝備掉寶只影響品質
 export const BALANCE: Balance = {
   version: BALANCE_VERSION,
   kill: { xp: 2, gold: 2, skillXp: 2, skillRate: 0.01 }, // 副本經驗（局內等級）；永久經驗改依時長（xpByDuration）
   xpByDuration: { basePer15Min: 45, tierMul: [1, 1.5, 2, 2.5, 3] }, // 15分鐘通關T1=45點、7.5分鐘=22點（無條件捨去），T階倍率遞增，10場通關到Lv10
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
+  healDrop: { chance: 0.2, healFrac: 0.2, maxOnGround: 5 }, // 小怪（普通怪）20% 掉補血道具，拾取回復 20% 最大血量；其餘回復靠技能/天賦
   clear: { gold: 60, guildXp: 5 },
   boss: { dropRate: 0.0025, eliteDropRate: 0.015, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
@@ -67,7 +69,7 @@ export const BALANCE: Balance = {
   affix: { swiftSpeedMul: 1.5, richGoldMul: 2, timedGoldMul: 2, timedBigBossSec: 720, timedMiniAtSec: [150, 300, 450, 600], normalNoAffixChance: 0.5 },
   elite: { chance: 0.07, hpMul: 4, goldMul: 2 },
   // 怪物卡片（v8 2026-12-12 平衡驗收再下修）：普通怪 0.5%、精英 5%、小王 30%、大王必掉保底（模擬每局約 11 張）；收藏加成每張 +1 素質（階級倍率另計）、每種最多計 5 張。
-  cards: { normalChance: 0.005, eliteChance: 0.05, miniChance: 0.3, bigChance: 1, bonusPerCard: 1, bonusCapPerType: 5 },
+  cards: { normalChance: 0.01, eliteChance: 0.01, miniChance: 0.005, bigChance: 0.001, bonusPerCard: 1, bonusCapPerType: 5 }, // 卡片：小怪1%/小王0.5%/王卡0.1%（精英屬小怪類1%），掉寶加成相對上限+10%
   // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
   // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
   // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。

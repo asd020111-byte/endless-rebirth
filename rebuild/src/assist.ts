@@ -28,6 +28,20 @@ export function assistOf(p:Profile):AssistSettings{
 export function withAssist(p:Profile,patch:Partial<AssistSettings>):Profile{
  return {...p,assist:{...assistOf(p),...patch}};
 }
+// 自動掛機逐關鎖定（2026-12-13 使用者規則）：每一關卡須先通關該關，
+// 之後才能在該關開啟自動掛機（移動/戰鬥/閃避/拾取）。
+// 通關記錄沿用 records.clears（鍵 dungeon:difficulty，結算時寫入）；
+// 任一難度通關即解鎖該關全部難度，舊存檔已通關記錄直接保留解鎖。
+// 自動選技能道具（autoPick）是獨立開關，不受此鎖影響。
+export function dungeonCleared(p:Profile,dungeonId:string|undefined):boolean{
+ if(!dungeonId)return false;
+ return Object.entries(p.records?.clears??{}).some(([k,n])=>k.startsWith(dungeonId+':')&&n>0);
+}
+export const autoIdleUnlocked=dungeonCleared;
+// 實際生效的自動掛機：偏好開關開啟且該關已通關解鎖；未通關一律手動。
+export function effectiveAutoIdle(p:Profile,dungeonId:string|undefined=p.run?.dungeon):boolean{
+ return !!assistOf(p).autoIdle&&autoIdleUnlocked(p,dungeonId);
+}
 // 自動選技能：專注 > 自訂優先 > 職業優先；放逐清單最後才選（全放逐才選）。
 export function pickAutoSkill(p:Profile,options:SkillId[]):SkillId{
  const a=assistOf(p);

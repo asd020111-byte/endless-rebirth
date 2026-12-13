@@ -111,7 +111,7 @@ export class BattleUI{
  }
  // DOM 提示：顯示在選擇面板上方（Phaser 文字在 DOM 覆蓋層下會被遮住）。
  showNotice(text:string){const n=document.createElement('div');n.className='battle-notice';n.textContent=text;this.notices.append(n);setTimeout(()=>n.remove(),3500);}
- update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean,loadingText=''){
+ update(p:Profile,b:Battle,labels:string[],speed:number,auto:boolean,loadingText='',autoLocked=false){
   const r=p.run;this.root.hidden=!r;if(!r){this.menu.hidden=true;this.menuPaused=false;this.phase='';return;}
   this.phase=r.phase;
   this.report.hidden=r.phase!=='finished';
@@ -150,8 +150,13 @@ export class BattleUI{
     chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
     this.loot.append(chip);}}
   this.loot.style.display='flex';
-  this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
+  this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(autoLocked?'🔒通關後解鎖':auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));
   if(r.gold>this.lastGold){const n=document.createElement('div');n.textContent='拾取 +'+(r.gold-this.lastGold)+' G';this.notices.append(n);setTimeout(()=>n.remove(),2500);}
+  // 自動掛機逐關鎖定：未通關該關按鈕顯示鎖定與條件（仍可點，點擊提示解鎖方式）。
+  const idleBtn=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.includes('自動掛機'));
+  if(idleBtn){const label=autoLocked?'🔒自動掛機':'自動掛機'; // 短標籤避免手機按鈕截斷，條件見狀態列與點擊提示
+   if(idleBtn.textContent!==label)idleBtn.textContent=label;
+   idleBtn.classList.toggle('locked',autoLocked);idleBtn.setAttribute('aria-label',autoLocked?'自動掛機未解鎖，通關本關卡後才能開啟':'自動掛機開關');}
   const potion=Array.from(this.controls.querySelectorAll('button')).find(x=>x.textContent?.startsWith('生命藥水'));
   if(potion){const label='生命藥水 '+supplies(p).potions;if(potion.textContent!==label)potion.textContent=label;const dis=r.phase!=='active'||r.hp>=r.maxHp||!supplies(p).potions||(b.cooldowns?.potion??0)>b.time;if(potion.disabled!==dis)potion.disabled=dis;}
   this.lastGold=r.gold;

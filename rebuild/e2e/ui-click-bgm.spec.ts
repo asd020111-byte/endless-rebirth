@@ -59,7 +59,7 @@ test('ui sizes, click move, fountain, equipment swap, job change',async({page})=
  // 裝備頁：紙娃娃單一角色＋裝備格切換
  await page.getByRole('button',{name:'角色',exact:true}).click();
  await page.waitForTimeout(800);
- await expect(page.locator('.doll-center img.doll-body')).toHaveCount(1);
+ await expect(page.locator('.doll-center canvas.doll-canvas')).toHaveCount(1); // 紙娃娃 canvas（素體+髮型同錨點）
  await page.locator('.doll-slot').first().click();
  await expect(page.locator('.equip-swap')).toContainText('切換武器');
  await page.getByRole('button',{name:/裝備武器 稀有/}).click();

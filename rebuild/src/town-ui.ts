@@ -8,6 +8,7 @@ import {appearance,BACKPACK_CAPACITY,equip,unequip,remove,bulkRemove,improve,all
 import {CATEGORIES,categoryOf,filterItems,sortItems,compareItem,equippedSlot,type Category,type SortKey} from './backpack';
 import {derivedText} from './stats';
 import {treasureRate,qualityProbabilities,QUALITY_IDS,QUALITY_NAMES,expDecayFactor} from './quality';
+import {cardDropChance,cardTreasureBoost} from './cards';
 import {HAIR_COLORS,HAIR_COLOR_NAMES,HAIR_TINT_CSS,FACES,SKINS,EYES,hairstylesFor,hairstyleLockReason,appearanceText,addCharacter,switchCharacter,deleteCharacter,deleteCurrentCharacter,hairLayerAvailable} from './characters';
 import {wardrobe,saveOutfit,tryOutfit,wearOutfit,removeOutfit,resetToNovice,outfitLabel} from './wardrobe';
 import {refineLegacy,legacyAffixes,rerollAffix,itemEffectText,AFFIX_NAMES} from './forge';
@@ -30,7 +31,7 @@ import {JOB_LIST,jobInfo,performJobChange,SECOND_JOB_NOTE} from './job-change';
 import {jobPreviewArt,jobArtStatusText} from './job-art';
 import {purgeSaveBackups} from './persistence';
 import {skillInfoText} from './skill-info';
-import {assistOf,withAssist} from './assist';
+import {assistOf,withAssist,autoIdleUnlocked} from './assist';
 import {lootNames,items as lootItems,itemLoadoutOf,toggleItemLoadout,ITEM_LOADOUT_MAX} from './loot';
 import {lootInfoText} from './skill-info';
 import {jobPriority} from './strategy';
@@ -263,7 +264,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    card.innerHTML='<img alt=""><span class="exp-name"></span><span class="exp-meta"></span>';
    (card.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/dungeons/'+d.id+'.jpg';
    card.querySelector('.exp-name')!.textContent=d.name;
-   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+'｜'+monsterLevelRangeText(d.id)+(clears?'｜✓ 通關 '+clears+' 次':'')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
+   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+'｜'+monsterLevelRangeText(d.id)+(clears?'｜✓ 通關 '+clears+' 次｜✓ 自動掛機已解鎖':'｜🔒 自動掛機未解鎖（通關後開啟）')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
    card.onclick=()=>{selDungeon=d.id;openSection('副本');};
    cards.append(card);
   }
@@ -276,6 +277,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    d.name+'｜建議 Lv.'+d.level+'｜15 分鐘限時｜'+monsterLevelRangeText(d.id)+'｜裝備 T'+(d.tier??1),
    '小王 '+mins+' 分鐘｜大王 '+Math.round(bigBossTime(null)/60)+' 分鐘｜詞綴：'+(diff==='normal'?'50% 無詞綴，否則隨機一項':'必有隨機一項'),
    '點怪物圖示看掉落說明',
+   autoIdleUnlocked(p,d.id)?'✓ 本關已通關，自動掛機已解鎖':'🔒 本關尚未通關，自動掛機鎖定（通關後解鎖，自動選不受影響）',
   ];
   for(const line of lines){const row=document.createElement('div');row.textContent=line;detail.append(row);}
   // 掉落說明圖示化（2026-12-13 使用者）：怪物圖示列點擊彈出說明，主面板不整段文字。
@@ -354,13 +356,25 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const left=document.createElement('div');left.className='doll-col';
   const right=document.createElement('div');right.className='doll-col';
   const center=document.createElement('div');center.className='doll-center';
-  const bodyImg=document.createElement('img');bodyImg.alt='角色';bodyImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/gpt/'+(p.body??'male')+'/s/idle/body/00.png';
-  bodyImg.className='doll-body';center.append(bodyImg);
-  // 髮型正式圖層與素體同框對齊（同尺寸絕對定位），不再光頭怪異；裝備疊圖已移除避免錯位重疊。
-  if(hairLayerAvailable(p.body??'male',p.appearance?.hair??0)){
-   const hairImg=document.createElement('img');hairImg.alt='髮型';hairImg.className='doll-hair';
-   const dir=(p.body??'male')+'-0'+((p.appearance?.hair??0)+1);
-   hairImg.src=(import.meta.env.BASE_URL??'/')+'assets/characters/hair/'+dir+'/s.png';center.append(hairImg);}
+  // 紙娃娃：canvas 同創角預覽畫法（光頭素體＋髮型圖層同錨點、髮色 multiply），
+  // 只裁透明邊距（x36 y52 120x180），頭頂到腳底完整置中放大，不再 scale 裁切變形。
+  const dollCanvas=document.createElement('canvas');dollCanvas.width=300;dollCanvas.height=450;
+  dollCanvas.className='doll-canvas';dollCanvas.setAttribute('role','img');
+  dollCanvas.setAttribute('aria-label','角色紙娃娃');center.append(dollCanvas);
+  {const body=p.body??'male',hairIdx=p.appearance?.hair??0;
+   const load=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
+   Promise.all([load('assets/characters/bald/'+body+'/s.png'),
+    hairLayerAvailable(body,hairIdx)?load('assets/characters/hair/'+body+'-0'+(hairIdx+1)+'/s.png'):Promise.resolve(null)])
+   .then(([bodyImg,hairImg])=>{const c=dollCanvas.getContext('2d');if(!c)return;c.clearRect(0,0,300,450);
+    if(bodyImg)c.drawImage(bodyImg,36,52,120,180,0,0,300,450);
+    if(hairImg){const tint=HAIR_TINT_CSS[p.appearance?.hairColor??0]??'#ffffff';
+     const dy=(body==='male'?6:0)*450/180; // hair-anchor idle/s：男 dy=6、女 dy=0（與世界/創角一致）
+     if(tint!=='#ffffff'){const off=document.createElement('canvas');off.width=192;off.height=288;const oc=off.getContext('2d')!;
+      oc.drawImage(hairImg,0,0);oc.globalCompositeOperation='multiply';oc.fillStyle=tint;oc.fillRect(0,0,192,288);
+      oc.globalCompositeOperation='destination-in';oc.drawImage(hairImg,0,0);
+      c.drawImage(off,36,52,120,180,0,dy,300,450);}
+     else c.drawImage(hairImg,36,52,120,180,0,dy,300,450);}
+   });}
   const worn=document.createElement('div');worn.className='doll-worn';
   worn.textContent=slots.filter(sl=>p.inventory?.equipped[sl]).map(sl=>SLOT_ICONS[sl]).join(' ')||'尚未穿戴裝備';
   center.append(worn);
@@ -643,7 +657,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   const spent=Object.values(p.stats).reduce((a,b)=>a+b-1,0);const remain=p.character.level-1-spent;
   const info=document.createElement('p');info.textContent='剩餘素質點 '+remain+'｜'+derivedText(p)+'｜點 − 可退點（不低於 1）';panel.insertBefore(info,panel.querySelector('.stats-radar-wrap'));
   const rate=treasureRate(p),probs=qualityProbabilities(rate);
-  const tq=document.createElement('p');tq.textContent='尋寶率 '+rate+'（來源：穿戴裝備品質/卡片收藏/幸運/天賦節點）｜品質機率：'+QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+(probs[q]*100).toFixed(1)+'%').join('、')+'｜遞減收益 d=尋寶率/100，加成係數 d/(1+d) 不翻倍，品質越高加成越多（技能分支/寶箱道具/裝備掉落適用）';panel.insertBefore(tq,panel.querySelector('.stats-radar-wrap'));
+  const tq=document.createElement('p');tq.textContent='掉寶率 '+rate+'（來源：穿戴裝備品質/卡片收藏/幸運/天賦節點）｜裝備：掉落機率固定（普通怪 '+(BALANCE.boss.dropRate*100)+'%／精英 '+(BALANCE.boss.eliteDropRate*100)+'%／小王・大王必掉），掉寶率只提高品質機率：'+QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+(probs[q]*100).toFixed(1)+'%').join('、')+'（遞減收益，品質越高加成越多；技能分支/寶箱道具品質同適用）｜卡片實際機率：小怪 '+(cardDropChance({},rate)*100).toFixed(3)+'%／小王 '+(cardDropChance({boss:true},rate)*100).toFixed(3)+'%／王卡 '+(cardDropChance({boss:true,bigBoss:true},rate)*100).toFixed(3)+'%（掉寶加成 +'+(cardTreasureBoost(rate)*100).toFixed(1)+'%，相對上限 +10%）';panel.insertBefore(tq,panel.querySelector('.stats-radar-wrap'));
   const ex=document.createElement('p');ex.textContent='經驗等級差遞減：怪物等級分關（翠語森林 Lv.1-10、迷霧沼澤 8-18、失落遺跡 16-26、餘燼火山 24-34、星界深淵 32-45，隨時間遞增，精英+2/小王+4/大王+6，名字牌顯示）；經驗依怪物等級縮放（每級+6%）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。';panel.insertBefore(ex,panel.querySelector('.stats-radar-wrap'));
   for(const k of Object.keys(p.stats) as (keyof Stats)[]){
    const row=document.createElement('div');row.className='stat-alloc-row';panel.insertBefore(row,panel.querySelector('.stats-radar-wrap'));
@@ -655,14 +669,14 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   }});
 
  section('輔助設定',()=>{show('輔助設定');const a=assistOf(p);
-  const note=document.createElement('p');note.textContent='免費輔助功能，設定即時生效並存檔。自動掛機與自動選技能道具是兩個獨立開關，可單開任一。';panel.append(note);
+  const note=document.createElement('p');note.textContent='免費輔助功能，設定即時生效並存檔。自動掛機與自動選技能道具是兩個獨立開關，可單開任一。注意：自動掛機逐關鎖定，每一關須先通關該關，之後才能在該關開啟自動掛機；自動選不受此鎖影響。';panel.append(note);
   const set=(patch:Parameters<typeof withAssist>[1])=>apply(withAssist(p,patch));
   const toggle=(label:string,key:'autoIdle'|'autoPick'|'autoSkill'|'autoChest'|'autoMove'|'dodgeBoss'|'lowHpDodge'|'pickup'|'openChests'|'autoSell')=>{
    button(panel,(a[key]?'✓ ':'○ ')+label,()=>set({[key]:!a[key]}));
   };
   const head=(t:string)=>{const h=document.createElement('h4');h.textContent=t;panel.append(h);};
   head('掛機雙開關（獨立，可單開任一）');
-  toggle('① 自動掛機（移動／戰鬥／閃避／拾取）','autoIdle');
+  toggle('① 自動掛機（移動／戰鬥／閃避／拾取，逐關通關後解鎖）','autoIdle');
   toggle('② 自動選技能道具（三選一自動選擇）','autoPick');
   head('自動選擇細項');
   toggle('自動選技能','autoSkill');toggle('自動選寶箱獎勵','autoChest');
