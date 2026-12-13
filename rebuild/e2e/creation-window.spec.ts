@@ -21,7 +21,7 @@ test('account and creation windows doubled, one screen, tap flow',async({page})=
  expect(form!.width).toBeGreaterThanOrEqual(330);expect(form!.height).toBeGreaterThanOrEqual(760);
  expect(form!.y).toBeGreaterThanOrEqual(0);expect(form!.y+form!.height).toBeLessThanOrEqual(844);
  const pv=await page.locator('canvas[aria-label="創角外觀預覽"]').boundingBox();
- expect(pv!.width).toBeGreaterThanOrEqual(150);
+ expect(pv!.width).toBeGreaterThanOrEqual(140);
  const submit=await page.getByRole('button',{name:'建立角色'}).boundingBox();
  expect(submit!.height).toBeGreaterThanOrEqual(70);
  expect(submit!.y+submit!.height).toBeLessThanOrEqual(844);

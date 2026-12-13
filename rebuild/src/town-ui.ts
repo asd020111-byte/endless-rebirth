@@ -75,12 +75,14 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
  main.append(pv);
  const opts=document.createElement('div');opts.className='cf-opts';main.append(opts);
  const summary=document.createElement('p');summary.className='cf-summary';
- let pvRev=0;
+ let pvRev=0;const imgCache=new Map<string,Promise<HTMLImageElement|null>>();
  const refresh=()=>{creationDraft={...state,name:nameInput.value,appearance:{...state.appearance}};
   summary.textContent=(state.body==='female'?'女性':'男性')+'｜'+hairstylesFor(state.body)[state.appearance.hair]+'／'+HAIR_COLOR_NAMES[state.appearance.hairColor];
   const rev=++pvRev;const c=pv.getContext('2d');if(!c)return;
   const body=state.body;
-  const loadImg=(path:string)=>new Promise<HTMLImageElement|null>(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=(import.meta.env.BASE_URL??'/')+path;});
+  // 切換當下先清掉舊素體並同步標記，避免摘要已變女性、畫面仍殘留男角。
+  c.clearRect(0,0,252,378);pv.dataset.body=body;pv.dataset.hair=body+'-'+state.appearance.hair;pv.dataset.hairColor=String(state.appearance.hairColor);pv.dataset.loading='true';
+  const loadImg=(path:string)=>{let cached=imgCache.get(path);if(!cached){cached=new Promise<HTMLImageElement|null>(res=>{const i=new Image();const done=(v:HTMLImageElement|null)=>res(v);const timer=setTimeout(()=>done(null),3000);i.onload=()=>{clearTimeout(timer);done(i);};i.onerror=()=>{clearTimeout(timer);done(null);};i.src=(import.meta.env.BASE_URL??'/')+path;});imgCache.set(path,cached);}return cached;};
   Promise.all([loadImg('assets/characters/bald/'+body+'/s.png'),
    loadImg('assets/characters/hair/'+body+'-0'+(state.appearance.hair+1)+'/s.png')])
    .then(imgs=>{if(rev!==pvRev)return;c.clearRect(0,0,252,378);
@@ -94,11 +96,11 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
       oc.globalCompositeOperation='destination-in';oc.drawImage(i,0,0);
       c.drawImage(off,42,63,108,162,0,dy,252,378);
      }else c.drawImage(i,42,63,108,162,0,idx===1?dy:0,252,378);});
-    pv.dataset.hair=body+'-'+state.appearance.hair;pv.dataset.hairColor=String(state.appearance.hairColor);});
+    pv.dataset.loading='false';});
  };
  const mark=(b:HTMLButtonElement,on:boolean)=>{b.setAttribute('aria-pressed',String(on));b.classList.toggle('cf-on',on);};
- const group=(title:string,labels:string[],pick:(i:number)=>void,current:()=>number)=>{
-  const g=document.createElement('div');g.className='cf-group';
+ const group=(title:string,labels:string[],pick:(i:number)=>void,current:()=>number,extraClass='')=>{
+  const g=document.createElement('div');g.className='cf-group '+extraClass;
   const t=document.createElement('span');t.className='cf-group-title';t.textContent=title;g.append(t);
   const btns:HTMLButtonElement[]=[];
   labels.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.className='cf-chip';b.textContent=label;
@@ -116,7 +118,7 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
    if(reason)b.title=avail?'尚未解鎖：'+reason:'髮型製作中';
    mark(b,i===state.appearance.hair);
    b.onclick=()=>{state.appearance.hair=i;renderHair();refresh();};hairWrap.append(b);});};
- group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();},()=>state.body==='female'?1:0);
+ group('性別',['男性','女性'],i=>{state.body=i?'female':'male';if(!hairLayerAvailable(state.body,state.appearance.hair))state.appearance.hair=0;renderHair();},()=>state.body==='female'?1:0,'cf-gender');
  opts.append(hairWrap);renderHair();
  group('髮色',[...HAIR_COLOR_NAMES],i=>{state.appearance.hairColor=i;},()=>state.appearance.hairColor);
  opts.append(summary);
@@ -133,6 +135,8 @@ export function creationForm(root:HTMLElement,onSubmit:(opts:CreationOpts)=>void
   }catch(e){fail(e instanceof Error?e.message:'建立失敗，請重新再試');}};
  root.append(submit);
  refresh();
+ // 預載另一性別素體與短髮，來回切換立即同步，不殘留舊圖。
+ for(const b of ['male','female'] as const)for(const path of ['assets/characters/bald/'+b+'/s.png','assets/characters/hair/'+b+'-01/s.png']){const i=new Image();i.src=(import.meta.env.BASE_URL??'/')+path;}
 }
 export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:(id:string,difficulty:Difficulty)=>void,onClose?:()=>void,onDeleteLast?:()=>void){
  root.replaceChildren();if(p.run)return;
