@@ -29,7 +29,7 @@ describe('balance table',()=>{
   expect(BALANCE.boss.bigBossHpMul).toBe(1.6);
   expect(BALANCE.boss.regionHpMul).toEqual([1,1.6,2.2]);
   expect(BALANCE.timed).toEqual({runDurationSec:900,miniBossAtSec:[180,360,540,720],bigBossAtSec:900,settleDelaySec:5});
-  expect(BALANCE.elf).toEqual({chance:0.05,earliestSpawnSec:300,latestSpawnSec:600,countdownSec:30,hitsToKill:15,speed:60,fleeBoostMul:2,fleeBoostSec:0.6,kingdomMinis:10,kingdomMiniHpMul:0.6,kingdomBossHpMul:1.5,goldBonus:50,powder:3});
+  expect(BALANCE.elf).toEqual({chance:0.05,earliestSpawnSec:300,latestSpawnSec:600,countdownSec:30,hitsToKill:15,speed:60,fleeBoostMul:2,fleeBoostSec:0.6,kingdomMinis:20,kingdomMiniHpMul:0.6,kingdomBossHpMul:1.5,goldBonus:50,powder:3});
   expect(BALANCE.supplies).toEqual({potionPrice:5,rationPrice:10,enchantBasePrice:30});
   expect(BALANCE.weapon).toEqual({buyPrice:10,sellPrices:{normal:3,fine:6,rare:12,epic:25,legendary:50},salvageMaterials:1});
   expect(BALANCE.improve).toEqual({cost:10});

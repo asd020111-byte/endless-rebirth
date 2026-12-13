@@ -609,7 +609,7 @@ class Arena extends Phaser.Scene {
   if(events.has('elfSpawn'))this.showNotice('小精靈已出現！30 秒內打 15 下！');
   if(events.has('elfEscape'))this.showNotice('小精靈逃走了！「還要再練練！」');
   if(events.has('elfKilled'))this.showNotice('小精靈被打倒了！傳送門開啟了！');
-  if(events.has('kingdomEnter'))this.showNotice('進入精靈國度！擊殺 10 隻小精靈後挑戰'+elfKingNameFor(b.dungeonId)+'！');
+  if(events.has('kingdomEnter'))this.showNotice('進入精靈國度！擊殺 20 隻小王後挑戰'+elfKingNameFor(b.dungeonId)+'！');
   if(events.has('kingdomBoss')){audio.play('boss');this.showBossToast('⚠ 精靈王出現！',elfKingNameFor(b.dungeonId),'#f0b84a');}
   if(events.has('kingdomReturn'))this.showNotice('回到原副本！時間回到進入精靈國度前！');
   const bossDrops=b.bossDrops??[];if(bossDrops.length>this.prevBossDrops){const d=bossDrops[bossDrops.length-1];this.showNotice('掉落：'+rarityOf(d.quality).name+' '+d.name);/* 撿取靜音：裝備掉落不播音效，視覺提示保留 */this.prevBossDrops=bossDrops.length;}

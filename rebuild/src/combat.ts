@@ -3,8 +3,8 @@ const MONSTER_NAMES=['slime','bat','skeleton','archer','charger','summoner','spl
 import {advance} from './guild';
 import {harvest,enchantHit} from './supplies';
 import {supportStat} from './support';
-import {regionalReward} from './forge';import {grant,equippedWeaponStyle,DUNGEON_EQUIP_TIER} from './equipment';
-import {forgeStat} from './forge';import {awakeningStat} from './awakening';
+import {regionalReward} from './forge';import {grant,equippedWeaponStyle,DUNGEON_EQUIP_TIER,makeItem} from './equipment';
+import {forgeStat} from './forge';import {SKILL_AFFIX_POOL} from './skill-affix';import {awakeningStat} from './awakening';
 import {awakeTick,trialKill} from './awakening';
 import {resonance,hit} from './reactions';
 import {partyTick,target,allyPassive,type Ally} from './party';
@@ -18,7 +18,7 @@ import {pending,attackPower,attackCooldown,skills,effectiveRank,buffRank,branchS
 import {rollQualityTreasure,treasureRate,qualityTier,expDecayFactor} from './quality';
 import {freshLoot,open,pick,lootDamageBonus,lootHasteCut,lootGuardCut,lootFortuneBonus,type ChestState} from './loot';
 import {choose,choices} from './skills';
-import {difficulties,monsterTypes,spawnTypeForDungeon,pickStageMonster,stageMonsterOf,waveTargetFor,elfKingdomTierHp,MINION_HP,monsterLevelAt,monsterLevelHpMul,monsterLevelDmgMul,monsterLevelXp,type AffixId,type Difficulty} from './content';
+import {difficulties,monsterTypes,spawnTypeForDungeon,pickStageMonster,stageMonsterOf,waveTargetFor,elfKingdomTierHp,KINGDOM_MINI_ATTACKS,ELF_KING_HEART,ELF_KING_HEART_TIER_MUL,elfKingNameFor,MINION_HP,monsterLevelAt,monsterLevelHpMul,monsterLevelDmgMul,monsterLevelXp,type AffixId,type Difficulty} from './content';
 import {BALANCE} from './balance';
 import {cardIdFor,cardDropChance} from './cards';
 import {miniBossTimes,bigBossTime,chestCostFor,rollElf,elfSpawnAt,miniBossHp,bigBossHp,kingdomMiniHp,kingdomBossHp,grantElfKingdomRewards,ELF_COLORS} from './timed';
@@ -27,7 +27,7 @@ import {talentCores,talentFx} from './talent-web';
 import {pushOutOfProps} from './dungeon-props';
 export type Point={x:number;y:number};
 export function enemyRadius(e:Enemy){return e.bigBoss||e.kingdomBoss?34:e.boss?24:e.elite?18:13;} // 與新體型同步
-export type Enemy=Point&{level?:number;type?:number;variant?:number;boss?:boolean;bigBoss?:boolean;kingdomBoss?:boolean;kingdomMini?:boolean;elf?:boolean;elfColor?:number;fleeUntil?:number;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;windup?:number;atkT?:number;tx?:number;ty?:number;hitDone?:boolean;maxHp?:number;phase?:number;kbx?:number;kby?:number;riot?:boolean;skillIdx?:number;bossSkill?:string};
+export type Enemy=Point&{level?:number;type?:number;variant?:number;boss?:boolean;bigBoss?:boolean;kingdomBoss?:boolean;kingdomMini?:boolean;kingdomAtk?:number;elf?:boolean;elfColor?:number;fleeUntil?:number;mark?:number;slow?:number;partyScaled?:boolean;hp:number;poison?:number;wet?:number;burn?:number;burnPower?:number;elite?:boolean;cd?:number;charge?:number;windup?:number;atkT?:number;tx?:number;ty?:number;hitDone?:boolean;maxHp?:number;phase?:number;kbx?:number;kby?:number;riot?:boolean;skillIdx?:number;bossSkill?:string};
 export type Drop=Point&{xp:number;gold:number};
 // 怪物投射物（2026-12-12）：箭矢直線、魔法彈微追蹤、精英/森王魔法範圍彈；可閃避、命中才扣血。
 export type Projectile=Point&{vx:number;vy:number;dmg:number;kind:'arrow'|'magic'|'aoe';ttl:number;homing?:number};
@@ -165,7 +165,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
   if(b.spawn<=0&&b.kingdom.minisSpawned<BALANCE.elf.kingdomMinis&&b.enemies.length<80){
    b.spawn=0.8;const i=b.kingdom.minisSpawned;b.kingdom.minisSpawned++;
    const level=monsterLevelAt(b.dungeonId,b.kingdomReturn?.time??b.time,'mini');const hp=Math.round(kingdomMiniHp(region,p.run!.difficulty??'normal')*monsterLevelHpMul(level,b.dungeonId)*elfKingdomTierHp(DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1));const a=b.time*2.399+i;
-   b.enemies.push(clampToArena({x:b.player.x+430*Math.cos(a),y:b.player.y+310*Math.sin(a) /* 國度小精靈生成圈縮小，進場不拖沓 */,hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,level,cd:0},16));
+   b.enemies.push(clampToArena({x:b.player.x+430*Math.cos(a),y:b.player.y+310*Math.sin(a) /* 國度小精靈生成圈縮小，進場不拖沓 */,hp,maxHp:hp,type:0,elfColor:i%ELF_COLORS.length,kingdomMini:true,kingdomAtk:i%20,level,cd:0},16));
   }else if(b.kingdom.minisKilled>=BALANCE.elf.kingdomMinis&&!b.kingdom.bigSpawned&&b.enemies.length<80){
    b.kingdom.bigSpawned=true;const level=monsterLevelAt(b.dungeonId,b.kingdomReturn?.time??b.time,'big');const hp=Math.round(kingdomBossHp(region,p.run!.difficulty??'normal')*monsterLevelHpMul(level,b.dungeonId)*elfKingdomTierHp(DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1));
    b.enemies.push(clampToArena({x:b.player.x,y:b.player.y+320,hp,maxHp:hp,boss:true,kingdomBoss:true,level,phase:0,cd:0},16));events.push('kingdomBoss');
@@ -222,6 +222,18 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
      else if(sk==='charge'){e.atkT=.6;e.hitDone=false;const d=Math.max(1,distT);e.tx=e.x+(b.player.x-e.x)/d*380;e.ty=e.y+(b.player.y-e.y)/d*380;}
      else if(sk==='zone'||sk==='rain'){const n=sk==='rain'?5:3;(b.zones??=[]).push(...Array.from({length:n},(_,i)=>({x:(e.tx??b.player.x)+((i*67)%120)-60,y:(e.ty??b.player.y)+((i*43)%90)-45,r:sk==='rain'?55:72,ttl:sk==='rain'?3.5:5,delay:.8,dmg:mdmg(BALANCE.monster.bossShockDamage*.45),kind:b.dungeonId??'forest',tick:0})));}
     }
+    else if(e.kingdomMini){const atk=KINGDOM_MINI_ATTACKS[(e.kingdomAtk??0)%20];const baseAng=Math.atan2(b.player.y-e.y,b.player.x-e.x);
+     const shoot=(ang:number,kind:Projectile['kind'],sp:number,base:number,homing=0)=>{e.tx=e.x+Math.cos(ang)*320;e.ty=e.y+Math.sin(ang)*320;fire(kind,sp,base,homing);};
+     if(atk.kind==='jump'){e.atkT=.38;e.hitDone=false;}
+     else if(atk.kind==='charge'){e.atkT=.55;e.hitDone=false;const d=Math.max(1,distT);e.tx=e.x+(b.player.x-e.x)/d*380;e.ty=e.y+(b.player.y-e.y)/d*380;}
+     else if(atk.kind==='fan'||atk.kind==='spiral'||atk.kind==='cross'){for(let i=0;i<atk.count;i++)shoot(baseAng+(i-(atk.count-1)/2)*atk.spread+(atk.kind==='spiral'?Math.sin(b.time*3+i)*.2:0),'aoe',atk.speed,BALANCE.monster.rangedDamage);}
+     else if(atk.kind==='homing'||atk.kind==='finale'){for(let i=0;i<atk.count;i++)shoot(baseAng+(i-(atk.count-1)/2)*atk.spread,'magic',atk.speed,BALANCE.monster.rangedDamage,atk.homing);if(atk.kind==='finale')(b.zones??=[]).push({x:b.player.x,y:b.player.y,r:72,ttl:4,delay:.8,dmg:mdmg(BALANCE.monster.bossShockDamage*.45),kind:b.dungeonId??'forest',tick:0});}
+     else if(atk.kind==='ring'){for(let i=0;i<atk.count;i++)shoot(i/atk.count*Math.PI*2,'aoe',atk.speed,BALANCE.monster.rangedDamage*.9);}
+     else if(atk.kind==='snipe')shoot(baseAng,'arrow',atk.speed,BALANCE.monster.rangedDamage*1.4);
+     else if(atk.kind==='zone'||atk.kind==='rain'){(b.zones??=[]).push(...Array.from({length:atk.count},(_,i)=>({x:(e.tx??b.player.x)+((i*67)%140)-70,y:(e.ty??b.player.y)+((i*43)%100)-50,r:atk.kind==='rain'?55:78,ttl:atk.kind==='rain'?3.5:5,delay:atk.name==='延遲爆圈'?1.4:.8,dmg:mdmg(BALANCE.monster.bossShockDamage*.45),kind:b.dungeonId??'forest',tick:0})));}
+     else if(atk.kind==='shock'){if(distance(e,b.player)<170)hurt(BALANCE.monster.bossShockDamage);}
+     else if(atk.kind==='whirl'){if(distance(e,b.player)<115)hurt(BALANCE.monster.contactDamage*1.3);}
+    }
     else if(type===0||type===1){e.atkT=type===0?.38:.34;e.hitDone=false;} // 史萊姆跳撲/蝙蝠俯衝：朝預警落點移動
     else if(type===2){const ang=Math.atan2((e.ty??t.y)-e.y,(e.tx??t.x)-e.x);const pa=Math.atan2(b.player.y-e.y,b.player.x-e.x);let da=Math.abs(pa-ang);if(da>Math.PI)da=2*Math.PI-da;if(distT<62&&da<1.0)hurt(BALANCE.monster.contactDamage*0.9);} // 骷髏揮劍弧
     else if(type===3)fire('arrow',280,BALANCE.monster.rangedDamage*0.9); // 射手箭矢直線可閃
@@ -242,6 +254,7 @@ export function step(p:Profile,old:Battle,dt:number,input:Point,auto:boolean):{p
     const set=sets[b.dungeonId??'forest']??sets.forest;const list=(e.bigBoss||e.kingdomBoss)&&((e.phase??0)>=1)?set:set.slice(0,2);
     e.bossSkill=list[(e.skillIdx??0)%list.length];e.skillIdx=(e.skillIdx??0)+1;
     trig((e.bigBoss?[5.5,4.2,3.2]:[6,5,4])[Math.min(2,e.phase??0)],e.bossSkill==='charge'?.9:.8);}
+   else if(e.kingdomMini&&distT<270)trig(KINGDOM_MINI_ATTACKS[(e.kingdomAtk??0)%20].cd,.6); // 20隻小王攻擊各不相同
    else if(skilled&&type===0&&distT>55&&distT<165)trig(3.6,.5);
    else if(skilled&&type===1&&distT>70&&distT<215)trig(4,.45);
    else if(skilled&&type===2&&distT<56)trig(2.8,.55);
@@ -314,7 +327,19 @@ if(p.run&&stat('heal')>0)p={...p,run:{...p.run,hp:Math.min(p.run.maxHp,p.run.hp+
   if(cores.has('sacrifice')){b.talent??={stacks:0,rage:0,sac:0,guardCd:0};b.talent.sac++;if(b.talent.sac>=10){b.talent.sac=0;for(const q of b.enemies)if(q.hp>0&&distance(q,b.player)<150)deal(b,q,(16+p.run!.progress.level*2.5)*(1+(tfx.explode??0)/100),'player');events.push('cast');}}
 
   if(!e.riot||Math.random()<0.1)p=harvest(trialKill(petXP(p)),region,stageMonsterOf(b.dungeonId,e.variant)?.matIndex??Math.min(e.type??0,2),!!e.boss);else p=trialKill(petXP(p));
-  const dropChance=(e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate)*(e.riot?0.1:1); // 裝備掉落機率固定，掉寶率只提高品質機率（rollQualityTreasure），不影響掉率
+  // 精靈國度掉落（2026-12-13 使用者規則）：小王每隻 50% 掉史詩以上裝備一件（或不掉）；
+  // 精靈王加起來只掉一件：傳說隨機部位 或 專屬掉落 二選一隨機。
+  if((e.kingdomMini||e.kingdomBoss)&&p.run){const tier=DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1;const slots=['weapon','offhand','helmet','armor','gloves','boots','cape','belt','necklace','ring'] as const;
+   const give=(item:ReturnType<typeof makeItem>,name:string)=>{const id=item.id;if(p.inventory?.items.some(i=>i.id===id))return;try{p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name,quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{}};
+   if(e.kingdomMini&&Math.random()<0.5){const slot=slots[Math.floor(Math.random()*slots.length)];const legendary=Math.random()<0.25;const item=makeItem(p.run.id+'-kingdom-mini-'+b.kills,slot,legendary?0.99:0.96,p.job??'novice',tier);give(item,(legendary?'傳說':'史詩')+'裝備');}
+   if(e.kingdomBoss){if(Math.random()<0.5){const slot=slots[Math.floor(Math.random()*slots.length)];const item=makeItem(p.run.id+'-elf-king-legendary',slot,0.99,p.job??'novice',tier);give(item,elfKingNameFor(b.dungeonId)+'傳說裝備');}
+    else{const mul=ELF_KING_HEART_TIER_MUL[tier-1];const item=makeItem(p.run.id+'-elf-king-heart','necklace',0.99,p.job??'novice',tier);
+     item.legacyData={name:ELF_KING_HEART.name,unique:ELF_KING_HEART.name,tier:4,affixes:[{key:'power',val:Math.round(ELF_KING_HEART.power*mul)},{key:'hp',val:Math.round(ELF_KING_HEART.hp*mul)},{key:'crit',val:Math.round(ELF_KING_HEART.crit*mul*10)/10}]};
+     const pool=SKILL_AFFIX_POOL[p.job??'novice']??SKILL_AFFIX_POOL.novice;const sk=pool[Math.floor(Math.random()*pool.length)];
+     item.skillAffix={skill:sk.id,skillName:sk.name,job:SKILL_AFFIX_POOL[p.job??'novice']?p.job!:'novice',kind:(['damage','cd','targets'] as const)[Math.floor(Math.random()*3)],value:mul};
+     give(item,ELF_KING_HEART.name);}}
+  }
+  const dropChance=(e.kingdomMini||e.kingdomBoss)?0:(e.boss?1:e.elite?BALANCE.boss.eliteDropRate:BALANCE.boss.dropRate)*(e.riot?0.1:1); // 裝備掉落機率固定，掉寶率只提高品質機率（rollQualityTreasure），不影響掉率
   if(Math.random()<dropChance&&p.run){const id=p.run.id+'-drop-'+b.kills;if(!p.inventory?.items.some(i=>i.id===id))try{const minTier=e.bigBoss?3:e.boss?2:e.elite?1:0;const item=regionalReward(id,region,e.boss?3:stageMonsterOf(b.dungeonId,e.variant)?.equipIndex??Math.min(e.type??0,3),qualityTier(rollQualityTreasure(treasureRate(p),Math.random,minTier)),p.job??'novice',Math.random,DUNGEON_EQUIP_TIER[b.dungeonId??'forest']??1);p=grant(p,item);b.bossDrops=[...(b.bossDrops??[]),{name:String(item.legacyData?.name??item.slot),quality:item.quality,x:e.x,y:e.y,slot:item.slot}].slice(-12);}catch{/* 背包滿時掉落略過，不中斷戰鬥 */}}
   // 寶箱掉落：每隻怪 20% 掉在原地（小精靈除外，見上方分支）。
   if(Math.random()<BALANCE.chest.dropChance*(e.riot?0.1:1)&&b.chests.length<BALANCE.chest.maxOnGround)b.chests.push(clampToArena({x:e.x,y:e.y}));

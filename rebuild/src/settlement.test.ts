@@ -51,6 +51,7 @@ describe('settlement carry-out list',()=>{
  it('tracks elf kingdom gold, powder and outfit as carry-out',()=>{
   let p=enter(profile(),'run-4');
   p=grantElfKingdomRewards(p,0,()=>0);
+  p=grant(p,regionalReward('run-4-elf-king-heart',0,3,4));/* 精靈王只掉一件 */
   p=finish(p,'exit');
   const s=settlement(p,battle())!;
   expect(s.carryGold).toBe(50);

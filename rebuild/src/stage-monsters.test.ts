@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {stageMonsterProfiles,stageMonsters,waveTargetFor,pickStageMonster,elfKingNameFor,elfKingdomTierHp,ELF_KING_NAMES} from './content';
+import {stageMonsterProfiles,stageMonsters,waveTargetFor,pickStageMonster,elfKingNameFor,elfKingdomTierHp,ELF_KING_NAMES,KINGDOM_MINI_ATTACKS} from './content';
 import {cardIdFor,cardName,cardSource} from './cards';
 import {monsterDropText,dungeonDropLines} from './drop-info';
 
@@ -62,5 +62,9 @@ describe('磁鐵掉落與全場吸附',()=>{
   expect(elfKingNameFor('forest')).toBe('翠語精靈王');
   expect(elfKingNameFor('abyss')).toBe('星界精靈王');
   expect(elfKingdomTierHp(1)).toBe(1);expect(elfKingdomTierHp(5)).toBeGreaterThan(elfKingdomTierHp(3));
+ });
+ it('kingdom 20 minis have distinct attacks',()=>{
+  expect(KINGDOM_MINI_ATTACKS).toHaveLength(20);
+  expect(new Set(KINGDOM_MINI_ATTACKS.map(a=>a.name)).size).toBe(20);
  });
 });

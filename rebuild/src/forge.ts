@@ -1,7 +1,7 @@
 import type {Profile} from './domain';import {equipTierMul,equipTierLabel,type Item} from './equipment';import {BALANCE} from './balance';
 export const sets=[['翠木長劍','林語兜帽','疾風皮靴','森王之心'],['遺跡胸甲','符文手套','古代法杖','遺跡守衛之盾'],['星界吊墜','虛空面具','暗星手套','星界雷霆']];
 export function legacyAffixes(i:Item){const a=i.legacyData?.affixes;return (Array.isArray(a)?a:[{key:i.legacyData?.key,val:i.legacyData?.val}]).filter(x=>x&&typeof x.key==='string'&&typeof x.val==='number'&&Number.isFinite(x.val)&&x.val>=0) as {key:string;val:number}[];}
-export function forgeStat(p:Profile,k:string){let v=0;const counts=[0,0,0],bonus:Record<string,number>[]=[{move:12,heal:1},{guard:8,haste:10},{crit:8,chain:1}];for(const id of Object.values(p.inventory?.equipped??{})){const i=p.inventory?.items.find(x=>x.id===id);if(!i)continue;const j=sets.findIndex(s=>s.includes(String(i.legacyData?.name)));if(j>=0)counts[j]++;for(const a of legacyAffixes(i))if(a.key===k)v+=a.val*(1+.05*i.refine);if(i.legacyData?.unique==='星火之心'&&k==='burn')v+=15;if(i.legacyData?.unique==='雷霆之誓'&&k==='chain')v+=3;if(i.legacyData?.unique==='永生之盾'&&k==='heal')v+=3;}for(let j=0;j<3;j++)if(counts[j]>=2)v+=bonus[j][k]??0;return k==='chain'?Math.floor(v):v;}
+export function forgeStat(p:Profile,k:string){let v=0;const counts=[0,0,0],bonus:Record<string,number>[]=[{move:12,heal:1},{guard:8,haste:10},{crit:8,chain:1}];for(const id of Object.values(p.inventory?.equipped??{})){const i=p.inventory?.items.find(x=>x.id===id);if(!i)continue;const j=sets.findIndex(s=>s.includes(String(i.legacyData?.name)));if(j>=0)counts[j]++;for(const a of legacyAffixes(i))if(a.key===k)v+=a.val*(1+.05*i.refine);if(i.legacyData?.unique==='星火之心'&&k==='burn')v+=15;if(i.legacyData?.unique==='雷霆之誓'&&k==='chain')v+=3;if(i.legacyData?.unique==='永生之盾'&&k==='heal')v+=3;const uq:Record<string,[string,number]>={'翠語之心':['heal',3],'翠語羽翼':['move',14],'霧光之心':['guard',8],'霧光面紗':['crit',8],'遺跡精靈核':['guard',10],'遺跡羽翼':['move',16],'餘燼精靈核':['burn',18],'餘燼羽翼':['haste',12],'星界精靈核':['chain',4],'星界羽翼':['crit',12]};const u=uq[String(i.legacyData?.unique)];if(u&&k===u[0])v+=u[1];}for(let j=0;j<3;j++)if(counts[j]>=2)v+=bonus[j][k]??0;return k==='chain'?Math.floor(v):v;}
 export function refineLegacy(p:Profile,id:string):Profile{const i=p.inventory,a=i?.items.find(x=>x.id===id);if(p.run||!i||!a||a.refine>=10)throw Error('不可精煉');const n=a.refine+1;if((i.powder??0)<n||p.gold<BALANCE.forge.refineGoldPerLevel*n)throw Error('粉末或金幣不足');return {...p,gold:p.gold-BALANCE.forge.refineGoldPerLevel*n,inventory:{...i,powder:(i.powder??0)-n,items:i.items.map(x=>x.id===id?{...x,refine:n}:x)}};}
 
 const keys=['power','crit','haste','burn','chain','guard','heal','thorn','move'];
@@ -28,7 +28,7 @@ export function regionalRewardPreview(region:number,index=3,tier=3,equipTier=1){
 
 // 裝備實際效果說明（2026-12-12 物品檢查）：與 effective()/forgeStat 實際生效一致，
 // 含六維詞綴、附魔、強化/精煉加成、區域裝備 legacy 詞綴（精煉每級 +5%）、套裝與獨特效果。
-export const AFFIX_NAMES:Record<string,string>={power:'攻擊力',crit:'暴擊率%',haste:'攻速%',burn:'燃燒',chain:'連鎖目標',guard:'減傷%',heal:'命中回復',thorn:'反傷',move:'移動速度',str:'力量',agi:'敏捷',vit:'體質',int:'智力',dex:'靈巧',luk:'幸運'};
+export const AFFIX_NAMES:Record<string,string>={power:'攻擊力',crit:'暴擊率%',haste:'攻速%',burn:'燃燒',chain:'連鎖目標',guard:'減傷%',heal:'命中回復',thorn:'反傷',move:'移動速度',hp:'生命',str:'力量',agi:'敏捷',vit:'體質',int:'智力',dex:'靈巧',luk:'幸運'};
 export function itemEffectText(item:Item):string{
  const parts:string[]=[equipTierLabel(item)];
  for(const [k,v] of Object.entries({...item.affixes,...item.enchant}))if(v)parts.push((AFFIX_NAMES[k]??k)+' +'+v);

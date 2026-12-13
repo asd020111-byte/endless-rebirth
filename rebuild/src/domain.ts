@@ -4,7 +4,7 @@ import type {Support} from './support';
 import type {Awakening} from './awakening';
 import type {PartyConfig} from './party';
 import {awardLevels,type Growth} from './growth';
-import {effective,emptyInventory,DUNGEON_EQUIP_TIER,type Inventory} from './equipment';
+import {effective,emptyInventory,DUNGEON_EQUIP_TIER,type Inventory} from './equipment';import {forgeStat} from './forge';
 import type {Job,SkillId} from './skills';
 import type {SaveV1} from './save';
 import {difficulties,type AffixId,type Difficulty} from './content';
@@ -33,7 +33,7 @@ export function gainPermanent(p:Progress,xp:number):Progress{let level=p.level,t
 export const gain=gainPermanent;
 export const defaultAppearance=():Appearance=>({hair:0,hairColor:0,face:0,skin:0});
 export function profile(old?:SaveV1):Profile{return {id:'char-1',name:'冒險者',appearance:defaultAppearance(),body:'male',inventory:emptyInventory(),job:'novice',character:old?.character??{level:1,xp:0},skill:old?.skill??{level:1,xp:0},gold:old?.gold??0,legacy:old?.legacy??null,stats:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},settled:[],run:null};}
-export function maxHp(p:Profile){return 100+effective(p).vit*5;}
+export function maxHp(p:Profile){return 100+effective(p).vit*5+forgeStat(p,'hp');} // 精靈王之心生命詞條
 export function enter(p:Profile,id:string):Profile{if(p.run||!id||p.settled.includes(id))throw Error('Cannot enter');const s=supplies(p),hp=maxHp(p)+(s.ration?20:0);return {...p,supplies:{...s,ration:false},run:{id,phase:'active',progress:{level:1,xp:0},gold:0,hp,maxHp:hp,skillXp:0,characterXp:0,carryMaterials:{},carryGold:0,carryCards:{}}};}
 function active(p:Profile):Run{if(!p.run||p.run.phase!=='active')throw Error('Run not active');return p.run;}
 export function pause(p:Profile):Profile{return {...p,run:{...active(p),phase:'paused'}};}

@@ -185,11 +185,11 @@ describe('elf easter egg', () => {
     expect(n.battle.time).toBeLessThan(1);
     expect(n.battle.enemies).toEqual([]);
   });
-  it('spawns kingdom minis, then the big boss after 10 are killed, and returns to the dungeon on boss kill', () => {
+  it('spawns kingdom minis, then the big boss after 20 are killed, and returns to the dungeon on boss kill', () => {
     const ach = {...freshAchievements(), kills: 1, unlocked: {'first-blood': Date.now()}};
     let p = {...runProfile(), achievements: ach};
     const saved: Battle = {...freshBattle(), time: 500, kills: 5, loot: {opened: 0, offers: [], banished: [], rerolls: 2, owned: {}}, elf: {planned: true, spawnAt: 300, state: 'done' as const, countdown: 30}};
-    const b: Battle = {...freshBattle(), time: 30, spawn: 10, dungeonId: 'forest', region: 0, difficulty: 'normal', affix: null, kingdom: {minisSpawned: 10, minisKilled: 10, bigSpawned: true}, kingdomReturn: {time: 500, battle: saved}, elf: {planned: true, spawnAt: 300, state: 'done' as const, countdown: 30}, enemies: [{x: 400, y: 100, hp: 0, maxHp: 525, boss: true, kingdomBoss: true, phase: 2, cd: 0}]};
+    const b: Battle = {...freshBattle(), time: 30, spawn: 10, dungeonId: 'forest', region: 0, difficulty: 'normal', affix: null, kingdom: {minisSpawned: 20, minisKilled: 20, bigSpawned: true}, kingdomReturn: {time: 500, battle: saved}, elf: {planned: true, spawnAt: 300, state: 'done' as const, countdown: 30}, enemies: [{x: 400, y: 100, hp: 0, maxHp: 525, boss: true, kingdomBoss: true, phase: 2, cd: 0}]};
     const goldBefore = p.gold;
     // 王國獎勵用 Math.random 選套裝件（0–3），抽到與 BOSS 掉落相同的「森王之心」時
     // setPieces 只計不同名稱，會少 20G 而偶發失敗；此測固定為 0.1（索引 0「翠木長劍」）。
@@ -200,12 +200,12 @@ describe('elf easter egg', () => {
     expect(n.battle.time).toBe(500);
     expect(n.battle.kills).toBe(6);
     // ＋50 精靈金幣＋60 精靈獵手成就＋20 套裝收藏家（BOSS 掉落＋王國獎勵共 2 件套裝件）＋15 每日首領目標。
-    expect(n.profile.gold - goldBefore).toBe(145);
+    expect(n.profile.gold - goldBefore).toBe(125);/* 50精靈金幣+60成就+15每日首領；王只掉一件傳說 */
     expect(n.profile.achievements?.titles).toContain('精靈獵手');
     expect(n.profile.achievements?.elfKingdomClears).toBe(1);
     expect(n.profile.wardrobe?.outfits.some(o => o.id === ELF_COLLECTION_OUTFIT_ID)).toBe(true);
     expect(n.profile.supplies?.materials['精靈粉末']).toBe(3);
-    expect(n.profile.inventory?.items.some(i => i.quality === 'rare')).toBe(true);
+    expect(n.profile.inventory?.items.filter(i => i.quality === 'legendary')).toHaveLength(1);/* 精靈王只掉一件 */
   });
   it('dying in the kingdom ends the run with a dead settlement', () => {
     let p = runProfile();
@@ -220,12 +220,12 @@ describe('elf easter egg', () => {
 });
 
 describe('elf kingdom rewards', () => {
-  it('grants gold, powder, a rare item, the collection outfit and the hunter title', () => {
+  it('grants gold, powder, the collection outfit and the hunter title', () => {
     const p = runProfile();
     const q = grantElfKingdomRewards(p, 0, () => 0);
     expect(q.gold).toBe(110);
     expect(q.supplies?.materials['精靈粉末']).toBe(3);
-    expect(q.inventory?.items.some(i => i.quality === 'rare')).toBe(true);
+    expect(q.inventory?.items.length??0).toBe(0);/* 裝備只掉一件，由擊殺時發放 */
     expect(q.wardrobe?.outfits.some(o => o.id === ELF_COLLECTION_OUTFIT_ID && o.name === '精靈之森')).toBe(true);
     expect(q.achievements?.titles).toContain('精靈獵手');
     expect(q.achievements?.elfKingdomClears).toBe(1);

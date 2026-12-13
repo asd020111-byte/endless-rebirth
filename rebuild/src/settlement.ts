@@ -41,7 +41,7 @@ export type Settlement={
 
 function equipmentSource(id:string,runId:string){
  if(id===runId+'-reward')return '通關獎勵';
- if(id===runId+'-elf-reward')return '精靈國度獎勵';
+ if(id===runId+'-elf-reward'||id.startsWith(runId+'-elf-king-')||id.startsWith(runId+'-kingdom-mini-'))return '精靈國度獎勵';
  return '副本掉落';
 }
 

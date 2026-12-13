@@ -140,3 +140,33 @@ export const ELF_KING_NAMES:Record<string,string>={forest:'翠語精靈王',mist
 export function elfKingNameFor(dungeonId?:string):string{return ELF_KING_NAMES[dungeonId??'forest']??'精靈王';}
 export const ELF_KINGDOM_TIER_HP=[1,1.8,3,4.6,6.8]; // T1-T5 血量倍率
 export function elfKingdomTierHp(tier:number):number{return ELF_KINGDOM_TIER_HP[Math.min(5,Math.max(1,tier))-1];}
+
+// 精靈國度 20 隻小王攻擊手段各不相同（2026-12-13 使用者規則）。
+export type KingdomAtk={name:string;kind:string;count:number;spread:number;speed:number;homing:number;cd:number};
+export const KINGDOM_MINI_ATTACKS:KingdomAtk[]=[
+ {name:'跳撲重擊',kind:'jump',count:1,spread:0,speed:300,homing:0,cd:3.6},
+ {name:'直線衝鋒',kind:'charge',count:1,spread:0,speed:380,homing:0,cd:4.2},
+ {name:'三向扇形彈',kind:'fan',count:3,spread:.35,speed:220,homing:0,cd:3.8},
+ {name:'五向扇形彈',kind:'fan',count:5,spread:.28,speed:200,homing:0,cd:4.4},
+ {name:'追蹤魔法彈',kind:'homing',count:1,spread:0,speed:185,homing:2.4,cd:3.4},
+ {name:'三重追蹤彈',kind:'homing',count:3,spread:.45,speed:170,homing:2,cd:5},
+ {name:'地面毒圈',kind:'zone',count:1,spread:0,speed:0,homing:0,cd:4.6},
+ {name:'三重地面圈',kind:'zone',count:3,spread:0,speed:0,homing:0,cd:5.4},
+ {name:'精靈落雨',kind:'rain',count:5,spread:0,speed:0,homing:0,cd:5.8},
+ {name:'衝擊波',kind:'shock',count:1,spread:0,speed:0,homing:0,cd:4},
+ {name:'環形彈幕',kind:'ring',count:8,spread:0,speed:190,homing:0,cd:5.2},
+ {name:'十二環彈幕',kind:'ring',count:12,spread:0,speed:160,homing:0,cd:6.2},
+ {name:'高速狙擊彈',kind:'snipe',count:1,spread:0,speed:420,homing:0,cd:3.2},
+ {name:'雙連射',kind:'fan',count:2,spread:.12,speed:300,homing:0,cd:3},
+ {name:'螺旋彈幕',kind:'spiral',count:6,spread:.5,speed:210,homing:0,cd:5.6},
+ {name:'交叉彈',kind:'cross',count:4,spread:.8,speed:230,homing:0,cd:4.8},
+ {name:'延遲爆圈',kind:'zone',count:1,spread:0,speed:0,homing:0,cd:5},
+ {name:'近身旋風',kind:'whirl',count:1,spread:0,speed:0,homing:0,cd:3.4},
+ {name:'散射霰彈',kind:'fan',count:7,spread:.18,speed:260,homing:0,cd:5.4},
+ {name:'終焉五重奏',kind:'finale',count:5,spread:.3,speed:220,homing:1.6,cd:6.5},
+];
+// 精靈王專屬掉落：精靈王之心飾品（與傳說隨機部位二選一，只掉一件）。
+// T1 攻擊+8/生命+30/暴擊+3%，T2-T5 倍率 1.3/1.7/2.2/2.8；隨機本職業技能強化詞條
+// （傷害+12%/冷卻-8%/目標+1 隨機，強度同 T 倍率）。
+export const ELF_KING_HEART={name:'精靈王之心',slot:'necklace',power:8,hp:30,crit:3} as const;
+export const ELF_KING_HEART_TIER_MUL=[1,1.3,1.7,2.2,2.8];

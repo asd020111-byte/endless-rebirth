@@ -74,7 +74,7 @@ export function grantElfKingdomRewards(p: Profile, region: number, rng: () => nu
   // 結算畫面追蹤：精靈金幣／粉末是實際帶出的永久獎勵（舊局無追蹤欄位時不補記，避免低報冒充完整）。
   if (q.run?.carryMaterials) q = {...q, run: {...q.run, carryGold: (q.run.carryGold ?? 0) + goldBonus, carryMaterials: {...q.run.carryMaterials, '精靈粉末': (q.run.carryMaterials['精靈粉末'] ?? 0) + powder}}};
   try {
-    q = grant(q, regionalReward((q.run?.id ?? 'elf') + '-elf-reward', region, Math.floor(rng() * 4), 2, q.job ?? 'novice', rng, equipTier));
+    // 精靈王裝備掉落只一件（傳說隨機部位或專屬二選一），由 combat 擊殺時發放，此處不再額外給裝備。
   } catch { /* 背包滿時裝備略過 */ }
   const w = q.wardrobe ?? {outfits: []};
   if (!w.outfits.some(o => o.id === ELF_COLLECTION_OUTFIT_ID) && w.outfits.length < MAX_OUTFITS) {

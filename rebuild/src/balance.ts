@@ -51,7 +51,7 @@ export const BALANCE: Balance = {
   clear: { gold: 60, guildXp: 5 },
   boss: { /* 王血量×20（2026-12-13）：小王5400/大王14400，單次傷害上限5%，三階段 */ dropRate: 0.0025, eliteDropRate: 0.015, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 9000, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
-  elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 10, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
+  elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 20, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
   supplies: { potionPrice: 5, rationPrice: 10, enchantBasePrice: 30 },
   weapon: { buyPrice: 10, sellPrices: { normal:3, fine:6, rare:12, epic:25, legendary:50 }, salvageMaterials: 1 },
   improve: { cost: 10 },
