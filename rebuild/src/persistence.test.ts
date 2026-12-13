@@ -21,7 +21,7 @@ describe('stage B autosave regression',()=>{it('persists a full battle without r
  for(let i=0;i<400&&p.run?.phase==='active';i++){const n=step(p,b,0.05,{x:0,y:0},true);p=n.profile;b=n.battle;}
  expect(p.run?.phase).toBe('finished');expect(p.run?.outcome).toBe('clear');
  expect(()=>persist(s,{schema:1,profile:p,battle:b})).not.toThrow();vi.restoreAllMocks();
-});});
+},120000);});
 describe('old paused chest save migration',()=>{
  it('loads loot with missing fields and persists after pick',()=>{
   const m=new Map<string,string>();const s={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};

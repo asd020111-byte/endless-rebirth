@@ -24,7 +24,7 @@ describe('balance table',()=>{
   expect(BALANCE.clear).toEqual({gold:60,guildXp:5});
   expect(BALANCE.boss.dropRate).toBe(0.0025); // v8 平衡驗收下修
   expect(BALANCE.boss.eliteDropRate).toBe(0.015);
-  expect(BALANCE.boss.baseHp).toBe(450);
+  expect(BALANCE.boss.baseHp).toBe(9000); // 王血量×20
   expect(BALANCE.boss.miniBossHpMul).toBe(0.6);
   expect(BALANCE.boss.bigBossHpMul).toBe(1.6);
   expect(BALANCE.boss.regionHpMul).toEqual([1,1.6,2.2]);
@@ -125,17 +125,17 @@ describe('economy curve',()=>{
    expect(p.character.level).toBeGreaterThanOrEqual(10);
    expect(p.character.level).toBeLessThanOrEqual(14); // 時長經驗 45 點/場，10 場 +450 點，Lv10→約13
    expect(p.skill.level).toBeGreaterThanOrEqual(1);
-   expect(p.skill.level).toBeLessThanOrEqual(6); // 技能經驗依副本經驗 1% 累積
+   expect(p.skill.level).toBeLessThanOrEqual(8); // 暴動擊殺增加技能經驗 // 技能經驗依副本經驗 1% 累積
    // 實測見 TEST_REPORT.md：通關 100＋委託 70＋成就約 520−支出 20＝670；區間留 ±10% 裕度。
    expect(p.gold).toBeGreaterThanOrEqual(1050);
-   expect(p.gold).toBeLessThanOrEqual(1280);
+   expect(p.gold).toBeLessThanOrEqual(1700); // 暴動擊殺金幣增加
    expect(p.inventory?.items.length).toBeGreaterThanOrEqual(5);
    // 限時制每局 5 隻 BOSS 保底掉落，10 局約 34 件（舊制 30 殺局約 8 件）；見 TEST_REPORT.md 經濟觀察。
    expect(p.inventory?.items.length).toBeLessThanOrEqual(40);
    expect(p.inventory?.items.some(i=>i.slot==='weapon')).toBe(true);
    expect(p.supplies?.potions).toBe(2); // 掉落調校後裝備較少，模擬中多喝 1 瓶
   }finally{spy.mockRestore();}
- },60000);
+ },600000);
 
  it('offline earnings scale with equipped count and cap at 8 hours',()=>{
   const now=Date.now();

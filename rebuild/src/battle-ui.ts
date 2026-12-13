@@ -29,7 +29,7 @@ export class BattleUI{
   q('.settings').onclick=()=>{if(this.menu.hidden)openMenu();else closeMenu(true);};
   this.dpsBtn.onclick=()=>{this.dpsDetail.hidden=!this.dpsDetail.hidden;};
   for(const [name,fn] of Object.entries(actions)){const button=document.createElement('button');button.textContent=name;
-   const inControls=['速度','自動掛機','自動選','覺醒','生命藥水'].includes(name);
+   const inControls=['速度','自動掛機','自動選','覺醒','生命藥水','下一波','自動波'].includes(name);
    button.onclick=inControls?fn:()=>{
     if(name==='暫停/續玩'){if(this.menuPaused)closeMenu(true);else{fn();this.menu.hidden=true;}}
     else if(name==='退出'||name==='結算'){this.menuPaused=false;this.menu.hidden=true;fn();}
@@ -130,7 +130,7 @@ export class BattleUI{
   const bossIn=b.bigBossSpawned?'':' ｜大王 '+mmss(bigBossTime(r.affix??null)-b.time); // 大王出現後不常駐顯示（中央橫幅提醒 5 秒），只保留出現前倒數
   const elfInfo=b.elf?.state==='active'?' ｜小精靈 '+Math.ceil(b.elf.countdown)+'秒':b.elf?.state==='escaped'?' ｜小精靈逃走了！「還要再練練！」':'';
   const kingdomInfo=b.kingdom?' ｜精靈國度 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:'';
-  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+((b.combo??0)>=10?' ｜🔥'+b.combo+'連擊':'')+bossIn+' ｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
+  this.setText('counts',this.counts,difficulties[r.difficulty??'normal'].name+(r.affix?'｜'+affixes[r.affix].name:'')+' ｜副本金幣 '+r.gold+' ｜擊殺 '+b.kills+((b.combo??0)>=10?' ｜🔥'+b.combo+'連擊':'')+bossIn+' ｜怪物 '+b.enemies.length+' 隻｜波次 '+(b.riots??0)+' 擊殺進度 '+Math.min(300,Math.max(0,b.kills-(b.waveStartKills??0)))+'/300｜下一波 '+Math.max(0,Math.ceil((b.nextRiotAt??120*((b.riots??0)+1))-b.time))+'秒｜寶箱 '+chestCostFor(b.loot?.opened??0)+'G'+elfInfo+kingdomInfo);
   // DPS 統計（現有 report 口徑，不新增統計）：預設收合，只顯示一行。
   const total=Object.values(b.report??{}).reduce((n,v)=>n+(v??0),0);
   const dps=total/Math.max(1,b.time);
@@ -140,14 +140,14 @@ export class BattleUI{
    this.setText('dpsDetail',this.dpsDetail,Object.entries(b.report??{}).map(([k,v])=>(names[k]??k)+' '+Math.round(v??0)+' ('+(total?((v??0)/total*100).toFixed(0):0)+'%)').join('｜')||'尚無傷害');
   }
   this.renderSkills(p,b);
-  const ownedLoot=itemLoadoutOf(p).map(id=>[id,b.loot?.owned?.[id]??0] as [Loot,number]); // 道具配置：HUD 只出現已選 5 道具
-  const lootSig=ownedLoot.map(([k,n])=>k+':'+n).join(',');
+  const ownedLoot=itemLoadoutOf(p).map(id=>[id,b.loot?.owned?.[id]??0,b.loot?.picks?.[id]??0] as [Loot,number,number]); // 道具配置：HUD 只出現已選 5 道具，顯示選取次數（整數）
+  const lootSig=ownedLoot.map(([k,n,pk])=>k+':'+n+':'+pk).join(',');
   if(lootSig!==this.lastLootSig){this.lastLootSig=lootSig;this.loot.replaceChildren();
-   for(const [k,n] of ownedLoot){const chip=document.createElement('button');chip.type='button';chip.className='loot-chip';chip.setAttribute('aria-label',lootNames[k]+' 說明');
+   for(const [k,n,pk] of ownedLoot){const chip=document.createElement('button');chip.type='button';chip.className='loot-chip';chip.setAttribute('aria-label',lootNames[k]+' 說明');
     chip.innerHTML='<span class="loot-icon"></span><span class="loot-count"></span>';
     chip.querySelector('.loot-icon')!.innerHTML='<img alt="" src="'+import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png">';
-    chip.querySelector('.loot-count')!.textContent='×'+(Number.isInteger(n)?n:n.toFixed(1)); // 品質倍率累積小數只顯示一位，不溢出 x6.600000000000001
-    chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
+    chip.querySelector('.loot-count')!.textContent='×'+pk; // 顯示選取次數整數，不顯示品質倍率小數
+    chip.onclick=()=>(this as any).showInfo(lootInfoText(k,n,pk),import.meta.env.BASE_URL+'assets/icons/items/'+k+'.png');
     this.loot.append(chip);}}
   this.loot.style.display='flex';
   this.setText('status',this.status,r.phase==='finished'?'副本結束｜'+b.kills+'擊殺｜'+Math.floor(b.time)+'秒｜請點「結束回城」結算':r.phase==='paused'?'暫停':b.settleAt!==undefined?'通關！'+Math.max(0,Math.ceil(b.settleAt+BALANCE.timed.settleDelaySec-b.time))+'秒後返回主城':b.elf?.state==='escaped'?'小精靈逃走了！「還要再練練！」':b.elf?.state==='active'?'小精靈出現！'+Math.ceil(b.elf.countdown)+'秒內打 15 下！':'X'+speed+' ｜掛機 '+(autoLocked?'🔒通關後解鎖':auto?'ON':'OFF')+(b.kingdom?' ｜精靈國度：擊殺小精靈 '+(b.kingdom.minisKilled)+'/'+BALANCE.elf.kingdomMinis:''));

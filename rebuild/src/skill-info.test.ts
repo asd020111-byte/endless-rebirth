@@ -11,7 +11,7 @@ describe('skill info',()=>{
   expect(skillInfoText(strike,5)).toContain('已達最高等級');
  });
  it('loot info shows effect and count',()=>{
-  expect(lootInfoText('damage',3)).toContain('+6');
+  expect(lootInfoText('damage',3)).toContain('+4.7'); // 遞減上限後實際值
   expect(lootInfoText('fortune',2)).toContain('×2');
  });
 });

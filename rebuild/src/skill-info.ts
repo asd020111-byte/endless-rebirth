@@ -1,7 +1,7 @@
 import type {SkillDef,SkillId} from './skills';
 import {MAX_SKILL_RANK} from './skills';
 import type {Loot} from './loot';
-import {lootNames} from './loot';
+import {lootNames,lootDamageBonus,lootHasteCut,lootGuardCut,lootFortuneBonus} from './loot';
 // 技能/道具說明：數值依現有公式（combat.ts / skills.ts / stats.ts），不編造。
 // 圖示為程式佔位符號，GPT 圖示美術到貨後替換（見交接清單）。
 export const skillIcons:Record<SkillId,string>={bladewave:'🌊',cyclone:'🌀',swordmaster:'⚔',ironwill:'🩸',thunder:'🌩',missile:'🔮',focus:'🧠',manashield:'🔷',pierce:'➶',arrowrain2:'🌧',trap:'💣',windrunner:'🍃',shieldbash:'🛡',holysmash:'✨',bulwark:'💚',thorns:'🌵',soulbolt:'👻',spiritnova:'💫',bloom:'🌸',spiritbond:'🦋',shadowstrike:'🌑',fan:'🔪',assassination:'🎯',shadowstep:'👣',strike:'⚔',cleave:'🌀',fireball:'🔥',frost:'❄',multishot:'🏹',quake:'💥',spark:'⚡',backstab:'🗡',venom:'☠',power:'💪',haste:'⏩',guard:'🛡',aim:'🎯',ward:'✨',regen:'🌿',swift:'🍃',crit:'💢',leech:'🩸',vitality:'❤',burst:'🔆',brave:'💥',whirl:'🌪',stone:'🪨',mend:'💚',training:'🏃',tough:'🧱'};
@@ -49,15 +49,16 @@ export function skillInfoText(s:SkillDef,rank:number):string{
  return head+'\n'+now+'\n'+next;
 }
 export function lootEffectLine(id:Loot,count:number):string{
+ const f=(n:number,d=1)=>n.toFixed(d).replace(/\.0+$/,'');
  switch(id){
-  case 'damage':return '普通攻擊傷害 +'+(2*count).toFixed(1).replace(/\.0$/,'')+'（每個 +2，品質倍率累積）';
-  case 'haste':return '攻擊間隔 -'+(0.04*count).toFixed(2)+' 秒（每個 -0.04 秒）';
-  case 'heal':return '取得時回復 20 HP×品質倍率（累積倍率 '+count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'）';
-  case 'guard':return '受擊傷害 -'+count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'（每個 -1，品質倍率累積）';
-  case 'fortune':return '拾取經驗寶石時額外金幣 +'+Math.round(count)+'（每個 +1，品質倍率累積後取整）';
-  case 'vitality':return '最大 HP +'+Math.round(10*count)+'（每個 +10×品質倍率，取得時同時回復同量）';
+  case 'damage':return '普通攻擊傷害 +'+f(lootDamageBonus(count))+'（遞減封頂 +14，開箱越多每箱加越少）';
+  case 'haste':return '攻擊間隔 -'+lootHasteCut(count).toFixed(2)+' 秒（遞減封頂 -0.22 秒）';
+  case 'heal':return '取得時回復 10 HP×品質倍率，累積越多回復越少（傳說首選 +36）';
+  case 'guard':return '受擊傷害 -'+f(lootGuardCut(count))+'（遞減封頂 -6）';
+  case 'fortune':return '拾取經驗寶石時額外金幣 +'+lootFortuneBonus(count)+'（遞減封頂 +4）';
+  case 'vitality':return '最大 HP 取得時 +5×品質倍率並同時回復，累積越多加越少（傳說首選 +18）';
  }
 }
-export function lootInfoText(id:Loot,count:number):string{
- return lootNames[id]+' ×'+count+'\n'+lootEffectLine(id,count);
+export function lootInfoText(id:Loot,count:number,picks?:number):string{
+ return lootNames[id]+' ×'+Math.round(picks??count)+' 次\n'+lootEffectLine(id,count);
 }

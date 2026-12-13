@@ -2,8 +2,19 @@ import {spendChest,type Profile} from './domain';
 import {rollQualityTreasure,treasureRate,QUALITY_MUL,type QualityId} from './quality';
 export const items=['damage','haste','heal','guard','fortune','vitality'] as const;
 export type Loot=typeof items[number];
-export type ChestState={offerQuality?:Partial<Record<Loot,QualityId>>;opened:number;offers:Loot[];banished:Loot[];rerolls:number;owned:Partial<Record<Loot,number>>};
-export const freshLoot=():ChestState=>({opened:0,offers:[],banished:[],rerolls:2,owned:{}});
+export type ChestState={offerQuality?:Partial<Record<Loot,QualityId>>;opened:number;offers:Loot[];banished:Loot[];rerolls:number;owned:Partial<Record<Loot,number>>;picks?:Partial<Record<Loot,number>>};
+export const freshLoot=():ChestState=>({opened:0,offers:[],banished:[],rerolls:2,owned:{},picks:{}});
+// 寶箱道具平衡（2026-12-13 使用者：過於強悍）：owned 為品質倍率累積（內部強度），
+// picks 為選取次數（HUD 顯示整數次數，不顯示倍率小數）。效果遞減封頂，
+// 開再多箱也不無限膨脹：傷害上限+14、冷卻上限-0.22秒、減傷上限-6、
+// 經驗金幣上限+4；回復/體力每次取得依累積遞減。模擬（品質期望倍率1.30）：
+// 選10次傷害+9.6（舊+26）、選30次+12.1（舊+78）；減傷選30次-5.3（舊-39近乎無敵）。
+export const lootDamageBonus=(raw:number)=>14*raw/(raw+6);
+export const lootHasteCut=(raw:number)=>0.22*raw/(raw+5);
+export const lootGuardCut=(raw:number)=>6*raw/(raw+5);
+export const lootFortuneBonus=(raw:number)=>Math.round(4*raw/(raw+3));
+export const lootHealGain=(mul:number,priorRaw:number)=>Math.round(10*mul/(1+priorRaw/8));
+export const lootVitalityGain=(mul:number,priorRaw:number)=>Math.max(1,Math.round(mul*5/(1+priorRaw/8)));
 // 舊暫停局/舊版存檔遷移（2026-12-13 寶箱卡死根治）：寶箱狀態缺欄位
 // （banished/rerolls/owned/offerQuality）或含無效值時補預設、濾除無效
 // 選項，絕不因缺欄位拋英文錯誤讓面板卡死；已選道具與已開箱數保留。
@@ -18,7 +29,10 @@ export function normalizeChest(c:Partial<ChestState>|undefined|null):ChestState{
  const offerQuality:Partial<Record<Loot,QualityId>>={};
  if(src.offerQuality&&typeof src.offerQuality==='object')for(const k of items){const q=src.offerQuality[k];if(q&&QUALITIES.includes(q))offerQuality[k]=q;}
  const int=(n:unknown,d:number)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?n:d;
- return {opened:int(src.opened,0),offers,banished,rerolls:Math.min(2,int(src.rerolls,2)),owned,offerQuality};
+ const picks:Partial<Record<Loot,number>>={};
+ for(const k of items){const n=src.picks?.[k];if(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0)picks[k]=n;
+  else if((owned[k]??0)>0)picks[k]=Math.max(1,Math.round((owned[k]??0)/1.3));} // 舊存檔無次數欄位：以品質期望倍率估算整數次數
+ return {opened:int(src.opened,0),offers,banished,rerolls:Math.min(2,int(src.rerolls,2)),owned,picks,offerQuality};
 }
 // 道具配置（2026-12-12 使用者定版）：自選 5 個道具固定裝備，寶箱三選一
 // 只出現已選 5 道具的強化/補充，HUD 只顯示這 5 個；回主城道具配置面板更換。
@@ -45,5 +59,5 @@ export function pick(p:Profile,c0:ChestState,id:Loot){const c=normalizeChest(c0)
  if(!p.run||p.run.phase==='finished')throw Error('本局已結束，請點「結束回城」結算');
  if(!c.offers.includes(id))throw Error('這個獎勵已失效，請重新選擇');
  const lo=itemLoadoutOf(p);if(!lo.includes(id)&&lo.length<ITEM_LOADOUT_MAX)p={...p,itemLoadout:[...lo,id]}; // 未選滿選新道具即加入配置
- const run={...p.run!,phase:'active' as const};const mul=QUALITY_MUL[c.offerQuality?.[id]??'normal'];return {profile:id==='vitality'?{...p,run:{...run,maxHp:run.maxHp+Math.round(10*mul),hp:run.hp+Math.round(10*mul)}}:id==='heal'?{...p,run:{...run,hp:Math.min(run.maxHp,run.hp+Math.round(20*mul))}}:{...p,run},loot:{...c,offers:[],owned:{...c.owned,[id]:(c.owned[id]??0)+mul}}};} // 品質倍率實際生效：回復/體力依品質放大，說明與此一致
+ const run={...p.run!,phase:'active' as const};const mul=QUALITY_MUL[c.offerQuality?.[id]??'normal'];const prior=c.owned[id]??0;const vg=lootVitalityGain(mul,prior);return {profile:id==='vitality'?{...p,run:{...run,maxHp:run.maxHp+vg,hp:run.hp+vg}}:id==='heal'?{...p,run:{...run,hp:Math.min(run.maxHp,run.hp+lootHealGain(mul,prior))}}:{...p,run},loot:{...c,offers:[],owned:{...c.owned,[id]:prior+mul},picks:{...c.picks,[id]:(c.picks?.[id]??0)+1}}};} // 品質倍率實際生效但遞減封頂；picks 整數次數供 HUD 顯示
 export const lootNames:Record<Loot,string>={damage:'傷害靈藥',haste:'冷卻藥水',heal:'恢復藥水',guard:'堅壁神格',fortune:'豐收祝福',vitality:'體力料理'};

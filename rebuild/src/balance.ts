@@ -22,7 +22,7 @@ export interface Balance {
   chest: { dropChance: number; baseCost: number; costStep: number; maxOnGround: number };
   healDrop: { chance: number; healFrac: number; maxOnGround: number };
   clear: { gold: number; guildXp: number };
-  boss: { dropRate: number; eliteDropRate: number; normalTier: number; eliteTier: number; miniTier: number; bigTier: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
+  boss: { /* 王血量×20（2026-12-13）：小王5400/大王14400，單次傷害上限5%，三階段 */ dropRate: number; eliteDropRate: number; normalTier: number; eliteTier: number; miniTier: number; bigTier: number; baseHp: number; miniBossHpMul: number; bigBossHpMul: number; regionHpMul: number[] };
   timed: { runDurationSec: number; miniBossAtSec: number[]; bigBossAtSec: number; settleDelaySec: number };
   elf: { chance: number; earliestSpawnSec: number; latestSpawnSec: number; countdownSec: number; hitsToKill: number; speed: number; fleeBoostMul: number; fleeBoostSec: number; kingdomMinis: number; kingdomMiniHpMul: number; kingdomBossHpMul: number; goldBonus: number; powder: number };
   supplies: { potionPrice: number; rationPrice: number; enchantBasePrice: number };
@@ -38,7 +38,7 @@ export interface Balance {
   affix: { swiftSpeedMul: number; richGoldMul: number; timedGoldMul: number; timedBigBossSec: number; timedMiniAtSec: number[]; normalNoAffixChance: number };
   elite: { chance: number; hpMul: number; goldMul: number };
   cards: { normalChance: number; eliteChance: number; miniChance: number; bigChance: number; bonusPerCard: number; bonusCapPerType: number };
-  monster: { regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; levelHpPerLevel: number; levelDmgPerLevel: number; levelXpPerLevel: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
+  monster: { hpMul: number; regionHpMul: number[]; regionDmgMul: number[]; timeHpPerMin: number; timeDmgPerMin: number; levelHpPerLevel: number; levelDmgPerLevel: number; levelXpPerLevel: number; speedPerMin: number; contactDamage: number; rangedDamage: number; bossShockDamage: number; rangedCooldown: number; eliteDamageMul: number; bossDamageMul: number; spawnIntervalStart: number; spawnIntervalEnd: number; spawnRampSec: number; maxEnemies: number };
 }
 
 export const BALANCE_VERSION = 9; // v9：小怪20%掉補血（回復20%最大血量）；卡片小怪1%/小王0.5%/王卡0.1%，掉寶加成上限相對+10%，裝備掉寶只影響品質
@@ -49,7 +49,7 @@ export const BALANCE: Balance = {
   chest: { dropChance: 0.2, baseCost: 5, costStep: 5, maxOnGround: 5 },
   healDrop: { chance: 0.2, healFrac: 0.2, maxOnGround: 5 }, // 小怪（普通怪）20% 掉補血道具，拾取回復 20% 最大血量；其餘回復靠技能/天賦
   clear: { gold: 60, guildXp: 5 },
-  boss: { dropRate: 0.0025, eliteDropRate: 0.015, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 450, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
+  boss: { /* 王血量×20（2026-12-13）：小王5400/大王14400，單次傷害上限5%，三階段 */ dropRate: 0.0025, eliteDropRate: 0.015, normalTier: 1, eliteTier: 2, miniTier: 2, bigTier: 3, baseHp: 9000, miniBossHpMul: 0.6, bigBossHpMul: 1.6, regionHpMul: [1, 1.6, 2.2] },
   timed: { runDurationSec: 900, miniBossAtSec: [180, 360, 540, 720], bigBossAtSec: 900, settleDelaySec: 5 },
   elf: { chance: 0.05, earliestSpawnSec: 300, latestSpawnSec: 600, countdownSec: 30, hitsToKill: 15, speed: 60, fleeBoostMul: 2, fleeBoostSec: 0.6, kingdomMinis: 10, kingdomMiniHpMul: 0.6, kingdomBossHpMul: 1.5, goldBonus: 50, powder: 3 },
   supplies: { potionPrice: 5, rationPrice: 10, enchantBasePrice: 30 },
@@ -73,7 +73,7 @@ export const BALANCE: Balance = {
   // 版本 4（2026-12-12 使用者回饋「關卡強度太低」）：怪物血量/傷害隨副本區域與
   // 局內時間成長（舊制小怪血量全程固定 16-30、接觸傷害固定 3，後期被範圍普攻秒殺）；
   // 刷怪間隔隨時間縮短、精英更硬、困難/深淵另加傷害倍率。掉落經濟與升級門檻不動。
-  monster: { regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 8, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.55, spawnRampSec: 900, maxEnemies: 110, levelHpPerLevel: 0.025, levelDmgPerLevel: 0.015, levelXpPerLevel: 0.03 }, // v6 怪物等級縮放：血+2.5%/級、傷+1.5%/級（相對該關下限封頂）；v8 經驗+3%/絕對等級（原6%使後期副本等級衝至80+）
+  monster: { hpMul: 5, /* 普通怪/精英血量×5（2026-12-13 使用者，後面關卡一樣；王另×20） */ regionHpMul: [1, 1.4, 1.9], regionDmgMul: [1, 1.3, 1.7], timeHpPerMin: 0.08, timeDmgPerMin: 0.04, speedPerMin: 0.008, contactDamage: 2, rangedDamage: 1.5, bossShockDamage: 6.5, rangedCooldown: 3, eliteDamageMul: 1.8, bossDamageMul: 2.2, spawnIntervalStart: 1, spawnIntervalEnd: 0.55, spawnRampSec: 900, maxEnemies: 110, levelHpPerLevel: 0.025, levelDmgPerLevel: 0.015, levelXpPerLevel: 0.03 }, // v6 怪物等級縮放：血+2.5%/級、傷+1.5%/級（相對該關下限封頂）；v8 經驗+3%/絕對等級（原6%使後期副本等級衝至80+）
 };
 
 // 2026-12-11 使用者確認的掉落調校（模擬報告）：普通怪裝備掉率 0.8%、

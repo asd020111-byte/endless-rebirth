@@ -85,12 +85,14 @@ export class MonsterRenderer {
    * 舊版以陣列 index 追蹤：怪物死亡/生成使 index 位移，sprite 直接跳到
    * 另一隻怪身上瞬移亂飛。配對後渲染位置只沿自己軌跡平滑移動。
    */
-  beginFrame(enemies: Enemy[], dungeonId?: string): void {
+  beginFrame(enemies: Enemy[], dungeonId?: string, player?: {x:number;y:number}): void {
     this.dungeonId = dungeonId;
     this.frameNo++;
     this.assigned.clear();
     const used=new Set<Track>();
-    const order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e,this.dungeonId));
+    let order=enemies.map((e,i)=>({e,i})).filter(({e})=>monsterKey(e,this.dungeonId));
+    // 暴動效能：配對只做最近 200 隻普通怪＋精英以上，避免 O(n²) 配對卡頓。
+    if(player&&order.length>220){const normals=order.filter(({e})=>monsterTier(e)==='normal').sort((a,b)=>Math.hypot(a.e.x-player.x,a.e.y-player.y)-Math.hypot(b.e.x-player.x,b.e.y-player.y)).slice(0,200);order=[...normals,...order.filter(({e})=>monsterTier(e)!=='normal')];}
     // 先配距離最近者，避免擁擠時交叉配錯。
     const pairs:{i:number;t:Track;d:number}[]=[];
     for(const {e,i} of order)for(const t of this.tracks){
@@ -184,6 +186,7 @@ export class MonsterRenderer {
     return {x: e.x, y: e.y};
   }
 
+  hideIndex(i:number):void{this.sprites[i]?.setVisible(false);this.elfSprites[i]?.setVisible(false);}
   endFrame(count:number):void{
     for(let i=count;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
     for(let i=count;i<this.elfSprites.length;i++)this.elfSprites[i].setVisible(false);

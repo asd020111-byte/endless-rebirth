@@ -1010,6 +1010,109 @@ body.show-save #save-controls{display:flex!important}
 #town .char-tab{flex:1 1 28%;font-size:calc(21px*var(--font-scale,1));min-height:52px;white-space:nowrap}
 
 @media (orientation:portrait){.doll-slot .cell-name{font-size:12.5px}.doll-slot .cell-sub{font-size:10.5px}.doll-slot .cell-icon{font-size:20px}}
+
+/* 副本面板滿版（2026-12-13 使用者截圖）：覆蓋整個畫面不超出，
+   圖示文字加大、一頁整齊；掉落說明改圖示點擊彈窗（infoPop），主面板不展開長文。
+   固定字級不受全域字體放大影響，確保一屏全見不捲動。 */
+#town .town-panel.dungeon-full{position:fixed;left:6px;top:6px;right:6px;bottom:6px;transform:none;width:auto;max-width:none;height:auto;max-height:none;padding:0 12px 12px;border-radius:18px;z-index:14}
+#town .town-panel.dungeon-full .town-head{padding:10px 0 2px}
+#town .town-panel.dungeon-full .town-head p{font-size:19px}
+#town .town-panel.dungeon-full .town-close{min-height:46px;padding:6px 16px;font-size:17px}
+#town .town-panel.dungeon-full section{display:flex;flex-direction:column;overflow:hidden}
+#town .town-panel.dungeon-full section h3{font-size:24px;margin:4px 0 8px}
+.dungeon-full .expedition-cards{grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 10px;flex:0 0 auto}
+#town .dungeon-full .expedition-card{margin:0;min-height:0;border-radius:14px}
+.dungeon-full .expedition-card img{height:clamp(56px,11dvh,110px)}
+.dungeon-full .exp-name{font-size:19px;padding:4px 6px 0;text-align:center;white-space:nowrap;overflow:hidden}
+.dungeon-full .exp-meta{font-size:15px;padding:0 6px 7px;text-align:center;white-space:nowrap}
+.dungeon-full .expedition-detail{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;gap:10px;margin:0;padding:14px;font-size:17px}
+.dungeon-full .expedition-detail .icon-grid{grid-template-columns:repeat(3,1fr);gap:10px;margin:0}
+#town .dungeon-full .icon-chip{min-height:78px;padding:10px 12px;margin:0;gap:10px}
+.dungeon-full .icon-chip-icon{font-size:34px}
+.dungeon-full .icon-chip-main b{font-size:19px}
+.dungeon-full .icon-chip-main small{font-size:15px;line-height:1.4}
+.dungeon-full .drop-icon-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0}
+#town .dungeon-full .drop-icon{width:auto;margin:0;padding:8px 2px;font-size:16px;font-weight:650;gap:4px}
+.dungeon-full .drop-icon img{width:clamp(48px,9dvh,76px);height:clamp(48px,9dvh,76px)}
+.dungeon-full .difficulty-row{gap:6px;margin:0}
+.dungeon-full .difficulty-row>span{font-size:18px;font-weight:650}
+.dungeon-full .difficulty-slider{height:44px}
+.dungeon-full .difficulty-ticks{font-size:17px;font-weight:650}
+.dungeon-full .exp-lock-note{font-size:18px;margin:0}
+#town .dungeon-full .expedition-go{margin:auto 0 0;min-height:68px;font-size:23px;border-radius:14px}
+@media (orientation:portrait){
+ .dungeon-full .expedition-card img{height:60px}
+ .dungeon-full .expedition-cards{gap:6px}
+ .dungeon-full .exp-name{font-size:16px;letter-spacing:-1px;padding:4px 0 0}
+ .dungeon-full .exp-meta{font-size:13px}
+ .dungeon-full .expedition-detail{padding:10px;gap:8px}
+ .dungeon-full .expedition-detail .icon-grid{gap:7px}
+ #town .dungeon-full .icon-chip{flex-direction:column;align-items:center;text-align:center;min-height:96px;padding:8px 4px;gap:4px}
+ .dungeon-full .icon-chip-main{justify-items:center}
+ .dungeon-full .icon-chip-main b{font-size:17px}
+ .dungeon-full .icon-chip-main small{font-size:13.5px}
+ #town .dungeon-full .drop-icon{font-size:14.5px}
+}
+@media (max-height:520px){
+ #town .town-panel.dungeon-full section h3{font-size:20px;margin:2px 0 4px}
+ .dungeon-full .expedition-card img{height:44px}
+ .dungeon-full .exp-name{font-size:16px}.dungeon-full .exp-meta{font-size:13px;padding-bottom:4px}
+ .dungeon-full .expedition-detail{gap:6px;padding:8px 12px}
+ #town .dungeon-full .icon-chip{min-height:56px;padding:6px 10px}
+ .dungeon-full .icon-chip-icon{font-size:26px}
+ .dungeon-full .icon-chip-main b{font-size:16px}.dungeon-full .icon-chip-main small{font-size:13px}
+ .dungeon-full .drop-icon img{width:40px;height:40px}
+ #town .dungeon-full .drop-icon{font-size:13.5px;padding:4px 2px}
+ .dungeon-full .difficulty-slider{height:32px}
+ #town .dungeon-full .expedition-go{min-height:52px;font-size:20px}
+}
+/* 舊 .expedition-detail 全域 14px!important 會蓋掉滿版放大字，滿版內以更高優先級還原 */
+#town .dungeon-full .expedition-detail,#town .dungeon-full .expedition-detail *{font-size:17px!important;line-height:1.4!important}
+#town .dungeon-full .icon-chip-main b{font-size:19px!important}
+#town .dungeon-full .icon-chip-main small{font-size:15px!important}
+#town .dungeon-full .icon-chip-icon{font-size:34px!important}
+#town .dungeon-full .drop-icon{font-size:16px!important}
+#town .dungeon-full .difficulty-row>span{font-size:18px!important}
+#town .dungeon-full .difficulty-ticks,#town .dungeon-full .difficulty-ticks span{font-size:17px!important}
+#town .dungeon-full .expedition-go{font-size:23px!important;min-height:68px!important}
+@media (orientation:portrait){
+ #town .dungeon-full .icon-chip-main b{font-size:17px!important}
+ #town .dungeon-full .icon-chip-main small{font-size:13.5px!important}
+ #town .dungeon-full .drop-icon{font-size:14.5px!important}
+}
+@media (max-height:520px){
+ #town .dungeon-full .expedition-detail,#town .dungeon-full .expedition-detail *{font-size:15px!important}
+ #town .dungeon-full .icon-chip-main b{font-size:16px!important}
+ #town .dungeon-full .icon-chip-main small{font-size:13px!important}
+ #town .dungeon-full .expedition-go{font-size:20px!important;min-height:52px!important}
+}
+
+/* 技能道具大小一致＋左上功能鍵不與血量重疊（2026-12-13 使用者截圖）：
+   技能格與道具格同寬同高同圖示；血量面板緊湊固定，功能鍵排在其下不重疊。 */
+#battle-ui .skill-chip,#battle-ui .loot-chip{width:64px;height:74px;padding:2px;gap:1px;box-sizing:border-box}
+#battle-ui .skill-icon img,#battle-ui .loot-icon img{width:32px;height:32px;object-fit:contain}
+#battle-ui .loot-chip{flex-direction:column;align-items:center;justify-content:center}
+#battle-ui .loot-count{position:static;font-size:12px;line-height:1.15}
+#battle-ui .loadout{bottom:90px}
+#battle-ui .vitals{top:8px;left:8px;width:148px;max-width:40vw;padding:8px 10px;box-sizing:border-box}
+#battle-ui .vitals [data-info]{font-size:15px!important;line-height:1.35;white-space:pre-line}
+#battle-ui .vitals progress{height:10px;margin-top:4px}
+#battle-ui .dps-toggle{min-height:34px!important;font-size:13px!important;margin-top:5px;padding:3px 8px}
+#battle-ui .controls{top:auto;bottom:176px;left:8px;width:196px}
+@media (orientation:portrait){
+#battle-ui .settings{left:calc(50% + 8px)!important;min-width:96px}
+#battle-ui .radar{width:118px}
+#battle-ui .radar [data-counts]{font-size:11px!important;line-height:1.35}
+#battle-ui .battle-timer{font-size:20px!important}
+}
+#battle-ui .battle-status{bottom:172px;right:8px;left:auto;transform:none;max-width:42vw;font-size:13px!important;text-align:right}
+#battle-ui .dps-detail{position:absolute;left:calc(100% + 6px);top:0;width:170px;max-width:44vw;font-size:13px!important;line-height:1.5;z-index:9}
+@media (orientation:landscape) and (max-height:520px){
+ #battle-ui .vitals{width:180px}
+ #battle-ui .vitals [data-info]{font-size:14px!important}
+ #battle-ui .controls{bottom:176px;width:180px}
+ #battle-ui .controls button{min-height:38px}
+}
 </style><div id="game"></div><button id="reset-view" type="button" aria-label="重置視角" style="position:fixed;right:10px;bottom:176px;z-index:9;min-height:40px;padding:8px 12px;border-radius:999px;background:#16211cd9;border:1px solid #4a5f52;color:#fff;font-size:13px">重置視角</button><script>
 // 防止瀏覽器頁面縮放卡住（pinch/雙擊放大後縮不回來）：攔截多指與手勢，
 // 單指移動/搖桿不受影響（touch-action:none 已在 CSS）。
@@ -1017,4 +1120,9 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 document.getElementById('reset-view').addEventListener('click',()=>{window.dispatchEvent(new Event('er-reset-view'));});
-</script><script type="module" src="/src/main.ts"></script></html>
+</script><script type="module" src="/src/main.ts"></script><style>
+#battle-ui .battle-menu[hidden]{display:none!important}
+#battle-ui .skill-bar{bottom:14px!important}
+#battle-ui .loadout{bottom:96px!important}
+</style>
+</html>

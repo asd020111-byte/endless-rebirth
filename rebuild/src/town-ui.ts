@@ -154,13 +154,13 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  const panelWrap=document.createElement('div');panelWrap.className='town-panel';root.append(panelWrap);
  const head=document.createElement('div');head.className='town-head';
  const status=document.createElement('p');const ach=achievements(p);status.textContent='主城｜永久金幣 '+p.gold+(ach.activeTitle?'｜稱號「'+ach.activeTitle+'」':'');head.append(status);
- if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>{activeNav=null;root.classList.add('collapsed');};head.append(close);}
+ if(onClose){const close=document.createElement('button');close.className='town-close';close.textContent='✕ 收起';close.onclick=()=>{activeNav=null;panelWrap.classList.remove('dungeon-full');root.classList.add('collapsed');};head.append(close);}
  panelWrap.append(head);
  const panel=document.createElement('section');panelWrap.append(panel);
  // 角色預覽只留在角色／衣櫃面板內，不再常駐主城（舊版 .town-preview 已刪除）。
  const renderPreview=(container:HTMLElement,pp:Profile)=>{container.querySelector('.town-preview')?.remove();const pv=document.createElement('div');pv.className='town-preview';pv.textContent='目前外觀：'+(pp.name??'冒險者')+'｜'+appearanceText(pp.appearance??defaultAppearance(),pp.body??'male')+'｜'+(hairLayerAvailable(pp.body??'male',pp.appearance?.hair??0)?'正式髮型圖層':'髮型圖層製作中，預覽先顯示素體');drawPreview(pv,pp);container.append(pv);};
  let suppressShow=false;
- const show=(name:string)=>{if(suppressShow)return;root.classList.remove('collapsed');panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
+ const show=(name:string)=>{if(suppressShow)return;root.classList.remove('collapsed');panelWrap.classList.toggle('dungeon-full',name.startsWith('遠征'));panel.replaceChildren();const h=document.createElement('h3');h.textContent=name;panel.append(h);};
  // 圖示化 UI（2026-12-13 使用者）：大量文字說明改圖示＋簡單說明，
  // 點擊圖示彈出完整說明；面板一頁整齊。infoPop 為全遊戲共用說明彈窗。
  type PopAction={label:string;fn:()=>void;disabled?:boolean};
@@ -198,7 +198,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
  const chipGrid=(parent:HTMLElement)=>{const g=document.createElement('div');g.className='icon-grid';parent.append(g);return g;};
  const sections=new Map<string,()=>void>();
  const section=(name:string,fn:()=>void)=>{sections.set(name,fn);};
- const openSection=(name:string)=>{activeNav=name;const fn=sections.get(name);if(fn)fn();};
+ const openSection=(name:string)=>{activeNav=name;panelWrap.classList.toggle('dungeon-full',name==='副本');const fn=sections.get(name);if(fn)fn();};
  // 一轉轉職流程：公會接待員介紹六職業→二次確認→演出光效+稱號→引導選技能。
  const renderJobChange=(container:HTMLElement)=>{
   const st=jobChangeStatus(p);const h=document.createElement('h4');
@@ -299,7 +299,8 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    card.innerHTML='<img alt=""><span class="exp-name"></span><span class="exp-meta"></span>';
    (card.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/dungeons/'+d.id+'.jpg';
    card.querySelector('.exp-name')!.textContent=d.name;
-   card.querySelector('.exp-meta')!.textContent='建議 Lv.'+d.level+'｜'+monsterLevelRangeText(d.id)+(clears?'｜✓ 通關 '+clears+' 次｜✓ 自動掛機已解鎖':'｜🔒 自動掛機未解鎖（通關後開啟）')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
+   card.querySelector('.exp-meta')!.textContent='Lv.'+d.level+(clears?'｜✓'+clears:'')+(levelLocked?'｜🔒':'');
+   card.title=d.name+'｜建議 Lv.'+d.level+'｜'+monsterLevelRangeText(d.id)+(clears?'｜✓ 通關 '+clears+' 次｜自動掛機已解鎖':'｜🔒 自動掛機未解鎖（通關後開啟）')+(levelLocked?'｜🔒 需角色 Lv.'+d.level:'');
    card.onclick=()=>{selDungeon=d.id;openSection('副本');};
    cards.append(card);
   }
@@ -317,17 +318,15 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    autoIdleUnlocked(p,d.id)?'本關已通關，自動掛機已解鎖，可在戰鬥中開啟。':'本關尚未通關，自動掛機鎖定；通關本關（任一難度）後解鎖。自動選技能道具不受影響。');
   // 掉落說明圖示化（2026-12-13 使用者）：怪物圖示列點擊彈出說明，主面板不整段文字。
   const iconRow=document.createElement('div');iconRow.className='drop-icon-row';detail.append(iconRow);
-  const pop=document.createElement('div');pop.className='drop-pop';pop.style.display='none';detail.append(pop);
-  const showPop=(title:string,text:string)=>{pop.textContent=title+'\n'+text;pop.style.display=pop.dataset.title===title&&pop.style.display!=='none'?'none':'block';pop.dataset.title=title;};
   for(const t of d.monsters){const b=document.createElement('button');b.type='button';b.className='drop-icon';b.setAttribute('aria-label',monsterTypes[t].name+'掉落');
-   b.innerHTML='<img alt=""><span></span>';(b.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[t]+'/s.png';
+   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+MONSTER_ART[t]+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
    b.querySelector('span')!.textContent=monsterTypes[t].name;
-   b.onclick=()=>showPop(monsterTypes[t].name+'掉落',monsterDropText(t,d.region)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText);
+   b.onclick=()=>infoPop(monsterTypes[t].name+'掉落',monsterDropText(t,d.region)+'\n'+EQUIP_DROP_TEXT+'\n品質機率：'+qualityChanceText,[],src);
    iconRow.append(b);}
   {const b=document.createElement('button');b.type='button';b.className='drop-icon boss';b.setAttribute('aria-label',bossNameFor(d.id)+'掉落');
-   b.innerHTML='<img alt=""><span></span>';(b.querySelector('img') as HTMLImageElement).src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+bossArtFor(d.id)+'/s.png';
+   b.innerHTML='<img alt=""><span></span>';const src=(import.meta.env.BASE_URL??'/')+'assets/monsters/'+bossArtFor(d.id)+'/s.png';(b.querySelector('img') as HTMLImageElement).src=src;
    b.querySelector('span')!.textContent=bossNameFor(d.id);
-   b.onclick=()=>showPop(bossNameFor(d.id)+'掉落',bossDropText(d.region,d.id)+'\n'+CARD_DROP_TEXT+'\n'+CHEST_DROP_TEXT);
+   b.onclick=()=>infoPop(bossNameFor(d.id)+'掉落',bossDropText(d.region,d.id)+'\n'+CARD_DROP_TEXT+'\n'+CHEST_DROP_TEXT,[],src);
    iconRow.append(b);}
   const diffRow=document.createElement('div');diffRow.className='difficulty-row';detail.append(diffRow);
   const diffLabel=document.createElement('span');diffLabel.textContent='難度：'+diffDef.name+'（怪物HP ×'+diffDef.hpMul+'｜掉落 ×'+diffDef.dropMul+'｜經驗 ×'+diffDef.xpMul+'｜金幣 ×'+diffDef.goldMul+'）';
@@ -345,11 +344,10 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
    note.textContent=levelLocked?'🔒 角色 Lv.'+p.character.level+'，需 Lv.'+d.level+' 才能出發':'🔒 '+diffDef.name+'需先通關前一階難度';
    detail.append(note);}
   const go=document.createElement('button');go.type='button';go.className='expedition-go';
-  go.textContent=d.name+' '+diffDef.name+' Lv.'+d.level;
+  go.textContent='⚔️ 出發｜'+d.name+' '+diffDef.name+' Lv.'+d.level;
   go.disabled=levelLocked||diffLocked;
   go.onclick=()=>start(d.id,diff);
   detail.append(go);
-  const goHint=document.createElement('div');goHint.className='exp-go-hint';goHint.textContent='出發';detail.append(goHint);
  });
  section('背包',()=>{show('背包');const items=p.inventory?.items??[];const cap=document.createElement('p');cap.textContent='背包 '+items.length+'/'+BACKPACK_CAPACITY+(items.length>=BACKPACK_CAPACITY?'（已滿，無法再獲得裝備）':'')+'｜材料 '+(p.inventory?.materials??0);panel.append(cap);
  const tabs=document.createElement('div');for(const [key,label] of Object.entries(CATEGORIES) as [Category,string][]){const b=document.createElement('button');b.textContent=(backpackCategory===key?'✓ ':'')+label;b.onclick=()=>{backpackCategory=key;townUI(root,p,apply,start);};tabs.append(b);}panel.append(tabs);
@@ -731,7 +729,7 @@ export function townUI(root:HTMLElement,p:Profile,apply:(p:Profile)=>void,start:
   void remain;
   const rate=treasureRate(p),probs=qualityProbabilities(rate);
   const tqGrid=chipGrid(panel);infoChip(tqGrid,'🍀','掉寶率 '+rate,'卡片小怪 '+(cardDropChance({},rate)*100).toFixed(2)+'%・點看公式','掉寶率 '+rate+'（來源：穿戴裝備品質/卡片收藏/幸運/天賦節點）｜裝備：掉落機率固定（普通怪 '+(BALANCE.boss.dropRate*100)+'%／精英 '+(BALANCE.boss.eliteDropRate*100)+'%／小王・大王必掉），掉寶率只提高品質機率：'+QUALITY_IDS.map(q=>QUALITY_NAMES[q]+' '+(probs[q]*100).toFixed(1)+'%').join('、')+'（遞減收益，品質越高加成越多；技能分支/寶箱道具品質同適用）｜卡片實際機率：小怪 '+(cardDropChance({},rate)*100).toFixed(3)+'%／小王 '+(cardDropChance({boss:true},rate)*100).toFixed(3)+'%／王卡 '+(cardDropChance({boss:true,bigBoss:true},rate)*100).toFixed(3)+'%（掉寶加成 +'+(cardTreasureBoost(rate)*100).toFixed(1)+'%，相對上限 +10%）');
-  infoChip(tqGrid,'📈','經驗等級差遞減','同級 100%・點看公式','經驗等級差遞減：怪物等級分關（翠語森林 Lv.1-10、迷霧沼澤 8-18、失落遺跡 16-26、餘燼火山 24-34、星界深淵 32-45，隨時間遞增，精英+2/小王+4/大王+6，名字牌顯示）；經驗依怪物等級縮放（每級+6%）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。');
+  infoChip(tqGrid,'📈','經驗等級差遞減','同級 100%・點看公式','經驗等級差遞減：怪物等級分關（翠語森林 Lv.1-10、迷霧沼澤 8-18、失落遺跡 16-26、餘燼火山 24-34、星界深淵 32-45，隨時間遞增，精英+2/小王+4/大王+6，精英以上名字牌顯示）；經驗依怪物等級縮放（每級+6%）；角色高於怪物時經驗×1/(1+0.22×等級差)，最低保底10%（目前 Lv.'+p.character.level+' 打同級怪100%、高5級'+Math.round(expDecayFactor(p.character.level,p.character.level-5)*100)+'%、高10級'+Math.round(expDecayFactor(p.character.level,p.character.level-10)*100)+'%）；怪物等級≥角色給完整經驗。副本經驗與永久角色經驗同規則，技能經驗不遞減。');
   for(const k of Object.keys(p.stats) as (keyof Stats)[]){
    const row=document.createElement('div');row.className='stat-alloc-row';allocWrap.append(row);
    const label=document.createElement('span');label.textContent=k.toUpperCase()+' '+p.stats[k];row.append(label);

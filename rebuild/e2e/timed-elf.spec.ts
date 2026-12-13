@@ -71,10 +71,13 @@ test('elf: spawns after 5 min, escapes after 30s with a taunt',async({page})=>{
 });
 
 test('elf: 15 hits to kill, portal to Elf Kingdom, clear it and return with frozen time',async({page})=>{
- const errors=errorsOf(page);await createCharacter(page,'阿光');
- await seedProfile(page,{character:{level:20,xp:0},gold:0});
- await seedRun(page,{...RUN,id:'e2e-timed-8'},{region:0,difficulty:'normal',affix:null,time:400,spawn:10,elf:{planned:true,spawnAt:300,state:'active',countdown:30},enemies:[{x:440,y:300,hp:15,maxHp:15,type:0,elf:true,cd:0}]});
- await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom!==undefined;},{timeout:60000}).toBe(true);
+ const errors=errorsOf(page);await page.setViewportSize({width:390,height:844});await createCharacter(page,'阿光');
+ await seedProfile(page,{character:{level:20,xp:0},gold:0,records:{clears:{'forest:normal':1}}}); // 已通關解鎖自動掛機，驗證優先追擊精靈/進傳送門
+ await page.evaluate(()=>localStorage.setItem('er-display',JSON.stringify({resolution:.5,fxLevel:'off',damageNumbers:false,shake:false})));
+ await seedRun(page,{...RUN,id:'e2e-timed-8'},{region:0,difficulty:'normal',affix:null,time:400,spawn:10,riots:3,nextRiotAt:9999,miniBosses:2,elf:{planned:true,spawnAt:300,state:'active',countdown:30},enemies:[{x:440,y:300,hp:15,maxHp:15,type:0,elf:true,cd:0}]});
+ await expect(page.getByRole('button',{name:'速度',exact:true})).toBeVisible({timeout:60000});await clickByText(page,'速度');await clickByText(page,'速度'); // x3 加速（軟體渲染低幀率）
+ await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom!==undefined;},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{const v=await readSave(page);return (v.battle.kingdom?.minisSpawned??0)>0&&v.battle.time>0;},{timeout:30000}).toBe(true); // 不再 0/10、計時 0:00 卡死
  await page.screenshot({path:SHOTS+'elf-kingdom.png'});
  const goldBefore=(await readSave(page)).profile.gold;
  // 加速：王國已生 9 隻，場上只留 1 隻 hp:1 小怪；殺掉即出大 BOSS。
@@ -82,7 +85,8 @@ test('elf: 15 hits to kill, portal to Elf Kingdom, clear it and return with froz
  await page.waitForTimeout(500);
  await expect.poll(async()=>{const v=await readSave(page);return v.battle.enemies.some((e:any)=>e.kingdomBoss);},{timeout:30000}).toBe(true);
  await page.screenshot({path:SHOTS+'elf-kingdom-boss.png'});
- await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom===undefined&&v.profile.run?.phase==='active';},{timeout:90000}).toBe(true);
+ await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);v.battle.enemies=v.battle.enemies.map((e:any)=>e.kingdomBoss?{...e,hp:1}:e);localStorage.setItem('endless-rebirth-v1',JSON.stringify(v));location.reload();}); // 王血×20 後 e2e 種子壓血驗返回流程
+ await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom===undefined&&v.profile.run?.phase==='active';},{timeout:120000}).toBe(true);
  const after=await readSave(page);
  // 時間凍結在進王國前（400 秒附近），王國獎勵已發放。
  expect(after.battle.time).toBeGreaterThanOrEqual(400);expect(after.battle.time).toBeLessThan(410);
@@ -97,8 +101,10 @@ test('elf: 15 hits to kill, portal to Elf Kingdom, clear it and return with froz
 test('elf kingdom: death inside returns to town with settlement',async({page})=>{
  const errors=errorsOf(page);await createCharacter(page,'阿光');
  await seedProfile(page,{character:{level:20,xp:0},gold:0});
- await seedRun(page,{...RUN,id:'e2e-timed-9'},{region:0,difficulty:'normal',affix:null,time:400,spawn:10,elf:{planned:true,spawnAt:300,state:'active',countdown:30},enemies:[{x:440,y:300,hp:15,maxHp:15,type:0,elf:true,cd:0}]});
- await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom!==undefined;},{timeout:60000}).toBe(true);
+ await seedRun(page,{...RUN,id:'e2e-timed-9'},{region:0,difficulty:'normal',affix:null,time:400,spawn:10,riots:3,nextRiotAt:9999,miniBosses:2,elf:{planned:true,spawnAt:300,state:'active',countdown:30},enemies:[{x:440,y:300,hp:15,maxHp:15,type:0,elf:true,cd:0}]});
+ await expect(page.getByRole('button',{name:'速度',exact:true})).toBeVisible({timeout:60000});await clickByText(page,'速度');await clickByText(page,'速度'); // x3 加速（軟體渲染低幀率）
+ await expect.poll(async()=>{const v=await readSave(page);return v.battle.kingdom!==undefined;},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{const v=await readSave(page);return (v.battle.kingdom?.minisSpawned??0)>0&&v.battle.time>0;},{timeout:30000}).toBe(true); // 不再 0/10、計時 0:00 卡死
  // 進王國後把玩家血量改成 1、放 3 隻遠程小怪在身邊：射手在 170px 內直接打玩家 2 點，
  // 第一步就致死；不用接觸傷害——玩家自動遊走（100px/s）比小怪追擊（45px/s）快，貼身打不到。
  await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);v.profile.run.hp=1;const ring=[[415,300],[385,300],[400,285]];v.battle.enemies=ring.map(([x,y],i)=>({x,y,hp:100,maxHp:210,type:3,elfColor:i%6,kingdomMini:true,cd:0}));localStorage.setItem('endless-rebirth-v1',JSON.stringify(v));location.reload();});

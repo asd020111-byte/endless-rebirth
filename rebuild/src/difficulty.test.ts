@@ -6,9 +6,9 @@ import {miniBossHp,bigBossHp} from './timed';
 // 難度 v4（2026-12-12「關卡強度太低」）：怪物隨區域/時間成長、難度加傷害倍率。
 describe('difficulty v4 scaling',()=>{
  it('monster hp/damage grow with region and run time',()=>{
-  expect(monsterHpMul(0,0)).toBe(1);
-  expect(monsterHpMul(900,0)).toBeCloseTo(2.2);
-  expect(monsterHpMul(900,2)).toBeCloseTo(1.9*2.2);
+  expect(monsterHpMul(0,0)).toBe(5); // 普通怪血×5
+  expect(monsterHpMul(900,0)).toBeCloseTo(11);
+  expect(monsterHpMul(900,2)).toBeCloseTo(5*1.9*2.2);
   expect(monsterDmgMul(900,2)).toBeGreaterThan(monsterDmgMul(0,0));
  });
  it('spawn interval shrinks over the run',()=>{
@@ -23,8 +23,8 @@ describe('difficulty v4 scaling',()=>{
   expect(BALANCE.kill).toEqual({xp:2,gold:2,skillXp:2,skillRate:0.01});
  });
  it('boss hp scaled up from v3',()=>{
-  expect(miniBossHp(0,'normal')).toBe(270);
-  expect(bigBossHp(0,'normal')).toBe(720);
-  expect(bigBossHp(2,'abyss')).toBeGreaterThan(3000);
+  expect(miniBossHp(0,'normal')).toBe(5400);
+  expect(bigBossHp(0,'normal')).toBe(14400);
+  expect(bigBossHp(2,'abyss')).toBeGreaterThan(60000);
  });
 });

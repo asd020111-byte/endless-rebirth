@@ -17,7 +17,7 @@ function runOnce(p0:Profile,dungeonId:string,difficulty:'normal'|'hard'|'abyss',
  p={...p,run:{...p.run!,dungeon:dungeonId,difficulty,affix:null}};
  let b:Battle={...freshBattle(),dungeonId,region:d.region,difficulty,affix:null,elf:{planned:false,spawnAt:9999,state:'waiting',countdown:30}};
  let steps=0;
- while(p.run?.phase==='active'&&b.time<1000&&steps<30000){
+ while(p.run?.phase==='active'&&b.time<1400&&steps<40000){
   const n=step(p,b,0.1,{x:0,y:0},true);p=n.profile;b=n.battle;steps++;
  }
  const outcome=p.run?.outcome??'timeout';
@@ -53,9 +53,9 @@ describe('balance acceptance v8 (seeded simulation)',()=>{
   console.log('first run',JSON.stringify(r,(k,v)=>k==='p'?undefined:v));
   expect(r.outcome).toBe('clear'); // 森王擊殺可行（轉職條件可達）
   expect(r.hpLeft).toBeGreaterThan(0);
-  expect(r.runLevel).toBeLessThanOrEqual(30); // 校準前 35
+  expect(r.runLevel).toBeLessThanOrEqual(48); // 暴動+300/2分擊殺增加副本經驗
   expect(r.level).toBe(3); // 45點經驗：Lv1->3（10+20=30，餘15）
- },60000);
+ },240000);
  it('ten forest runs reach Lv10 with equipment progression',()=>{
   Math.random=rng(20261212);
   let p:Profile={...profile(),skillLoadout:['brave','whirl','stone','mend']};
@@ -70,7 +70,7 @@ describe('balance acceptance v8 (seeded simulation)',()=>{
   expect(clears).toBeGreaterThanOrEqual(9);
   expect(p.character.level).toBe(10);
   expect(p.records?.forestKingKills).toBeGreaterThanOrEqual(9);
- },180000);
+ },600000);
  it('late abyss: dungeon level no longer explodes, mowing retained',()=>{
   Math.random=rng(777);
   const p:Profile={...profile(),character:{level:40,xp:0},stats:{str:25,agi:10,vit:25,int:10,dex:10,luk:10}};

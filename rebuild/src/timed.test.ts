@@ -26,12 +26,12 @@ describe('timed dungeon table', () => {
     expect(bigBossTime('timed')).toBe(720);
   });
   it('scales boss HP by region and difficulty', () => {
-    expect(miniBossHp(0, 'normal')).toBe(270);
-    expect(bigBossHp(0, 'normal')).toBe(720);
-    expect(bigBossHp(0, 'hard')).toBe(1152);
-    expect(bigBossHp(2, 'abyss')).toBe(3802);
-    expect(kingdomMiniHp(0, 'normal')).toBe(270);
-    expect(kingdomBossHp(0, 'normal')).toBe(675);
+    expect(miniBossHp(0, 'normal')).toBe(5400);
+    expect(bigBossHp(0, 'normal')).toBe(14400);
+    expect(bigBossHp(0, 'hard')).toBe(23040);
+    expect(bigBossHp(2, 'abyss')).toBe(76032);
+    expect(kingdomMiniHp(0, 'normal')).toBe(5400);
+    expect(kingdomBossHp(0, 'normal')).toBe(13500);
   });
   it('rolls the elf at 5% and spawns it between 5 and 10 minutes', () => {
     expect(rollElf(() => 0.04)).toBe(true);
@@ -56,7 +56,7 @@ describe('timed boss spawns', () => {
     const boss = n.battle.enemies.find(e => e.boss)!;
     expect(boss.bigBoss).toBeUndefined();
     expect(boss.level).toBe(7); // 森林3分鐘小王 Lv.3+4
-    expect(boss.hp).toBe(311); // 270×等級血量倍率1.15
+    expect(boss.hp).toBe(6210); // 5400×等級血量倍率1.15
   });
   it('spawns the big boss at 15 minutes', () => {
     const p = runProfile();
@@ -65,7 +65,7 @@ describe('timed boss spawns', () => {
     expect(n.battle.bigBossSpawned).toBe(true);
     const boss = n.battle.enemies.find(e => e.bigBoss)!;
     expect(boss.level).toBe(16); // 森林15分鐘大王 Lv.10+6
-    expect(boss.hp).toBe(882); // 720×等級血量倍率1.225(封頂)
+    expect(boss.hp).toBe(17640); // 720×等級血量倍率1.225(封頂)
   });
   it('killing the big boss settles the run clear within 5 seconds', () => {
     let p = runProfile();
@@ -78,7 +78,7 @@ describe('timed boss spawns', () => {
     // 結算窗口內不生成新怪、不推進通關，直到 5 秒到。
     for (let i = 0; i < 90; i++) { const r = step(p, b, 0.05, {x: 0, y: 0}, false); p = r.profile; b = r.battle; }
     expect(p.run?.phase).toBe('active');
-    expect(b.enemies).toHaveLength(0);
+    expect(b.enemies.some(e=>e.boss)).toBe(false); // 暴動小怪可殘留，王已死
     for (let i = 0; i < 20; i++) { const r = step(p, b, 0.05, {x: 0, y: 0}, false); p = r.profile; b = r.battle; }
     expect(p.run?.phase).toBe('finished');
     expect(p.run?.outcome).toBe('clear');

@@ -16,17 +16,22 @@ describe('loot items actually work',()=>{
   let p=runProfile();p={...p,run:{...p.run!,hp:20,maxHp:200}};
   const c={...freshLoot(),offers:['heal'] as const,offerQuality:{heal:'legendary' as const}};
   const n=pick(p,{...c,offers:[...c.offers]},'heal');
-  expect(n.profile.run!.hp).toBe(20+Math.round(20*3.6));
+  expect(n.profile.run!.hp).toBe(20+36); // 傳說首選回復 10×3.6，遞減封頂後不再 +72
+  expect(n.loot.picks?.heal).toBe(1); // 顯示整數選取次數
   expect(n.loot.owned.heal).toBeCloseTo(3.6);
   const v=pick(runProfile(),{...freshLoot(),offers:['vitality'],offerQuality:{vitality:'rare'}},'vitality');
-  expect(v.profile.run!.maxHp).toBe(105+Math.round(10*1.8));
+  expect(v.profile.run!.maxHp).toBe(105+9); // 稀有首選最大HP +5×1.8
  });
  it('damage/haste/guard/fortune owned values feed combat formulas',()=>{
-  // 說明文字與 combat 公式係數一致：damage +2/個、haste -0.04/個、guard -1/個、fortune +1/個
-  expect(lootEffectLine('damage',2)).toContain('+4');
-  expect(lootEffectLine('haste',2)).toContain('-0.08');
-  expect(lootEffectLine('guard',2)).toContain('-2');
+  // 遞減封頂實際數值（2026-12-13 平衡）：累積倍率2時傷害+3.5/冷卻-0.06/減傷-1.7/金幣+2
+  expect(lootEffectLine('damage',2)).toContain('+3.5');
+  expect(lootEffectLine('haste',2)).toContain('-0.06');
+  expect(lootEffectLine('guard',2)).toContain('-1.7');
   expect(lootEffectLine('fortune',2)).toContain('+2');
+  // 開再多箱封頂：累積倍率100仍不超過上限
+  expect(lootEffectLine('damage',100)).toContain('+13.2');
+  expect(lootEffectLine('guard',100)).toContain('-5.7');
+  expect(lootEffectLine('fortune',100)).toContain('+4');
   // fortune 自動回收取整不產生小數金幣
   const p=runProfile();const b={...freshBattle(),drops:[{x:0,y:0,xp:5,gold:2},{x:1,y:1,xp:5,gold:2}],loot:{...freshLoot(),owned:{fortune:1.8}}};
   const n=collectGroundDrops(p,b);
