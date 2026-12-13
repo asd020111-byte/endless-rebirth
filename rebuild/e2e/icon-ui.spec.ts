@@ -1,0 +1,62 @@
+import {test,expect} from '@playwright/test';
+test.setTimeout(180000);
+test.use({storageState:{cookies:[],origins:[]},hasTouch:true,isMobile:true});
+const SHOTS='/home/hatch/workspace/goals/2-5d/hidden_files/icon-ui-2026-12-13/';
+test('icon UI: guild jobs, forge, skills are icon+brief with tap popup',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:90000});
+ await page.getByLabel('帳號').fill('iconui');
+ await page.getByLabel('密碼',{exact:true}).fill('secret1');
+ await page.getByLabel('確認密碼').fill('secret1');
+ await page.getByRole('button',{name:/註冊並開始冒險/}).tap();
+ await expect(page.getByRole('button',{name:'建立角色'})).toBeVisible({timeout:30000});
+ await page.getByRole('button',{name:'女性',exact:true}).tap();
+ await page.getByLabel('角色名字').fill('圖示測試');
+ await page.getByRole('button',{name:'建立角色'}).tap();
+ await expect(page.locator('#town-status')).toContainText('圖示測試',{timeout:30000});
+ // 城鎮 -> 公會委託:職業圖示格,點開彈窗完整介紹
+ await page.getByRole('button',{name:'城鎮',exact:true}).tap();
+ await page.getByRole('button',{name:'公會委託',exact:true}).tap();
+ await expect(page.locator('.job-grid .icon-chip')).toHaveCount(6);
+ const panelText=await page.locator('.town-panel').innerText();
+ expect(panelText).not.toContain('女角職業服裝預覽如圖');
+ expect(panelText.length).toBeLessThan(900);
+ await page.screenshot({path:SHOTS+'qa-guild-jobs.png'});
+ await page.getByRole('button',{name:'轉職劍士'}).tap();
+ await expect(page.locator('.info-pop-card')).toBeVisible();
+ await expect(page.locator('.info-pop-card')).toContainText('專屬技能');
+ await page.screenshot({path:SHOTS+'qa-job-pop.png'});
+ await page.getByLabel('關閉說明').tap();
+ // 鐵匠鋪:強化/精煉/附魔圖示說明
+ await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent?.includes('收起'));b?.click();});
+ await page.getByRole('button',{name:'城鎮',exact:true}).tap();
+ await page.getByRole('button',{name:'鐵匠鋪',exact:true}).tap();
+ await expect(page.getByRole('button',{name:/強化/}).first()).toBeVisible();
+ await page.screenshot({path:SHOTS+'qa-forge.png'});
+ await page.getByRole('button',{name:/精煉/}).first().tap();
+ await expect(page.locator('.info-pop-card')).toContainText('詞條');
+ await page.getByLabel('關閉說明').tap();
+ // 角色 -> 職業:技能圖示格點開說明
+ await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent?.includes('收起'));b?.click();});
+ await page.getByRole('button',{name:'角色',exact:true}).tap();
+ await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent?.trim()==='職業');b?.click();});
+ await page.waitForTimeout(600);
+ await page.screenshot({path:SHOTS+'qa-job-tab.png'});
+ const skillChip=page.locator('.icon-chip').filter({hasText:'奮力一擊'}).first();
+ await skillChip.scrollIntoViewIfNeeded();await skillChip.tap();
+ await expect(page.locator('.info-pop-card')).toContainText('奮力一擊');
+ await page.screenshot({path:SHOTS+'qa-skill-pop.png'});
+ await page.getByLabel('關閉說明').tap();
+ // 素質:六維加點在雷達圖上方,公式圖示點擊彈出
+ await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent?.trim()==='素質');b?.click();});
+ await page.waitForTimeout(600);
+ const allocBox=await page.locator('.stat-alloc-wrap').boundingBox();
+ const radarBox=await page.locator('.stats-radar-wrap').boundingBox();
+ expect(allocBox!.y).toBeLessThan(radarBox!.y);
+ await page.screenshot({path:SHOTS+'qa-stats.png'});
+ await page.getByRole('button',{name:/經驗等級差遞減/}).tap();
+ await expect(page.locator('.info-pop-card')).toContainText('最低保底10%');
+ await page.screenshot({path:SHOTS+'qa-stats-formula-pop.png'});
+ expect(errors).toEqual([]);
+});

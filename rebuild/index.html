@@ -261,8 +261,8 @@ button:hover{filter:none}
 .stat-bar-track{flex:1;height:10px;background:#dcc99e;border-radius:999px;overflow:hidden}
 .stat-bar-fill{display:block;height:100%;background:#7fae8b}
 .stat-bar-val{flex:0 0 30px;text-align:right}
-.stat-alloc-row{display:inline-flex;align-items:center;gap:6px;margin:3px 8px 3px 0;font-weight:650}
-.stat-alloc-row button{min-width:40px;min-height:40px;font-size:18px;line-height:1}
+.stat-alloc-wrap{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}.stat-alloc-row{display:inline-flex;justify-content:space-between;background:#f7efdb;border:1px solid #b3a077;border-radius:10px;padding:4px 6px;align-items:center;gap:6px;margin:3px 8px 3px 0;font-weight:650}
+.stat-alloc-row{font-size:16px;white-space:nowrap}.stat-alloc-row button{min-width:44px;min-height:44px;font-size:18px;line-height:1}
 .stat-alloc-row button:disabled{opacity:.35}
 @media (orientation:portrait){
  #town{right:6px;bottom:8px}
@@ -311,6 +311,31 @@ button:hover{filter:none}
 #town .town-nav{position:relative;z-index:13}
 @media (orientation:portrait){#town .town-panel{max-height:80dvh}}
 #save-controls{z-index:4!important}#reset-view{z-index:4!important}
+
+/* 圖示化 UI：圖示＋簡述，點擊彈完整說明 */
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+#town .icon-chip{display:flex;align-items:center;gap:10px;text-align:left;background:#f7efdb;border:1px solid #b3a077;border-radius:12px;padding:8px 10px;min-height:56px;width:100%;box-sizing:border-box}
+#town .icon-chip:hover{background:#fff6e0}
+.icon-chip-icon{font-size:26px;flex:0 0 auto;display:flex}
+.icon-chip-icon img{width:44px;height:44px;object-fit:contain;border-radius:8px}
+.icon-chip-main{display:grid;gap:1px;min-width:0}
+.icon-chip-main b{font-size:15px;color:#4a3f2a}
+.icon-chip-main small{font-size:12px;color:#8a7a5c;line-height:1.35}
+.info-pop-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(20,26,23,.5);backdrop-filter:blur(2px);padding:16px;box-sizing:border-box}
+.info-pop-card{background:linear-gradient(180deg,#f7efdb,#efe3c2);border:1px solid #b3a077;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.5);padding:16px;width:min(94vw,520px);max-height:88dvh;overflow:auto;box-sizing:border-box;color:#4a3f2a}
+.info-pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.info-pop-head b{font-size:19px;color:#6b5636}
+.info-pop-close{min-width:44px;min-height:44px;border-radius:10px;background:#dcc99e;border:1px solid #b3a077;font-size:17px}
+.info-pop-img{display:block;margin:0 auto 10px;max-height:200px;max-width:80%;object-fit:contain}
+.info-pop-body{white-space:pre-line;line-height:1.65;font-size:16px}
+.info-pop-actions{display:grid;gap:8px;margin-top:14px}
+.info-pop-actions button{min-height:54px;font-size:17px;font-weight:700;border-radius:12px;background:#3d5a4a;color:#fff7e6;border:1px solid #6f8f7a}
+.info-pop-actions button:disabled{opacity:.45}
+.job-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.job-grid .icon-chip{flex-direction:column;text-align:center;align-items:center}
+.job-grid .icon-chip-icon img{width:96px;height:120px}
+.job-grid .icon-chip-main{justify-items:center}
+@media (orientation:portrait){.icon-grid{grid-template-columns:repeat(2,1fr)}}
 .card-row{display:flex;align-items:center;gap:10px;background:#f7efdb;border:1px solid #b3a077;border-radius:10px;padding:8px 10px;margin:6px 0}.creation-form{display:flex;flex-direction:column;gap:8px;box-sizing:border-box;max-height:100%}
 .cf-title{margin:2px 0;font-size:20px}
 .cf-err{display:none;margin:0}

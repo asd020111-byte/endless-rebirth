@@ -37,9 +37,9 @@ const PROPS:[number,number,number][]=[[300,250,9],[500,250,9],[300,390,9],[500,3
  * （屋高投影約57px，舊站位258/432落在屋頂投影內看似站屋頂）。南側建築門朝北。 */
 export const NPC_POINTS=[
  {name:'旅館／補給',x:150,y:320,npcX:150,npcY:312},
- {name:'鐵匠鋪',x:650,y:320,npcX:650,npcY:312},
+ {name:'鐵匠鋪',x:560,y:320,npcX:560,npcY:312},
  {name:'公會委託',x:150,y:380,npcX:150,npcY:388},
- {name:'副本',x:650,y:380,npcX:650,npcY:388},
+ {name:'副本',x:725,y:380,npcX:725,npcY:388},
  {name:'商店',x:400,y:246,npcX:400,npcY:238},
 ];
 export function nearestNpcPoint(x:number,y:number,radius=78){

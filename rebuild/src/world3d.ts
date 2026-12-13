@@ -159,9 +159,7 @@ export class World3D{
   const cobble=this.cobbleTexture();cobble.repeat.set(9,6.75);
   const overlay=new T.Mesh(new T.PlaneGeometry(96,72*Z_COMP),new T.MeshStandardMaterial({map:cobble,alphaMap:fade,transparent:true,opacity:.30,roughness:1,depthWrite:false}));
   overlay.rotation.x=-Math.PI/2;overlay.position.y=.025;overlay.receiveShadow=true;g.add(overlay);
-  // 廣場中央圓環石紋（打破平鋪重複感）＋草地邊緣融合環
-  const ring=new T.Mesh(new T.RingGeometry(7.9,8.35,48),new T.MeshStandardMaterial({color:0x9a8a68,roughness:1,transparent:true,opacity:.55}));
-  ring.rotation.x=-Math.PI/2;ring.scale.y=Z_COMP;ring.position.set(0,.035,wz(310,K));ring.receiveShadow=true;g.add(ring);
+  // 水池周圍半透明圈圈已移除（2026-12-13 使用者截圖）
   // 廣場邊緣灌木列（遮石板與草地接縫，留四面出入口）
   for(let i=0;i<44;i++){
    const t=i/44*Math.PI*2,x=Math.cos(t)*50,z=Math.sin(t)*38*Z_COMP;
@@ -226,7 +224,7 @@ export class World3D{
   // 取代幾何圓柱/球體；碰撞橢圓與水池不可走由 town-map 保留不變。
   g.add(this.sprite('assets/town/fountain.png',0,wz(310,K),6.4,6.5,.97));
   // NPC 落地（腳底錨點校準＋接觸陰影）
-  for(const [id,nx,ny] of [['innkeeper',150,312],['blacksmith',650,312],['guild',150,388],['gatekeeper',650,388],['merchant',400,238]] as const)
+  for(const [id,nx,ny] of [['innkeeper',150,312],['blacksmith',560,312],['guild',150,388],['gatekeeper',725,388],['merchant',400,238]] as const)
    g.add(this.sprite(`assets/npcs/${id}/s/00.png`,wx(nx,K),wz(ny,K),3.9,5.8,.79));
   // 樹木/路燈物件（GPT 物件圖 billboard＋陰影）
   const props:[string,number,number,number][]=[['tree',60,90,7.4],['pine',740,80,7.4],['tree',70,540,7.4],['pine',735,545,7.4],['lamp',300,250,3.9],['lamp',500,250,3.9],['lamp',300,390,3.9],['lamp',500,390,3.9],['bush',210,330,1.5],['bush',590,330,1.5],['rock',120,410,1.5],['rock',680,410,1.5]];

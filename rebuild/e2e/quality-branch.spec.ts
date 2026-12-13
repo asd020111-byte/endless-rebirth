@@ -16,8 +16,11 @@ test('skill branch quality cards + treasure/exp panel',async({page})=>{
  await page.waitForTimeout(800);
  await page.evaluate(()=>{const p=document.querySelector('.town-panel') as HTMLElement;p?.scrollTo(0,p.scrollHeight);});await page.waitForTimeout(400);await page.screenshot({path:SHOTS+'qa-stats-treasure-exp.png'});
  const panelText=await page.evaluate(()=>document.body.innerText);
- expect(panelText).toContain('尋寶率');
+ expect(panelText).toContain('掉寶率');
  expect(panelText).toContain('經驗等級差遞減');
+ await page.getByRole('button',{name:/經驗等級差遞減/}).click();await page.waitForTimeout(400);
+ await expect(page.locator('.info-pop-card')).toContainText('最低保底10%');
+ await page.getByLabel('關閉說明').click();
  await page.evaluate(()=>{
   const v=JSON.parse(localStorage.getItem('endless-rebirth-v1')!);
   v.profile={...v.profile,lastSeen:Date.now(),assist:{...(v.profile.assist??{}),autoPick:false,autoSkill:false,autoChest:false,autoMove:false,dodgeBoss:false,lowHpDodge:false,pickup:false,openChests:false,autoSell:false,skillPriority:[],lootPriority:[],focusSkills:[],banishSkills:[],focusLoot:[],banishLoot:[],sellMaxQuality:0,keepQuality:4,stats:{runs:0,deaths:0,goldEarned:0,itemsSold:0}},run:{id:'e2e-quality',phase:'active',progress:{level:2,xp:0},gold:40,hp:9999,maxHp:9999,skillXp:0,characterXp:0,dungeon:'forest',difficulty:'normal',affix:null,chosen:0,skills:{},carryCards:{}}};
