@@ -1,6 +1,8 @@
 # 工作交接
 
-基線 a3cd6d8，COL-01 → F01-01，Codex。從 rebuild/ 啟動。先讀 AGENTS.md，查 git log -1 -- HANDOFF.md 取得最近檢查點，再與遠端分支及鎖比對。下一步檢查正式建置的第一關，沿用 e2e/timed-elf.spec.ts 的戰鬥情境，補足瀏覽器驗證。
+2026-12-14 UTC，Codex 已完成 COL-01（3bc07e6）及 F01-01（基線 e30f0a6）。以 git log -1 -- e2e/forest-return.spec.ts 取得測試提交，對照遠端 HEAD、租約及 AGENTS.md。QA_REPORT.md 有重現命令。Three.js 已確認可載入，不需重裝。
+
+下一項 F01-02 由 Codex 負責。核對遠端並取得租約後，在 rebuild/ 執行 npm run dev，以獨立瀏覽器新建角色進入翠語森林普通，不改存檔、不跳時，記錄選技、拾取、首領、回城與重載。另記裝置、FPS 上限與實測，交給 GPT 做 F01-03。軟體渲染結果不能代表實機。尚未執行全程即時驗收。
 
 ## 中斷檢查點格式
 
